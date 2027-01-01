@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # THE OWNER'S EYES, the bench's part (core session, 2026-12-31; docs/SCAN-PLAN.md, the last section). S12, task=eyes, walks left empty; pack= says which lot, and lot= must agree with it.
-#   show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> [by=squares]    the two maps beside one another in the 3D view: /together.html?lot=<lot>&trial=1 (eyes_pair.py)
+#   show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> [by=squares|drawn]    the two maps beside one another in the 3D view: /together.html?lot=<lot>&trial=1 (eyes_pair.py). by=drawn: the same dots drawn otherwise (own-line; docs/TWIN-TUNING.md 6.115), the places where most go faint
 #   take=yes lot=                                              those two maps taken away again; what the owner said is kept
 #   ask=floor lot= maps=<today's>+<another>[+..] graph=<their laying> [most=12]      places to ask the owner about, drawn on the walks' photos: /ask.html (eyes_ask.py)
 #   judge=<map>+<map>.. lot= graph=<their laying>              the maps beside what the owner answered (owner_truth.py), a print
@@ -8,7 +8,7 @@
 set -euo pipefail
 stop() { echo "$1"; exit 1; }
 SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; JUDGE=""; GRAPH=""; LOT=""; KEY=""; BY=ground; MOST=12
-for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor) ASK=floor ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
+for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor) ASK=floor ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
 for w in "${SHOW:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" ${MAPS//+/ } ${JUDGE//+/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
 [ "$(( ${#SHOW} > 0 )) $(( ${#TAKE} > 0 )) $(( ${#ASK} > 0 )) $(( ${#JUDGE} > 0 ))" != "0 0 0 0" ] && [ $(( (${#SHOW} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, take=yes, ask=floor and judge="
 [[ "$MOST" =~ ^[1-9][0-9]?$ ]] || stop "most=<how many places, under 100>"; [[ "${PACK:-}" =~ ^[0-9]{13}$ ]] && [[ "${RUN:-}" =~ ^[a-z0-9]{1,20}$ ]] || stop "pack= and run= are wanted"

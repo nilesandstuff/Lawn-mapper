@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """TWO MAPS LAID ON ONE ANOTHER FOR THE OWNER'S EYES (core session, 2026-12-31; docs/SCAN-PLAN.md, the last section): what together.html?lot=<lot>&trial=1 switches between.
 
-    python -I scan/tools/eyes_pair.py make <today's mapcloud.bin> <the one on trial> <out folder> --id <id> --lot <first|second> --say <key of eyes-words.json> --of <a> <b> [--by ground|squares] [--live <the live mapcloud.bin>]
+    python -I scan/tools/eyes_pair.py make <today's mapcloud.bin> <the one on trial> <out folder> --id <id> --lot <first|second> --say <key of eyes-words.json> --of <a> <b> [--by ground|squares|drawn] [--live <the live mapcloud.bin>]
     python -I scan/tools/eyes_pair.py --selftest
 
 THE TWO FILES DO NOT SHARE A ZERO: each has the middle of its own dots for its own (surfaces.py write_cloud), across and in height. Laid one on the other as they are, every wall would jump at the switch by the difference of the zeros. So the second is moved onto the first: across by the two middles, which are known; in height by the middle of the differences of the ground both have, square foot by square foot. A step common to ALL heights is thereby lost, means nothing in this view, and is printed.
 THE PLACES the page flies to are where the two differ MOST, and are chosen blind: this tool does not say, and does not know, which of the two is the better one.
+--by drawn: the two hold the SAME dots and the second alone says how each stands on its own line of sight (own_line.py; docs/TWIN-TUNING.md 6.115 (6)). Places 1 to 3 are where the most strong dots of built things go faint, 4 the same of ground, 5 THE PRICE: where the most 1 ft cubes in which other looks bore out three strong built dots or more lose their last.
 The log: counts, sizes, shares and inches. The files are the yard's shape: private.
 """
 import gzip
@@ -83,6 +84,47 @@ def pair(a, b, by="ground"):
     return shift, places, dict(said=said, hard=hard, both=int(both.sum()), over=int((both & (np.abs(d) > SEE)).sum()), thick=int((both & (np.abs(t) > THICK)).sum()), dz=dz / IN, across=float(np.linalg.norm(mb - ma)) / IN, sq=int((told & seen).sum()) if by == "squares" else None)
 
 
+def levels_of(path):
+    """How the page draws each dot of a map's file: today's strong ones, and by the levels on its own line of sight where the file has them (own_line.py), else None; and which of them anybody else looked at"""
+    import own_line as OL
+    import tune_dots as TD
+    D = TD.read(path); return OL.strongly(D, OL.today(D["used"], D["share"])), None if D["line"] is None else OL.strongly(D, D["line"]), ~np.isnan(D["share"])
+
+
+def drawn(a, b, was, now, borne):
+    """by=drawn: the same dots in both, the second drawn by their levels -> as pair()"""
+    (ha, P, used, _), (hb, Q, ub, _) = a, b
+    if now is None:
+        raise SystemExit("by=drawn: the map on trial does not say how its dots stand on their own line (made without own-line)")
+    if len(P) != len(Q) or not np.array_equal(used, ub) or np.abs(P - Q).max() > .001:
+        raise SystemExit("by=drawn: the two maps do not hold the same dots: nothing made")
+    ma = np.array(ha["middle"]); I0, J0 = (int(np.floor(P[:, c].min() / FT)) for c in (0, 1)); W, H = (int(np.floor(P[:, c].max() / FT)) + 1 - o for c, o in ((0, I0), (1, J0)))
+    if H < PATCH or W < PATCH:
+        raise SystemExit("THE SWITCH: the maps are too small for a place")
+    i, j = np.floor(P[:, 0] / FT).astype(int) - I0, np.floor(P[:, 1] / FT).astype(int) - J0; count = lambda k: np.bincount(j[k] * W + i[k], minlength=W * H).reshape(H, W).astype(float)  # noqa: E731
+    built, lawn = (used == 2) | (used == 3), used == 1; up = np.floor(P[:, 2] / FT).astype(np.int64); cube = ((up - up.min()) * H + j) * W + i; had = np.unique(cube[built & was]); keeps = np.unique(cube[built & now]); every = np.setdiff1d(had, keeps); u, n = np.unique(cube[built & was & borne], return_counts=True); gone = np.setdiff1d(u[n >= 3], keeps)      # (the price is asked of cubes where three strong dots or more were borne out by other looks: haze that nobody else looked at goes by the thousand, and that is what the rule is for)
+    cubes = np.bincount(gone % (W * H), minlength=W * H).reshape(H, W).astype(float)
+
+    def boxes(g):
+        s = np.pad(np.cumsum(np.cumsum(g, 0), 1), ((1, 0), (1, 0))); return s[PATCH:, PATCH:] - s[:-PATCH, PATCH:] - s[PATCH:, :-PATCH] + s[:-PATCH, :-PATCH]
+    lost = {"built": boxes(count(built & was & ~now)), "ground": boxes(count(lawn & was & ~now)), "price": boxes(cubes)}; strong = {"built": boxes(count(built & was)), "ground": boxes(count(lawn & was))}; free = np.ones((H - PATCH + 1, W - PATCH + 1), bool); ry, rx = np.arange(H - PATCH + 1)[:, None], np.arange(W - PATCH + 1)[None]; places, said = [], []
+    for kind in ("built", "built", "built", "ground", "price"):
+        best = np.where(free, lost[kind], 0)
+        if best.max() <= 0:
+            continue
+        r, c = np.unravel_index(int(best.argmax()), best.shape); free &= (ry - r) ** 2 + (rx - c) ** 2 >= FAR ** 2; here = (i >= c) & (i < c + PATCH) & (j >= r) & (j < r + PATCH); k = "ground" if kind == "ground" else "built"; said.append((kind, int(lost[k][r, c]), int(strong[k][r, c]), int(lost["price"][r, c])))
+        mid = np.array([(I0 + c + PATCH / 2) * FT, (J0 + r + PATCH / 2) * FT]); g = P[here & lawn & now] if (here & lawn & now).sum() > 20 else P[here & now] if (here & now).any() else P[here]; z0 = float(np.median(g[:, 2])) if k == "ground" or (here & lawn & now).sum() > 20 else float(np.percentile(g[:, 2], 5)); s = P[here & built & (was & np.isin(cube, gone) if kind == "price" else now)]      # (at the price, what went and not what stayed)
+        if k == "ground" or len(s) < 20:  # (along the fall, as the other places)
+            f = np.linalg.lstsq(np.c_[g[:, :2] - mid, np.ones(len(g))], g[:, 2], rcond=None)[0][:2] if len(g) > 20 else np.zeros(2); across = f / np.linalg.norm(f) if np.linalg.norm(f) >= .03 else np.array([1., 0.])
+        else:                            # ACROSS the thing: of eight ways the one in which the strong built dots lie narrowest; and through the middle of them, or the slice could pass beside the wall
+            u = [np.array([np.cos(v), np.sin(v)]) for v in np.arange(8) * np.pi / 8]; across = min(u, key=lambda v: np.ptp(np.percentile(s[:, :2] @ v, (10, 90)))); mid = np.median(s[:, :2], 0)
+        look = np.array([-across[1], across[0]]); q = P[:, :2] - mid; along, side = q @ look, np.abs(q @ across); high = (P[:, 2] > z0 + .3) & (side < 2) & (P[:, 2] < z0 + 2.5)
+        if (high & (along < 0) & (along > -7)).sum() > (high & (along > 0) & (along < 7)).sum():
+            look = -look                 # (from the side with less standing before the place)
+        places.append({"id": str(len(places) + 1), "at": [round(float(v), 3) for v in (*(mid - ma), z0)], "az": round(float(np.degrees(np.arctan2(look[0], look[1])) % 360), 1), "ft": PATCH + 2, "sq": PATCH * PATCH})
+    hard = sum(3 * l_ >= n for _, l_, n, _ in said) < NEED; return [0., 0., 0.], places, dict(said=said, hard=hard, dz=0., across=0., drawn=True, faint=int((was & ~now).sum()), strong=int((was & (used >= 1) & (used <= 3)).sum()), cubes=(len(every), len(had), len(gone)))
+
+
 def share_of(a, live, n=40000):
     """How many in 100 of a map's dots the live file has too, within an inch, their heights set on one another"""
     from scipy.spatial import cKDTree
@@ -93,14 +135,18 @@ def make(fa, fb, out, id_, lot, key, of, by="ground", live=None, say=say):
     words = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "eyes-words.json")))
     if key not in words:
         raise SystemExit(f"say=: no such line in eyes-words.json ({', '.join(sorted(words))})")
-    a, b = load(fa), load(fb); shift, places, L = pair(a, b, by); os.makedirs(out, exist_ok=True); J = {"v": 1, "id": id_, "lot": lot, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "say": words[key], "of": {"a": of[0], "b": of[1]}, "shift": [round(v, 4) for v in shift], "places": places, "hard": bool(L["hard"])}
+    a, b = load(fa), load(fb); shift, places, L = drawn(a, b, *levels_of(fb)) if by == "drawn" else pair(a, b, by); os.makedirs(out, exist_ok=True); J = {"v": 1, "id": id_, "lot": lot, "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "say": words[key], "of": {"a": of[0], "b": of[1]}, "shift": [round(v, 4) for v in shift], "places": places, "hard": bool(L["hard"])}
     for k, f, h in (("a", fa, a[0]), ("b", fb, b[0])):
         J[k] = {"file": f"trial-{id_}-{k}.bin", "bytes": os.path.getsize(f), "n": h["n"]}; shutil.copyfile(f, os.path.join(out, J[k]["file"]))
     say(f"THE SWITCH, lot {lot}: 2 files, {(J['a']['bytes'] + J['b']['bytes']) / 1e6:.1f} MB, {a[0]['n']:,} and {b[0]['n']:,} dots from {len(a[0]['walks'])} and {len(b[0]['walks'])} walks; the second moved {L['across']:.1f} in across and {abs(L['dz']):.1f} in {'down' if L['dz'] > 0 else 'up'} to lie on the first.")
     if [w["id"] for w in a[0]["walks"]] != [w["id"] for w in b[0]["walks"]]:
         say("  NOT THE SAME WALKS in the two: what differs is not the thing on trial alone.")
-    say(f"  Of {L['both']:,} sq ft of ground that both have, its middle differs by over {SEE:.0f} in on {L['over']:,} and its thickness by over {THICK:.0f} in on {L['thick']:,}." + (f" The map's squares are of two kinds on {L['sq']:,} sq ft." if L["sq"] is not None else ""))
-    say(f"  {len(places)} places ({by}): " + (", ".join(f"{m:.1f} in and {100 * q:.0f} in 100 of it to be seen" for m, q in L["said"]) or "none") + ".")
+    if L.get("drawn"):
+        say(f"  The same dots in both; of {L['strong']:,} strong ones of ground and built {L['faint']:,} go faint on trial, and of {L['cubes'][1]:,} 1 ft cubes with a strong built dot {L['cubes'][0]:,} lose their last, {L['cubes'][2]:,} of them places that other looks bore out.")
+        say(f"  {len(places)} places (drawn), how many of their strong dots go faint: " + ("; ".join(f"{i + 1} ({k}) {l_:,} of {n:,}" + (f", {c:,} cubes" if k == "price" else "") for i, (k, l_, n, c) in enumerate(L["said"])) or "none") + ".")
+    else:
+        say(f"  Of {L['both']:,} sq ft of ground that both have, its middle differs by over {SEE:.0f} in on {L['over']:,} and its thickness by over {THICK:.0f} in on {L['thick']:,}." + (f" The map's squares are of two kinds on {L['sq']:,} sq ft." if L["sq"] is not None else ""))
+        say(f"  {len(places)} places ({by}): " + (", ".join(f"{m:.1f} in and {100 * q:.0f} in 100 of it to be seen" for m, q in L["said"]) or "none") + ".")
     if live:
         s = share_of(a, load(live)); J["live"] = s >= 98; say(f"  Of today's dots here the live file has {s:.0f} in 100 too." + ("" if s >= 98 else " TODAY IS NOT THE LIVE MAP: the first is this pair's own making, and the page says so."))
     json.dump(J, open(os.path.join(out, "trial.json"), "w"))
@@ -135,6 +181,17 @@ def selftest(say=say):
     s2, pl2, _ = pair(load(f("b")), A); assert np.allclose(np.array([p["at"][:2] for p in pl2[:3]]) + load(f("b"))[0]["middle"], at, atol=.01) and np.allclose(np.add(s, s2), 0, atol=1e-6)
     assert share_of(A, load(f("same"))) > 99 and share_of(A, load(f("b"))) < 90
     J = make(f("a"), f("b"), f("out"), "xx1", "second", "ground", ("a", "b"), live=f("same"), say=lambda s: None); assert sorted(os.listdir(f("out"))) == ["trial-xx1-a.bin", "trial-xx1-b.bin", "trial.json"] and len(J["places"]) >= 3 and J["hard"] is False and J["live"] is True and make(f("a"), f("b"), f("out"), "xx1", "second", "ground", ("a", "b"), live=f("b"), say=lambda s: None)["live"] is False and json.load(open(f("out") + "/trial.json"))["live"] is False
+    # the same dots drawn otherwise: two walls with haze, one of which the levels clear; a lawn with a patch of it; and a thing that goes faint whole
+    import tune_dots as TD
+    N = 60000; wall = np.c_[g.uniform(0, 30, N), np.r_[g.normal(5, .03, N // 2), g.normal(5, .4, N // 2)], g.uniform(.3, 2.5, N)]; lawn = np.c_[g.uniform(0, 30, (N, 2)), np.r_[g.normal(0, .02, N // 2), g.normal(0, .2, N // 2)]]; post = np.c_[g.normal(24, .1, (400, 2)), g.uniform(.3, 2, 400)]; X = np.r_[wall, lawn, post] + [500, -300, 0]; u_ = np.r_[np.full(N, 2), np.ones(N), np.full(400, 2)].astype(int); lev = np.where(np.r_[np.abs(wall[:, 1] - 5) < .1, (np.abs(lawn[:, 2]) < .06) | (np.hypot(lawn[:, 0] - 8, lawn[:, 1] - 18) > 4), np.zeros(400, bool)], 2, 0)
+    TD._write_dots(f("now"), X, np.full(len(X), 8), u_, np.where((lev == 0) & (np.arange(len(X)) < N), np.nan, .9), np.zeros(len(X)), np.full(len(X), 9), [{"id": "w1", "n": len(X), "built": True}]); raw = gzip.open(f("now")).read(); hl = int.from_bytes(raw[4:8], "little"); h = json.loads(raw[8:8 + hl]); h["grid"].update(i0=0, j0=0, cellM=FT); up4 = lambda b: b + b"\0" * (-len(b) % 4)  # noqa: E731
+    for nm, more, tail in (("now", {}, b""), ("line", {"line": True}, up4(lev.astype(np.uint8).tobytes()))):
+        hb = json.dumps({**h, **more}).encode(); open(f(nm), "wb").write(gzip.compress(up4(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + raw[8 + hl + -(8 + hl) % 4:] + tail, 1))
+    log = []; J = make(f("now"), f("line"), f("out2"), "xx2", "second", "drawn", ("a", "b"), "drawn", say=log.append); at = [np.array(p["at"][:2]) + h["middle"] - [500, -300] for p in J["places"]]; assert not J["hard"] and J["shift"] == [0., 0., 0.] and len(at) == 5 and all(abs(p[1] - 5) < .1 for p in at[:3]) and all(abs(np.sin(np.radians(p["az"]))) > .95 for p in J["places"][:3]) and max(map(len, log)) < 890 and any("(price)" in v for v in log) and np.linalg.norm(at[3] - [8, 18]) < 3 and np.linalg.norm(at[-1] - 24) < .3, (at, J["places"], log)
+    try:
+        make(f("line"), f("now"), f("out3"), "xx3", "second", "drawn", ("a", "b"), "drawn", say=log.append); raise AssertionError("a map that says nothing of its lines was shown")
+    except SystemExit as e_:
+        assert "own-line" in str(e_)
     shutil.rmtree(d); say(f"eyes_pair: ok; a planted step of 6 in, a ground told twice and one 5 in too low are found; a lift of all of it is nothing to see; one world point lands within {r.max() * 100:.1f} cm of itself")
 
 
@@ -145,7 +202,7 @@ def main(a):
     p = argparse.ArgumentParser(); p.add_argument("do", choices=["make"]); p.add_argument("a"); p.add_argument("b"); p.add_argument("out")
     for k in ("id", "lot", "say"):
         p.add_argument(f"--{k}", required=True)
-    p.add_argument("--of", nargs=2, required=True); p.add_argument("--by", default="ground", choices=["ground", "squares"]); p.add_argument("--live"); v = p.parse_args(a)
+    p.add_argument("--of", nargs=2, required=True); p.add_argument("--by", default="ground", choices=["ground", "squares", "drawn"]); p.add_argument("--live"); v = p.parse_args(a)
     make(v.a, v.b, v.out, v.id, v.lot, v.say, v.of, v.by, v.live)
 
 

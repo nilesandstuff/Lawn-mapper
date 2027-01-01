@@ -66,6 +66,14 @@ const body = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), len, hb])), 
   const ab = body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
   assert.deepEqual([...parseTogether(ab).asked], [255, 255, 255]);
 }
+{
+  // v5 (own-line): how each dot stands on its own line of sight, as the byte the page draws by; where it was not asked (3) the share stays, the file is not written over, and a reader of before stops before it
+  const five = [...Array(5).keys()], h5 = { ...hdr, n: 5, v: 3, over: true, seen: true, asked: true, line: true, walks: [{ id: '1', n: 5, built: true }] }, file = (h) => { const hb5 = Buffer.from(JSON.stringify(h) + ' '), l5 = Buffer.alloc(4); l5.writeUInt32LE(hb5.length);
+    const b5 = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), l5, hb5])), pad(Buffer.alloc(30)), pad(Buffer.alloc(20)), pad(Buffer.from([1, 2, 3, 0, 1])), pad(grid), pad(lidar), pad(Buffer.from(five)), pad(Buffer.from(five)), pad(Buffer.from([180, 255, 190, 40, 30])), pad(Buffer.from([0, 1, 2, 3, 0]))]); return b5.buffer.slice(b5.byteOffset, b5.byteOffset + b5.length); };
+  const ab = file(h5), T5 = parseTogether(ab); assert.deepEqual([...T5.asked], [0, 255, 200, 40, 0]); assert.deepEqual([...T5.seen], five); assert.deepEqual([...parseTogether(ab).asked], [0, 255, 200, 40, 0], 'read twice, the same');
+  assert.deepEqual([...parseTogether(file({ ...h5, line: undefined })).asked], [180, 255, 190, 40, 30], 'without the mark the share alone is read');
+  const page = readFileSync(new URL('../public/together-view.js', import.meta.url), 'utf8'); assert.match(page, /back: \{ value: T\.hdr\.line \? /, 'a file without it is drawn as ever: nothing is set back');
+}
 
 // THE ROOF EDGES THE WALKS SAW (public/roof-edges.js; docs/TWIN-TUNING.md 6.87 (3), (7), (10)). A made-up line of 30 ft.
 const run = (cls, from, to, more = {}) => ({ cls, from, to, photos: 9, walks: 2, past: 'sky', wall_in: null, beside: null, ...more });

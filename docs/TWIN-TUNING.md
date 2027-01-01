@@ -6606,3 +6606,124 @@ THE WORDS, the same in nj0, nj4 and nj5 wherever they could be told: R1 THE REAC
 THE GUESS BEFORE THE RUN was right on R1, R3, R4 and R6, wrong on R2 (few other things, not 15 to 40%) and on R5.
 
 WHAT FOLLOWS, by (8): not a shift of any kind. The cure R4 allows is that a far or filled dot is drawn quieter where a better look stands within the same foot, which drops and moves nothing. And from 6.105, R8 and W5: the old 80 and 95 of this judge are never again a pass rule by themselves.
+
+### 6.115 HOW STRONGLY THE 3D VIEW DRAWS A DOT: HOW IT STANDS ON ITS OWN LINE OF SIGHT (`own-line`; OFF)
+
+2027-01-01. Everything down to (9) was written, built and tried on made-up yards BEFORE any run on a lot; no number is moved after one. The twin judges and no map reads it; no number of the rule is fitted on it. No lidar and no picture is read. NOTHING IS DROPPED, MOVED OR RENAMED: a dot is drawn strongly or faintly, and every dot's share stays in the file.
+
+(1) THE MATTER. The owner, 2026-12-25, of the view with every walk's points: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points." 6.114 said where a wall's haze comes from: depth (72% of the wall's own dots are filled depth), and strays, not the walks' places. A depth's error runs along the line from the camera to what it saw. So the haze before and behind a wall lies on the same lines as the wall, and the wall is the place on them where most of what was seen lies.
+TRIED BEFORE, AND NOT DONE AGAIN: moving dots to where looks agree (6.71 rule 2; 6.105 T4, twice for walls); counting neighbours in a ball (G26: it takes a post from 86 to 59 and slats from 99 to 60, made up). The old 80 and 95 are no pass rule by themselves (6.114): L2 is asked WITH L1, L3 and the nulls.
+
+(2) THE RULE (scan/tools/own_line.py)
+- ASKED: dots with `used` 1 (ground), 2 and 3 (built). Ground is weighed against ground, built against built. Trees, low plants, lines put on the lidar and the rest are drawn as today.
+- A DOT'S WORTH AS A WITNESS: its share (the live asked-share); 0.5 where nobody else looked. FOR THE PLACE IT STANDS IN ITSELF a RAW look that nobody else had a word on counts whole, 1: nothing speaks against it, and a half voice would let any wall that others bore out put it down.
+- ITS LINE: from its camera through the dot, 4.5 in to the side, 36 in before and behind. Along it the worths are added up 6 in at a time.
+    here = the sum in the 6 in about the dot, everybody counted, such raw looks whole
+    rival = the greatest such sum anywhere on the line, WITHOUT the dots of its own 10 s of walking
+    strength = here / the greater of the two
+- FAINT: others looked and under half bear it out, as today; or its strength is under 0.5.
+- NEVER made faint by its strength: a raw look from 3.0 m (10 ft) or nearer that the others do not speak against.
+- HALF WAY (today's half way): it stands, and nobody else looked.
+- FULL: it stands, and others bear it out. NO DOT IS EVER DRAWN STRONGER THAN TODAY: the word only makes some of them fainter.
+THE NUMBERS: a half, and four lengths (4.5, 6 and 36 in, 10 ft), none fitted on the twin: 4.5 in is one_surface.py's column, 36 in the reach the haze is measured in. TWO OF THEM LEAN ON WHAT THE TWIN TOLD, and it is said here: 10 ft is a band of 6.114, and it can only keep dots strong, so it cannot make a mark look better; 36 in is also how far from a wall the judge looks at all, so the trial clears just the room it is judged in: the reach of 60 in is told beside it.
+If the lidar were ten years old and wrong, this would throw away nothing. (docs/LIDAR-GATES.md could not be changed while the runs of today stand; the rule reads no lidar, so no row is owed, and this paragraph says so.)
+
+(3) WHAT IS BUILT
+- own_line.py: levels(), which the map's making and the judge both call, in whole centimetres, two hundredths of a share and tenths of a metre, with whole-number sums: the same answer for every dot, in any order.
+- surfaces.py, study word `own-line`: after own-heights has settled the heights. Any fault, or no asked-share, is one line in the log and the file as without the word. TUNE_OLD=ownline turns it back.
+- THE FILE: hdr.line and one byte a dot after `asked`: 0 faint, 1 half way, 2 full, 3 not asked. All before it is the same to the byte but the header. No other file changes.
+- THE PAGE: together-file.js turns the level into the byte the page already draws by. together-view.js: in such a file a faint dot of ground or built has its DEPTH taken 3 ft farther off, its place on the screen the same, so that it never covers the place that outdid it; not when drawn whole. The price: it can itself be covered by what stands up to 3 ft behind it.
+- THE JUDGE: after the lines of today in `dots .. surface=yes` (lines OWN LINE). The plain `dots` tells L1 to L4 for a map that carries the levels, and no word follows from that.
+- THE SWITCH: eyes_pair.py by=drawn.
+MENDED WHERE THE BUILDING PROVED THE DESIGN WRONG:
+  (a) the trial code's 6 in were five pieces of 1.5 in, 7.5 in. Built as written, four pieces: the same within chance (a wall's 80 13.0 against 13.1, the post 78 against 80).
+  (b) HALF WAY was written "no dot of another 10 s in its own 6 in", and tried as the worth of them adding up to under a half. Built as tried, and taken out again by (h).
+  (c) THE SECOND NULL WAS NOT ONE. A level line turned square to the sight still crosses a wall that is seen slantwise, and so finds the wall without knowing the sight: a made-up wall seen so went from 15.6 to 10.0 in at 80 by it. N2 is now the same rule with the line laid ALONG the thing: upright for built, level for ground. It knows the crowd and not the depth's way. The old one is told beside, in no rule.
+  (d) the full judge needs the looks (surface.npz), which the frozen measuring script fetches only with surface=yes; so it stands there and not in the plain task.
+  (e) the price (place 5 of (6)) is asked of 1 ft cubes where three strong built dots or more were borne out by other looks. Every cube with a last dot would only find the haze again, which is what the rule is for.
+  (f) too little to tell L1 and L2 by makes nothing and closes no row.
+MENDED WHEN IT WAS ATTACKED, before any run:
+  (g) WHAT ONE WALK ALONE SAW WENT QUIET. A picket fence, a rail or a post that one 10 s saw raw from 16 ft, 18 in before a wall others bore out 0.9, lost 70 to 80% of its strong dots, and a whole flat panel 42%: its dots had half a voice each against the wall's nine tenths. That is why a raw look counts whole where it stands itself: now 5 to 12%. It costs the wall a part of the gain (at 80 from 13.0 to 13.9 in made up). By FILLED depth such a thing still goes faint (73, 73 and 27%).
+  (h) THE TRIAL DREW MANY DOTS STRONGER THAN TODAY. A dot nobody else looked at was drawn full as soon as one dot of another 10 s lay beside it: four times the light. STRONG counts full and half way alike, so no mark saw it, and the line of words for the owner did not say it. Of the light near a made-up wall the part from dots over 12 in off went from 30% to 25 by it and goes to 21 without; with no look from under 10 ft from 41 to 42, and to 37 without. Taken out.
+  (i) THE MADE-UP YARDS FLATTERED IT: a third of their walls' dots are looks from under 10 ft, on the lot a tenth. (5) has them again with none.
+  (j) a rule that knows no line, as many faint by the poorest looks, gains a good part of it too ((5)). Whether the line helps is now told by name.
+  (k) where L3 or L5 misses is not among the five places (they are chosen by what goes faint). So it was promised wrongly, and the owner is told of it in words instead.
+
+(4) THE JUDGE, ALL MARKS FIXED NOW. On nj5 as it is kept (mapcloud.bin and surface.npz), second lot, the clean twin as in 6.105; fold 3 stays closed. STRONG = full or half way. TODAY = share of a half or more, or nobody looked. Each arm has its own middle a wall and a tile taken out.
+| mark | asks | at least |
+|---|---|---|
+| V | share, looks and dots are of one file, count for count; 99% of the asked dots have a camera and a spell | all |
+| L1 WALLS THINNER | the strong dots of a square foot of wall, 10th to 90th, the middle square: 0.80 of TODAY's or less | 300 sq ft with 5 strong dots in both |
+| L2 WALLS NEARER | at 80, 0.85 of TODAY's or less; no farther at 50 or 95; the bad end of 400 drawings of the walls under 1 | 5,000 dots, 10 walls |
+| L3 NOTHING WORSE | the middle of a square foot, wall and ground each, at 80 at most a tenth farther; ground at 80 no farther; the walls' own middles at most 0.5 in farther at 50 and 80 | 300 sq ft each, 10 walls |
+| L4 COVER, a floor and no evidence | 97% of the twin's wall and ground squares with a strong dot within 1 ft keep one | 200 each |
+| L5 THIN THINGS | of 4 in boxes with a sure matched point, 1.25 ft up or more, off walls, decks, ground and trunks, whose strong dots within 6 in today are ALL ground or built, 95% keep one | 300 |
+THE NULLS, each through L1 and L2, of walls alone: N1, as many of TODAY's strong dots made faint, by sort, drawn by lot, three drawings; N2, the line laid along the thing ((3)(c)). A mark that any of them passes proves nothing and is struck.
+THE LINE ITSELF, in no rule: as many of today's strong dots made faint by the POOREST LOOKS (nobody else looked, then filled depth, then the farthest). The line HELPS if its walls are both thinner and nearer at 80 than those; if not, what was gained is not the line's, and that is told with the result and to the owner; the next step is then the simpler rule and not a finer line.
+TOLD, IN NO RULE: WHAT ONE WALK ALONE SAW: its raw dots of built things gone faint, and the 1 ft cubes of three or more of them left with no strong built dot; WHAT THE EYE GETS: of the light within 3 ft of a wall, by each dot's size and colour on the page, the part from over 12 in off; ground's thickness; G26 beside it, with its cover and thin things; the line level and square to the sight; a 60 in reach; the full ones alone; the newest walk alone; nobody looked and borne out; raw looks of 10 to 13 ft gone faint; faint dots where the twin has nothing, NOT KNOWN and never called false; strong dots within 6 in of anything the twin has.
+WHAT FOLLOWS:
+| outcome | then |
+|---|---|
+| V fails | nothing is read |
+| L1 and L2 hold | it is made, then the owner's eyes, also if L3, L4 or L5 misses: the owner is then told so with the link |
+| L5 under 85%, or L3 over by a quarter | not shown: it hides things, or is thin and wrong |
+| one of L1, L2 holds | shown, and told so |
+| too little for L1 or L2, and the other does not hold | not made; no row closed |
+| neither holds | not made; G26's row is closed with these numbers, no new row |
+| both struck | nothing follows; not made |
+| the owner prefers it | the first lot is made and looked at once, then the word goes live |
+| the owner does not | the word leaves, G26 with it |
+G26 leaves the list of small gains when the judging is read, whichever way.
+
+(4b) ADDED BEFORE RUN 1 (2027-01-01), for the owner's word of 2026-12-31 that a clearly better change is not put away over a mark: if NEITHER L1 nor L2 is met, but a square foot is 0.90 of today's thickness or less AND the 80 is 0.92 of today's or less, both with a bad end under 1, and N1 and N2 each leave 0.97 or more of both, and L4 and L5 are not missed, then it is still made and shown, told to the owner as a small gain. The print's own WORDS do not know this line; it is read by hand from its numbers. Nothing else of (4) changes.
+
+(5) WHAT IT SAID ON MADE-UP YARDS (own_line_yard.py table: eight yards of one_surface_yard.py, 7 walks, 42 in 100 places nobody else looked at; inches off the true surface at 50 / 80 / 95). NOT A LOT.
+| | wall | sq ft thick | its middle at 80 | sq ft kept | ground | thick | middle | kept | box / post / slats / panel |
+|---|---|---|---|---|---|---|---|---|---|
+| today | 8.8 / 19.1 / 30.0 | 32.8 | 7.8 | 100.0 | 4.2 / 8.3 / 15.3 | 12.5 | 4.4 | 100.0 | 100 / 86 / 99 / 100 |
+| neighbours alone (G26) | 6.6 / 13.6 / 24.7 | 18.8 | 9.1 | 98.8 | 3.6 / 6.8 / 12.6 | 8.6 | 4.9 | 95.7 | 69 / 59 / 60 / 84 |
+| THE RULE | 6.8 / 13.9 / 25.0 | 23.5 | 7.6 | 100.0 | 3.8 / 7.2 / 12.4 | 10.3 | 4.4 | 99.5 | 100 / 81 / 98 / 100 |
+| N1, as many by lot | 8.8 / 19.0 / 30.0 | 32.4 | 8.1 | 100.0 | 4.2 / 8.3 / 15.3 | 12.4 | 4.4 | 99.6 | 100 / 83 / 99 / 100 |
+| as many, the poorest looks | 7.6 / 15.9 / 27.2 | 27.7 | 7.3 | 99.9 | 4.1 / 8.0 / 14.1 | 11.5 | 4.4 | 88.7 | 100 / 84 / 95 / 100 |
+| N2, the line along the wall | 8.6 / 18.8 / 29.9 | 31.6 | 9.4 | 99.5 | 4.2 / 8.2 / 15.4 | 12.1 | 4.6 | 99.8 | 100 / 85 / 99 / 100 |
+| the line level, square to the sight | 8.1 / 18.1 / 29.6 | 30.2 | 8.2 | 100.0 | 4.2 / 8.2 / 15.4 | 12.1 | 4.6 | 99.8 | 100 / 84 / 94 / 99 |
+| a reach of 60 in | 6.7 / 13.5 / 24.0 | 22.6 | 7.6 | 100.0 | 3.7 / 6.9 / 11.0 | 9.6 | 4.4 | 98.5 | 100 / 80 / 98 / 100 |
+| the full ones alone | 5.5 / 10.4 / 17.6 | 14.2 | 8.0 | 97.8 | 3.0 / 5.5 / 8.3 | 6.5 | 4.5 | 58.7 | 68 / 46 / 52 / 82 |
+THE SAME YARDS WITH EVERY LOOK FROM UNDER 10 FT TAKEN AWAY. The lot lies between the two and nearer to this one (bold dots 20.2 at 80 and 33.8 at 95; a tenth of a wall's dots from under 10 ft):
+| | wall | sq ft thick | its middle at 80 | sq ft kept | ground | thick | middle | kept | box / post / slats / panel |
+|---|---|---|---|---|---|---|---|---|---|
+| today | 11.8 / 23.2 / 31.6 | 35.6 | 13.4 | 100.0 | 4.2 / 8.3 / 17.5 | 12.5 | 4.4 | 100.0 | 99 / 69 / 90 / 94 |
+| neighbours alone (G26) | 8.2 / 17.3 / 28.6 | 19.5 | 12.6 | 98.2 | 3.5 / 6.9 / 14.6 | 8.5 | 4.7 | 96.2 | 78 / 48 / 63 / 80 |
+| THE RULE | 10.3 / 20.9 / 30.1 | 28.4 | 14.3 | 99.9 | 3.8 / 7.3 / 14.9 | 10.3 | 4.4 | 99.9 | 95 / 67 / 87 / 92 |
+| N1, as many by lot | 11.8 / 23.1 / 31.5 | 35.2 | 13.1 | 100.0 | 4.2 / 8.3 / 17.4 | 12.3 | 4.4 | 99.2 | 99 / 69 / 86 / 93 |
+| as many, the poorest looks | 10.8 / 21.6 / 30.6 | 29.2 | 14.5 | 99.8 | 4.0 / 8.0 / 16.6 | 11.7 | 4.4 | 87.9 | 96 / 67 / 80 / 91 |
+| N2, the line along the wall | 12.0 / 23.4 / 31.6 | 35.0 | 13.8 | 100.0 | 4.2 / 8.3 / 17.8 | 12.1 | 4.6 | 99.7 | 98 / 69 / 89 / 93 |
+| the line level, square to the sight | 11.8 / 23.2 / 31.5 | 33.3 | 14.5 | 100.0 | 4.2 / 8.3 / 17.8 | 12.1 | 4.6 | 99.7 | 96 / 69 / 84 / 90 |
+| a reach of 60 in | 10.0 / 20.4 / 29.5 | 27.3 | 14.4 | 99.9 | 3.6 / 6.9 / 11.9 | 9.5 | 4.3 | 99.5 | 95 / 65 / 87 / 92 |
+| the full ones alone | 7.2 / 15.0 / 24.4 | 15.0 | 12.9 | 95.8 | 2.9 / 5.5 / 8.3 | 6.3 | 4.4 | 60.2 | 76 / 23 / 54 / 77 |
+So at 80 0.73 of today's with near looks and 0.90 without, a square foot 0.72 and 0.80 as thick: the marks of 0.85 and 0.80 lie in the middle of that. They are not moved.
+MIND: the form of the rule, and that a dot's own 10 s never count against it, were settled on these yards. They flatter it somewhat.
+THE SELF-TEST besides (own_line_yard.py): a hazy wall thinner and the same many by lot not; a post seen raw from under 10 ft, a fence one 10 s saw well with nothing on its line, a picket fence, a rail and a post one 10 s saw raw from 16 ft before a wall that others bore out, a stray alone in the air, a downspout, a thin trunk and a crown of twigs as they should be; another order of the walks the same levels; the quick loop against the slow one written out plainly. The judge on a planted twin: all marks hold; no haze, nothing made; thin things in a hedge, not shown; looks that bear out the wrong place, L3 fails; too little, not told; a spell missing, nothing read. `through`: surfaces.py whole, off and turned back the same to the byte, files and log; and the judge's levels those of the file on every dot.
+
+(6) THE OWNER'S EYES. /together.html?lot=second&trial=1: the same dots, today's drawing and the trial. Five places 12 ft across: 1 to 3 where the most strong built dots go faint, 4 the same of ground, 5 THE PRICE ((3)(e)). The slice runs ACROSS the thing: of eight ways the one in which the trial's strong built dots lie narrowest; at place 5 through what went faint. HARD TO SEE, and not sent, if fewer than three places lose a third of their strong dots. MIND: the first four are where the trial does the most, and so where it looks its best; only the fifth and the whole yard are not.
+PASS: of the five and the whole yard, the trial chosen in three or more and today's in one at most. "The same" and "can't tell" count for neither. MIND: a new pair takes the place of the one that waits (sw3). It is put up only after the owner has answered that.
+
+(7) THE RUNS (free runner, nothing paid)
+| # | task | words | needs |
+|---|---|---|---|
+| 1 | dots | made=nj5 clean=c2 tie=tlm surface=yes | the commit. THE JUDGING; nothing is made |
+| 2 | make | nj5's own words with `own-line` in place of `surface`, as nj6 | 1 read, and L1 or L2 holds |
+| 3 | eyes | show=nj6 was=nj4 lot=second say=drawn by=drawn | 2, its levels the same counts as run 1's; sw3 answered |
+| later | make, eyes | the first lot: the same study words as nj6, its own graph=ly5 (not uj1's words as they stand: deck-level has left since, and own-heights came in) | the owner's yes on the second |
+Run 2 word for word: graph=lm1 nj6:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+own-line
+COST PER NEW WALK, were it live: 3 s on four cores for 3.8 million dots half of which are asked, 1.1 GB, on made-up dots; no paid part; the file some 3% larger (made up: 20 kB of 597). The phone could do it itself if the file held each dot's camera.
+
+(8) WHAT IT CANNOT DO
+- It makes no wall truer: the middle of a square foot stays where it was. Spells 10 to 19 in apart can leave two strong sheets, or the wrong one where filled depth is the majority.
+- It finds no stray that stands alone, and nothing where one look alone was had.
+- A thing under about 6 in before a bigger face (a downspout, trim) is no clearer than today, and a single post loses a few of its strong dots (86 to 81 made up; by lot 83).
+- A thing that one walk alone saw by FILLED depth, or from under half as many places as what stands behind it, goes faint before a wall others bore out.
+- Trees, plants and the rest, over half of the file's dots, look as they do today.
+- With the haze behind them, the places nobody else looked at show as darker patches beside those others bore out (half way beside full, as today; on a made-up yard, looked at in the page). (3)(h) chose that over drawing them full: it is the true word, and whether it reads as blotches is for the owner's eyes.
+
+(9) THE GUESS BEFORE THE RUN. (Made again after the attack; it was 65 in 100 for L1 and L2 both.) Walls at 80 from 19.3 to 16 or 17 in, a fifth to a quarter thinner, ground a little better. L1 holds 55 in 100, L2 45, both 40, one of them at the least 60; every mark 30; the line HELPS 75; the owner picks it in most places 55 if it is shown. "Better, still somewhat blobby" is likelier than "clear shapes". What sharpens walls for good is near looks: a slow pass at 6 to 10 ft along them.

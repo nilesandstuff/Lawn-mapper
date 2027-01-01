@@ -96,7 +96,7 @@ function layer(T, { free = false } = {}) {
   const shader = {
     vertexShader: `
       attribute vec4 col; attribute float used; attribute float over; attribute float seen; attribute float asked;
-      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard, cutOn; uniform vec3 wcol, cutAt, cutDir; uniform vec3 kindCol[13];
+      uniform float size, px, mode, usedOnly, hmax, smin, doubt, heard, back, cutOn; uniform vec3 wcol, cutAt, cutDir; uniform vec3 kindCol[13];
       varying vec3 vC;
       void main() {
         vec3 p = vec3(position.x, position.z, -position.y) * 0.01;   // east, height, south: centimetres to metres
@@ -124,12 +124,15 @@ function layer(T, { free = false } = {}) {
         // A SLICE (the switch's places alone): only what stands within 1.5 ft of an upright plane, 12 ft to either side
         if (cutOn > 0.5) { vec3 q = (modelMatrix * vec4(p, 1.0)).xyz - cutAt; gone = gone || abs(q.x * cutDir.z - q.z * cutDir.x) > 0.4572 || abs(dot(q, cutDir)) > 3.6576; }
         gl_Position = gone ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+        // A FAINT DOT OF GROUND OR BUILT NEVER COVERS THE PLACE THAT OUTDID IT (a file with own-line alone; docs/TWIN-TUNING.md 6.115): its depth is taken as if it stood 3 ft farther off, the farthest that place can be behind it; where it is drawn stays the same. From some 40 ft every dot is
+        // one pixel, and the haze in front would hide the wall. Drawn whole (doubt 1), it stands where it is
+        if (weak && !gone && back > 0.0 && doubt < 0.5 && used > 0.5 && used < 3.5) { vec4 f = projectionMatrix * vec4(mv.xy, mv.z - back, 1.0); gl_Position.z = f.z / f.w * gl_Position.w; }
         gl_PointSize = clamp(size * px * (weak && doubt < 0.5 ? 1.0 : once ? 1.9 : 3.0) / max(d, 0.4), 1.0 * px, 14.0 * px);
       }`,
     fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }',
   };
   T.walks.forEach((w, q) => {
-    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, heard: { value: T.hdr.asked ? 1 : 0 }, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
+    const mat = new THREE.ShaderMaterial({ ...shader, uniforms: { ...uni, heard: { value: T.hdr.asked ? 1 : 0 }, back: { value: T.hdr.line ? 3 / FT : 0 }, wcol: { value: hex(WALK_COL[q % WALK_COL.length]) } } });
     let pts = null;
     if (w.n) {
       const geo = new THREE.BufferGeometry();
@@ -255,7 +258,7 @@ function controlsUi(T) {
   if (T.hdr.asked) {
     $('#doubt-row').hidden = false; $('#doubt').addEventListener('change', (e) => each((u) => { u.doubt.value = Number(e.target.value); }));
     let k = 0; for (let i = 0; i < (T.asked?.length || 0); i++) if (T.asked[i] < 100) k++;
-    if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots; the ones only one look ever saw are drawn half way`;
+    if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots; the ones only one look ever saw are drawn half way${T.hdr.line ? '. Faint: other looks did not see it there, or a better place stands on its own line of sight' : ''}`;
   }
 }
 

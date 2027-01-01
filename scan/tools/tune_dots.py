@@ -29,8 +29,8 @@ def read(path):
     def part(count, kind="u1"):
         a = np.frombuffer(b, kind, count, at[0]); at[0] += a.nbytes + -a.nbytes % 4; return a
     N, g = h["n"], h["grid"]; pos = part(3 * N, "<i2").reshape(-1, 3) / 100.; col = part(4 * N).reshape(-1, 4); used = part(N); part(g["w"] * g["h"]); part(g["w"] * g["h"]); over, seen = part(N), part(N)
-    sh = part(N).astype(float) if h.get("asked") else np.full(N, 255.)
-    return dict(P=pos + [*h["middle"], 0.], kind=col[:, 3], used=used, share=np.where(sh > 200, np.nan, sh / 200), over=over, seen=seen, walks=[(str(w.get("id", "")), int(w["n"])) for w in h.get("walks", [])], under=h.get("under", ""), heights=h.get("heights", ""), vox=h.get("vox"))
+    sh = part(N).astype(float) if h.get("asked") else np.full(N, 255.); line = part(N) if h.get("line") else None      # (own-line, 6.115: 0 faint, 1 half way, 2 full, 3 as the share has it)
+    return dict(P=pos + [*h["middle"], 0.], kind=col[:, 3], used=used, share=np.where(sh > 200, np.nan, sh / 200), over=over, seen=seen, walks=[(str(w.get("id", "")), int(w["n"])) for w in h.get("walks", [])], under=h.get("under", ""), heights=h.get("heights", ""), vox=h.get("vox"), mid=h["middle"], line=line)
 
 
 def middles(k, x):
@@ -53,7 +53,7 @@ def held(T, M, D):
         k = np.flatnonzero(np.linalg.norm(Y - F["centre"][f], axis=1) < np.hypot(F["half_l"][f], F["half_h"][f]) + NEAR); u, v, d = on_face(F, f, Y[k]); a, b = np.floor(u / SQ).astype(int), np.floor(v / SQ).astype(int)
         q = (a >= 0) & (a < F["nu"][f]) & (b >= 0) & (b < F["nv"][f]); c = T._cells[f] + a * F["nv"][f] + b; q[q] = C["state"][c[q]] == FACE; d = np.where(q, d - np.clip(d, C["lo"][np.where(q, c, 0)], C["hi"][np.where(q, c, 0)]), np.inf)
         w = np.abs(d) < np.abs(best[k]); best[k[w]] = d[w]; who[k[w]] = f; foot[k[w]] = c[w]
-    ok = np.flatnonzero(who >= 0); m, i, n = middles(who[ok], best[ok]) if len(ok) else (best[ok], np.zeros(0, int), np.zeros(0)); at |= dict(wall=who[ok], wall_mid=m, wall_sq=foot[ok]); mm = np.array([abs(m[i == j][0]) / IN for j in np.flatnonzero(n >= 50)])
+    ok = np.flatnonzero(who >= 0); m, i, n = middles(who[ok], best[ok]) if len(ok) else (best[ok], np.zeros(0, int), np.zeros(0)); at |= dict(wall=who[ok], wall_mid=m, wall_sq=foot[ok], wall_off=(best[ok] - m) / IN); mm = np.array([abs(m[i == j][0]) / IN for j in np.flatnonzero(n >= 50)])
     out["walls"] = (r[ok], np.abs(best[ok] - m) / IN, mm); out["at"] = at; return out
 
 
@@ -426,7 +426,9 @@ def main_surface(a):
     print("ONE SURFACE OF THE WALKS AGAINST THE CLEAN TWIN (docs/TWIN-TUNING.md 6.105; the twin judges, no lidar is read):"); T, J = Clean(a[0]), json.load(open(a[1])); M = np.array(J["M"], float).reshape(4, 4); D = read(a[4]); S = dict(np.load(a[5]))
     if np.isnan(D["share"]).all():
         raise SystemExit("its dots were never asked of the other looks: no word")
-    nm, A = os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), airs(a[2:4], print); surface(nm, D, S, T, M, A, stands_of(a[2:4])); walls_why(lambda: [(nm, D, held(T, M, D), None)], T, M, A, S)      # (6.114, with the air, and with each dot's own look where the map keeps it)
+    nm, A = os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), airs(a[2:4], print); B = stands_of(a[2:4]); surface(nm, D, S, T, M, A, B); walls_why(lambda: [(nm, D, held(T, M, D), None)], T, M, A, S)      # (6.114, with the air, and with each dot's own look where the map keeps it)
+    import own_line as OL
+    print("HOW A DOT STANDS ON ITS OWN LINE OF SIGHT (docs/TWIN-TUNING.md 6.115; the twin judges, nothing is made, no lidar is read):"); OL.judged(lambda: OL.judge(nm, D, S, T, M, A, B))
 
 
 def line_of(e_):
@@ -456,6 +458,10 @@ def main():
         beside(maps, T, M)
     __import__("own_heights_judge").by_the_twin(maps, T, M)      # (6.109: the ground a square foot at a time, what is lost AND won, and the words of B where the eight draws stand beside it)
     walls_why(lambda: maps, T, M)
+    for nm, D, *_ in maps:
+        if D["line"] is not None:      # (6.115: a map made with own-line)
+            import own_line as OL
+            OL.judged(lambda: OL.by_the_file(nm, D, T, M))  # noqa: B023
 
 
 def selftest():
@@ -477,7 +483,7 @@ def selftest():
         def other(near, keep=np.ones(2 * n, bool)):
             m = np.r_[np.c_[G[:, 0], e * near, G[:, 2]], W] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; E = dict(P=m[keep], used=D["used"][keep], share=D["share"][keep], kind=D["kind"][keep]); h = held(T, M, E); return E, h, told("another", E, h, lambda *_: None)
         log = []; O = beside([("first", D, H, R), ("nearer", *other(.5)), ("bare", *other(.5, np.r_[G[:, 0] < 2, np.ones(n, bool)])), ("same", *other(1.))], T, M, say=log.append); assert [O[q]["M1"] for q in ("nearer", "bare", "same")] == ["HOLDS", "FAILS", "FAILS"] and {v["M2 at 80"] for v in O.values()} == {"HOLDS"} and max(map(len, log)) < 890, (O, log); print(log[0])
-    selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); __import__("wall_dots_why").selftest(lambda *_: None); print("tune_dots selftest: ok")
+    selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); __import__("wall_dots_why").selftest(lambda *_: None); __import__("own_line_yard").selftest(lambda *_: None); print("tune_dots selftest: ok")
 
 
 def _write_dots(path, P, kind, used, share, over, seen, walks):

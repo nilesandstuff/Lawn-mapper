@@ -6,6 +6,7 @@
  * read it the same way. Views into the one buffer, nothing copied: the page hands them to the graphics card as they are.
  */
 const up4 = (n) => n + ((4 - (n % 4)) % 4);
+const DRAWN = [0, 255, 200];      // a level on its own line of sight, as the share it is drawn like
 
 export function parseTogether(buf) {
   const u8 = new Uint8Array(buf);
@@ -30,7 +31,11 @@ export function parseTogether(buf) {
   else seen = new Uint8Array(n).fill(255);
   o = up4(o + n);
   // v4 (2026-12-25, scan/tools/asked.py): of the other looks at a point's place, how many in 200 agree it is there; 255 where nobody else looked, and in an older file
-  const asked = hdr.asked && o + n <= buf.byteLength ? new Uint8Array(buf, o, n) : new Uint8Array(n).fill(255);
+  let asked = hdr.asked && o + n <= buf.byteLength ? new Uint8Array(buf, o, n) : new Uint8Array(n).fill(255);
+  // v5 (2027-01-01, scan/tools/own_line.py; the study word own-line): how each dot of ground or built stands on its own line of sight: 0 faint, 1 half way, 2 full, 3 not asked. Turned into the byte the page draws by
+  // (under 100 faint, 255 half way, else full), so that nothing that reads `asked` needs to know; the file's own share is left as it lies
+  if (hdr.asked) o = up4(o + n);
+  if (hdr.line && o + n <= buf.byteLength) { const line = new Uint8Array(buf, o, n); asked = asked.slice(); for (let i = 0; i < n; i++) if (line[i] < 3) asked[i] = DRAWN[line[i]]; }
   // where each walk's points start: they are sorted by walk, in the header's order
   let at = 0;
   const walks = hdr.walks.map((w) => { const r = { ...w, start: at }; at += w.n; return r; });

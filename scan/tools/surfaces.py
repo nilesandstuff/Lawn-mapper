@@ -359,6 +359,8 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   deck-level    an open deck that an ARCore floor plane holds is written the plane's own level less the ground under it, not one height for the whole of it, where its walk saw that ground on all four sides (deck_level.py; docs/TWIN-TUNING.md 6.111; way back in
 #                 TUNE_OLD: decklevel). =one: one middle height; =against: the null; =why: a print. It changes tops and seenTops in structures.json and nothing else
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
+#   own-line      how strongly the 3D view draws a dot of ground or built: as today, but small and faint too where a better place stands on its own line of sight (own_line.py; docs/TWIN-TUNING.md 6.115; way back in TUNE_OLD: ownline). One byte a dot more at the end of
+#                 mapcloud.bin, hdr.line; no dot is dropped, moved or renamed and no other file changes. Needs asked-share
 #   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
 #                 changes no file and needs asked-share
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
@@ -1377,6 +1379,13 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
     if TREE_AGREE:         # in the file only, for the view's colour: 5, a tree past 13 ft that the pictures agree on
         far_ = np.concatenate([(w["kind"] == 6) & (w["used"] == 0) & (w["rng"] > TREE_NEAR_M) & (w["q"] < 2) for w in walks])
         used = np.where(far_, 5, used).astype(np.uint8)
+    LINE_ = None                           # (own-line, 6.115: how each dot stands on its own line of sight, by the numbers as the file holds them, so that the judge of the file gets the same)
+    if "own-line" in STUDY:
+        try:
+            import own_line as OWNL
+            LINE_ = OWNL.of_walks(walks, pos, used, SHARE_, STUDY_SAID.append)
+        except Exception as e_:
+            STUDY_SAID.append(f"ITS OWN LINE: not done, the 3D file is as without the word ({type(e_).__name__}: {str(e_)[:160]}).")
     pl = []
     for q, ps_ in enumerate(Ps):
         for of_, (k_, pe, pn, ph) in enumerate(ps_):
@@ -1394,13 +1403,15 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
            "planes": pl}
     if SHARE_ is not None:
         hdr["asked"] = True          # (v4: a byte a point more, the share of the other looks that agree, 0 to 200; 255 nobody else looked)
+    if LINE_ is not None:
+        hdr["line"] = True           # (a byte a dot after `asked`: 0 faint, 1 half way, 2 full, 3 as `asked` has it)
     if own_ is not None:
         hdr["heights"] = sorted(HEIGHT_WORDS)[0]
     if (u_ := sorted(w_[13:] for w_ in UNDER_WORDS if w_.startswith("ground-under="))) and u_[0] != "at00":
         hdr["under"] = u_[0]           # (so that the judge of the dots knows a draw when it is given one, 6.109; at00 is today and says nothing)
     hb = json.dumps(hdr).encode()
     pad = lambda b_: b_ + b"\0" * (-len(b_) % 4)
-    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes()) + pad(seen.tobytes()) + (b"" if SHARE_ is None else pad(np.where(np.isnan(SHARE_), 255, np.round(np.nan_to_num(SHARE_) * 200)).astype(np.uint8).tobytes()))
+    body = pad(b"MCL1" + np.uint32(len(hb)).tobytes() + hb) + pad(pos.tobytes()) + pad(col.tobytes()) + pad(used.tobytes()) + pad(g8.astype(np.uint8).tobytes()) + pad(LK.astype(np.uint8).tobytes()) + pad(over.tobytes()) + pad(seen.tobytes()) + (b"" if SHARE_ is None else pad(np.where(np.isnan(SHARE_), 255, np.round(np.nan_to_num(SHARE_) * 200)).astype(np.uint8).tobytes())) + (b"" if LINE_ is None else pad(LINE_.tobytes()))
     with gzip.open(path, "wb", compresslevel=6) as f:
         f.write(body)
     print("     STUDY THE 3D VIEW'S POINTS BY USE (0 not used, 1 ground, 2 built, 3 built left out, 4 placed on the lidar, 5 far trees agreed): " + ", ".join(f"{u_}: {int((used == u_).sum()):,}" for u_ in range(6)) + ".")
