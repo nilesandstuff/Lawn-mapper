@@ -277,3 +277,4 @@ Review findings of wf_b5b58f6a all mended, pushed 0a7249cf, scan deploy 53100548
 - 10:20 UTC step 0 word: THE TRIAL, ONCE (.733 together). wj071ec1e builds trial in wt10 (don't touch wt10; docs pushed from wt9). uj9 made (join) for next showing: uj8/uj9 lot1, nj10 lot2.
 
 2027-01-01 ~14:40 UTC: wall trial lt1 (S12 edges learnt=yes) dispatched ONCE at ac479c06; log $S/lt1.log. Read by TT 6.118 (6), settled words (14). If judge dies: learnt=lt1 in place of learnt=yes.
+lt1 READ: CLOSED by the table, K2 .89 (must .85) alone; K1 66%, K3 .28, K4 .45, K6 .70 (.80 with today's middles), K5 1.6x. Floor: raw sure cells' looks 11.7 in apart on the same walls (net 12.6, as is 14.2): K2 may be reading the cameras' PLACE. Next: 6.118 (15) docs + row; 6.119 = why K2 (signed, raw beside), then five older walks by rule frozen first; owner's rule 2026-12-31 (not closed for a side count, shown).
