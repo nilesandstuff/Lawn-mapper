@@ -261,3 +261,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 03:22: own-line READ (old2.log): L1 .82 FAILS, L2 .91 FAILS, L5 92.6 FAILS, N2 .94 -> (4b) not met either -> CLOSED, not made. But FULL ALONE (borne out by half+) 12.9 in thick, 11.2 at 80; G26 18.0/14.3 w/ thin things 69.6%. Idea: a choice on together.html 'only what other looks bear out' (asked byte), default unchanged
 - 03:38: pushed e7e6443d + scan deploy 53083054474 ok: together.html 'Doubtful dots' -> 'only confirmed dots'. Workflow running: what could replace filled depth on walls (out: fill/plan.txt)
 - 04:30: fill/plan.txt READ: hold filled depth to marks matched between the walk's photos (odds 1 in 4). Workflow building the print wall_marks.py + 6.116 in wt10; then run: edges marks=yes made=nj5 graph=lm1 clean=c2 tie=tlm stands=1798666624082
+- 05:33: 6.116 pushed; run wm1 dispatched (log wm1.log)
