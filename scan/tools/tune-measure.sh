@@ -97,6 +97,7 @@
 #                         ran out of its hour, or ties too few to begin, is no standing down: VOID, nothing kept, and it is run again
 #   tune-measure.sh plans ties=<photos run> graph=<lay run>[+<lay run>..] [from=<plans run>] live=yes    a laying against its start and against the live map, by the ties it was kept back when it was; those told apart by whether the live
 #                         map has both their ends laid (it saw them), one or none (the fair ones), and of these the ones with every end laid by it or by the laying (the ones the rule asks); two runs or more (the shares of keepback=) are put together tie by tie
+#                         beyond=<lay run>: of these, the ones within 10 s of no tie that other run had (docs/TWIN-TUNING.md 6.117 (14)): ties the repaired depth gave, set against a laying by the depth as it was
 #   tune-measure.sh plans ties=<photos run> new=bytrail    NO CORNER READ (trail_start.py, 2026-12-25): each walk started from the phone's own Street View trail, beside where the corners put it; kept as a plans run
 #   tune-measure.sh lay new=bytrail[+<words>] [was=<graph run>] [keepback=<0 to 3>] [wide=<run>]    the whole of it with every corner hidden: the starts, photo ties over that far a reach (photo_ties.py --wide 1),
 #                         each walk placed as a whole by their vote or refused, then lay-walks.sh from there. was=: the CONTROL, the same laying from the corners with the same words and share, fetched only when all is laid, to
@@ -377,17 +378,19 @@ if [ "$WHAT" = bears ]; then    # does the shape bear out a walk its photos plac
 fi
 if [ "$WHAT" = plans ]; then
   [ -n "${ASKED:-}" ] || WALKS="$FIVE"; T=""; NEWS=""; SPOIL=""; OTHER=""; LEFT=""; for w in "$@"; do case "$w" in leftout=*) LEFT="${w#*=}" ;; ties=*) T="${w#*=}" ;; new=*) NEWS="${w#*=}" ;; spoil=yes) SPOIL=yes ;; other=*) OTHER="${w#*=}" ;; esac; done; [[ "$T" =~ ^[a-z0-9]{1,20}$ ]] || { echo "ties=<run>"; exit 1; }
-  GR=""; FR=""; LV=""; for w in "$@"; do case "$w" in graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; live=yes) LV=yes ;; esac; done
+  GR=""; FR=""; LV=""; BEY=""; for w in "$@"; do case "$w" in beyond=*) BEY="${w#*=}" ;; graph=*) GR="${w#*=}" ;; from=*) FR="${w#*=}" ;; live=yes) LV=yes ;; esac; done
   if [ -n "$GR" ]; then      # (live=yes: and against where the LIVE map has each walk, the onref.json its last update kept with it) graph=<lay run> from=<the plans run it started from>: nothing placed again, the laying's whole result against its start by the ties (which it moved, which it left)
     [[ "$GR" =~ ^[a-z0-9]{1,20}(\+[a-z0-9]{1,20}){0,3}$ && "$FR" =~ ^[a-z0-9]{0,20}$ && -n "$FR$LV" ]] || { echo "graph=<lay run>[+<lay run>] from=<plans run>, or live=yes without it"; exit 1; }
     node scan/tools/tune-r2.mjs get got "ties-$T.npz" > /dev/null || exit 1; IDS=(); P=was/plan-sized; if [ -n "$FR" ]; then node scan/tools/tune-r2.mjs get got "plans-$FR.tar" > /dev/null || exit 1; mkdir was; tar -xf "got/plans-$FR.tar" -C was; [ -d was/plan-new ] && P=was/plan-new; fi
     for W in ${WALKS//,/ }; do node scan/tools/tune-r2.mjs get got-raw "raw-$W.tar.*" > /dev/null || exit 1; cat got-raw/raw-$W.tar.* | tar -xf - --wildcards '*/track-*' '*/live.json' 2> /dev/null; rm -rf got-raw; IDS+=("$W"); mkdir -p "plan-start/$W"; [ -n "$FR" ] && cp "$P/$W/onref.json" "plan-start/$W/" 2> /dev/null
       if [ -n "$LV" ]; then mkdir -p "plan-live/$W"; node scan/tools/twin-r2.mjs parts "$W" "plan-live/$W" onref.json > /dev/null 2>&1; [ -s "plan-live/$W/onref.json" ] || rm -f "plan-live/$W/onref.json"; fi; done
+    if [ -n "$BEY" ]; then [[ "$BEY" =~ ^[a-z0-9]{1,20}$ ]] || exit 1; node scan/tools/tune-r2.mjs get got "graph-$BEY.tar" > /dev/null && tar -xOf "got/graph-$BEY.tar" graph/ties.npz > beyond.npz && [ -s beyond.npz ] || { echo "beyond=$BEY: that laying kept no ties"; exit 1; }
+      echo "(THE LAYING below, where it is said what ties it had, is $BEY: every tie that one was given, near which a kept-back tie proves nothing new)"; fi
     FAR=(); for G in ${GR//+/ }; do rm -rf graph plan-laid; node scan/tools/tune-r2.mjs get got "graph-$G.tar" > /dev/null || exit 1; tar -xf "got/graph-$G.tar"; TI="got/ties-$T.npz"
       echo "=============================================================="; [ "$G" = "$GR" ] || echo "== $G"; if [ -f graph/back.npz ]; then TI=graph/back.npz; echo "(judged by the ties this laying never knew of)"; fi
       for W in "${IDS[@]}"; do mkdir -p "plan-laid/$W"; cp "graph/graph-$W.json" "plan-laid/$W/onref.json" 2> /dev/null; if [ -n "$LV" ] && [ -f "graph/start-$W.json" ]; then cp "graph/start-$W.json" "plan-live/$W/onref.json"; fi; done      # (a run of start=live keeps the live map it began from: a map update may have gone by since)
       [ -n "$FR" ] && python -I scan/tools/tie_plans.py "$TI" . "start,laid" "${IDS[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600
-      python -I scan/tools/tie_plans.py became graph "${IDS[@]}" 2>&1 | cut -c1-600; HAD=(); [ -f graph/ties.npz ] && [ -f graph/back.npz ] && HAD=(--had graph/ties.npz)
+      python -I scan/tools/tie_plans.py became graph "${IDS[@]}" 2>&1 | cut -c1-600; HAD=(); [ -f graph/ties.npz ] && [ -f graph/back.npz ] && HAD=(--had graph/ties.npz); [ -n "$BEY" ] && HAD=(--had beyond.npz)
       if [ -n "$LV" ]; then echo "AGAINST THE LIVE MAP (where its last update has each walk; $(ls plan-live/*/onref.json | grep -c .) of ${#IDS[@]} kept):"; python -I scan/tools/tie_plans.py "$TI" . "live,laid" "${IDS[@]}" --keep "far-$G.npz" "${HAD[@]}" 2>&1 | grep -v "how far laid" | cut -c1-600; FAR+=("far-$G.npz"); fi; done
     if [ ${#FAR[@]} -gt 1 ]; then echo "=============================================================="; python -I scan/tools/tie_plans.py pool "${FAR[@]}" 2>&1 | cut -c1-600; fi; exit 0
   fi

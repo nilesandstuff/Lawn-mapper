@@ -106,6 +106,9 @@ def by_ends(names, D, q):
         d = np.array([np.median((D[b] - D[a])[ask & (q["spell"] == k)]) for k in np.unique(q["spell"][ask])]); print(f"      by spells of 10 s with one other walk ({len(d)}): {b} nearer by an inch or more in {100 * np.mean(d < -1):.0f}%, farther in {100 * np.mean(d > 1):.0f}%")
     if (q["had"][ask] >= 0).any():
         tell("of a spell the laying had other ties of", ask & (q["had"] == 1), "      "); tell("of no spell the laying had a tie of", ask & (q["had"] == 0), "      ")
+        m = ask & (q["had"] == 0); d = np.array([np.median((D[b] - D[a])[m & (q["spell"] == k)]) for k in np.unique(q["spell"][m])])
+        if len(d):
+            print(f"        by spells of 10 s ({len(d)}): {b} nearer by an inch or more in {100 * np.mean(d < -1):.0f}%, farther in {100 * np.mean(d > 1):.0f}%")
 
 
 def spread(v):
