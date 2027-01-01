@@ -119,7 +119,7 @@ export async function removeRow(ctx, table, row) {
     await db.batch(['votes', 'poll_options'].map((t) => db.prepare(`DELETE FROM ${t} WHERE poll_id = ?`).bind(row.id)));
   }
   if (table === 'projects') {
-    await db.batch(['project_votes', 'reconsiders'].map((t) => db.prepare(`DELETE FROM ${t} WHERE project_id = ?`).bind(row.id)));
+    await db.batch(['project_votes', 'project_against', 'reconsiders'].map((t) => db.prepare(`DELETE FROM ${t} WHERE project_id = ?`).bind(row.id)));
   }
   await db.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(row.id).run();
   await dropPhoto(ctx, row.photo);

@@ -75,6 +75,7 @@ export async function savePerson(env, user, houses, p, form) {
   await env.DB.prepare('UPDATE users SET house_id = ?, officer = ? WHERE id = ?').bind(house, officer, p.id).run();
   // Their votes only count on what is for the house they are in now.
   await env.DB.prepare('DELETE FROM project_votes WHERE user_id = ? AND project_id IN (SELECT id FROM projects WHERE house_id IS NOT NULL AND house_id != ?)').bind(p.id, house).run();
+  await env.DB.prepare('UPDATE project_against SET old = 1 WHERE user_id = ? AND project_id IN (SELECT id FROM projects WHERE house_id IS NOT NULL AND house_id != ?)').bind(p.id, house).run();
 }
 
 export async function resetLink(env, user, p, origin) {
@@ -88,6 +89,7 @@ export async function removePerson(env, user, p) {
     env.DB.prepare('UPDATE users SET active = 0, officer = 0 WHERE id = ?').bind(p.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(p.id),
     env.DB.prepare('DELETE FROM project_votes WHERE user_id = ?').bind(p.id),
+    env.DB.prepare('UPDATE project_against SET old = 1 WHERE user_id = ?').bind(p.id),
     env.DB.prepare("DELETE FROM invites WHERE kind = 'reset' AND user_id = ?").bind(p.id),
     env.DB.prepare('UPDATE chores SET assignee = NULL WHERE assignee = ? AND done IS NULL').bind(p.id),
   ]);

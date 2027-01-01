@@ -145,6 +145,18 @@ CREATE TABLE IF NOT EXISTS project_votes (
   pos INTEGER NOT NULL,
   PRIMARY KEY (user_id, project_id)
 );
+-- A vote to reject a project as written. The note is for the officers of the
+-- house it is for. anon: the name is kept (one vote each) but never shown.
+-- old: the votes have been reset since, so it is not counted anymore.
+CREATE TABLE IF NOT EXISTS project_against (
+  project_id INTEGER NOT NULL REFERENCES projects(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  note TEXT NOT NULL,
+  anon INTEGER NOT NULL DEFAULT 0,
+  old INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (project_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS reconsiders (
   project_id INTEGER NOT NULL REFERENCES projects(id),
   user_id INTEGER NOT NULL REFERENCES users(id),

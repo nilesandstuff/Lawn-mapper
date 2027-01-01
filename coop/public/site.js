@@ -1,6 +1,6 @@
 // "Are you sure" on delete buttons, the copy button, and shrinking photos.
 document.addEventListener('submit', function (e) {
-  if (e.target.closest('#live .vote') && window.fetch) {
+  if (e.target.method === 'post' && e.target.closest('#live .vote') && window.fetch) {
     e.preventDefault();
     var b = e.submitter;
     vote(e.target, b && b.name === 'place' ? b.value : null);

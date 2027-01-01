@@ -331,6 +331,36 @@ await test('projects: ranked lists, and what makes a project leave them', async 
   assert.deepEqual([list(2), list(3)], [[b, a], []], "one house's now, so the other's votes go");
   await boss.post(`/projects/${a}`, { title: 'Fence', cost: '721', house: 'both' });
 
+  // voting against
+  const e = await add(res, 'Hot tub', '4000', 1), f = await add(res, 'Gutters', '600', 'both');
+  await vote(res, e, 'first');
+  assert.equal((await res.post(`/projects/${e}/against`, { note: ' ' })).status, 400, 'needs a note');
+  assert.equal((await other.post(`/projects/${e}/against`, { note: 'x' })).status, 404, 'not their house');
+  assert.match((await res.get(`/projects/${e}/against`)).body, /Only Elm&#39;s officer can see/);
+  assert.equal((await res.post(`/projects/${e}/against`, { note: 'Too loud at night', anon: 1 })).to, `/projects#project${e}`);
+  assert.ok(!list(2).includes(e), 'off their list');
+  await other.post(`/projects/${f}/against`, { note: 'Get a second quote' });
+  const mineNow = (await res.get('/projects')).body;
+  assert.match(mineNow, /You voted to reject this as written/); assert.match(mineNow, /1 to reject as written/);
+  const seen = (await boss.get('/projects?house=all')).body;
+  assert.match(seen, /<b>Anonymous<\/b> voted to reject this as written: Too loud/); assert.match(seen, /<b>Cat<\/b> voted to reject this as written: Get a second quote/);
+  for (const w of [res, other]) assert.doesNotMatch((await w.get('/projects?house=all')).body, /Too loud|second quote/);
+  sql.exec('UPDATE users SET officer = 1 WHERE id = 3'); // the other house's officer
+  const theirs = (await other.get('/projects?house=all')).body;
+  assert.match(theirs, /second quote/); assert.doesNotMatch(theirs, /Too loud/, "another house's notes are not theirs");
+  sql.exec('UPDATE users SET house_id = 2 WHERE id = 1');
+  assert.match((await boss.get('/projects?house=all')).body, /Too loud/, 'no officer there, so all of them');
+  sql.exec('UPDATE users SET house_id = 1 WHERE id = 1; UPDATE users SET officer = 0 WHERE id = 3');
+  assert.equal(order((await boss.get('/projects?sort=popular')).body).at(-1), e);
+  await vote(res, e, 'last'); assert.ok(list(2).includes(e));
+  assert.equal(one('SELECT COUNT(*) AS n FROM project_against').n, 1, 'one or the other');
+  await res.post(`/projects/${e}/against`, { note: 'Too loud at night', anon: 1 });
+  await boss.post(`/projects/${e}`, { title: 'Hot tub', cost: '9000', house: 1 });
+  assert.doesNotMatch((await res.get('/projects')).body, /You voted to reject|to reject as written,/);
+  assert.match((await boss.get('/projects')).body, /before the votes were reset\): Too loud/);
+  await other.post(`/projects/${f}/unagainst`); assert.equal(one('SELECT COUNT(*) AS n FROM project_against WHERE old = 0').n, 0);
+  await boss.post(`/projects/${e}/delete`); await boss.post(`/projects/${f}/delete`);
+
   // approve, reject, reconsider
   await vote(res, c, 'last'); await vote(res, a, 'last');
   for (const w of ['approve', 'reject', 'reopen', 'delete']) assert.equal((await res.post(`/projects/${b}/${w}`, { reason: 'x' })).status, 404);
@@ -363,10 +393,13 @@ await test('projects: ranked lists, and what makes a project leave them', async 
   await boss.post(`/projects/${b}/complete`, { who: 2, others: '', on: '2026-12-01' });
   await boss.post(`/projects/${a}/delete`); assert.deepEqual(list(2), []);
 
+  await boss.post(`/projects/${c}/reopen`); await res.post(`/projects/${c}/against`, { note: 'secret', anon: 1 });
+
   // moving house
-  await vote(res, c, 'first'); await boss.post(`/projects/${c}/reopen`); await vote(res, c, 'first'); assert.deepEqual(list(2), [c]);
+  await boss.post(`/projects/${c}/reject`, { reason: 'x' }); await vote(res, c, 'first'); assert.deepEqual(list(2), []); await boss.post(`/projects/${c}/reopen`); await vote(res, c, 'first'); assert.deepEqual(list(2), [c]);
   await boss.post('/people/2', { house: 2, officer: 0 }); assert.deepEqual(list(2), []);
   await boss.post('/people/2', { house: 1, officer: 0 });
+  await res.post(`/projects/${c}/against`, { note: 'secret', anon: 1 });
 });
 
 await test('the daily summary: 7 am, once, only what is new, only your house', async () => {
@@ -380,6 +413,8 @@ await test('the daily summary: 7 am, once, only what is new, only your house', a
   assert.equal(await daily(env, at(9)), 0);
   const bob = mails.find((m) => m.to[0] === 'bob@example.com'), cat = mails.find((m) => m.to[0] === 'cat@example.com');
   assert.match(bob.text, /^Notices\n- Gas smell\n- No heat\n\nPolls\n- Plumber\?\n\nChores\n[^]*- Shut the valve \(you\)[^]*- Done: Take out bins\n\nProjects\n- Bike shed, about \$300\n- Completed: Shelves \(Bob\)\n\nProblems\n- Leaky faucet, upstairs\n- Fixed: Leaky faucet, upstairs\n\nPurchases\n- Valve, \$12\.00\n\nhttps/);
+  const ann = mails.find((m) => m.to[0] === 'ann@example.com');
+  assert.match(ann.text, /- 1 vote to reject as written: Bike shed/); assert.doesNotMatch(ann.text, /secret/); assert.doesNotMatch(bob.text, /vote to reject/);
   assert.doesNotMatch(cat.text, /Gas smell|Valve|Purchases/); assert.match(cat.text, /Flood/);
   assert.equal(mails.length, 3); mails.length = 0;
   assert.equal(await daily(env, at(7, 2)), 0, 'nothing new, no email');

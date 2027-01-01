@@ -1,6 +1,7 @@
 // Email, through Resend: the high priority ones and the daily summary.
 // Plain text, one message a person, so nobody sees anyone else's address.
 
+import { RELEVANT } from './projects.js';
 import { about, day, money, today } from './html.js';
 
 const NAME = 'House Maintenance';
@@ -74,7 +75,10 @@ export async function summary(env, user, since, until, origin) {
   const decided = await get(`SELECT t.* FROM projects t WHERE ${mine} AND t.status != 'done' AND t.decided > ? AND t.decided <= ? ORDER BY t.decided`, user.house_id, since, until);
   const finished = await get(`SELECT t.* FROM projects t WHERE ${mine} AND t.done_at > ? AND t.done_at <= ? ORDER BY t.done_at`, user.house_id, since, until);
   const again = user.officer ? await get('SELECT t.title, u.name FROM reconsiders r JOIN projects t ON t.id = r.project_id JOIN users u ON u.id = r.user_id WHERE r.created > ? AND r.created <= ? ORDER BY r.created', since, until) : [];
-  const projectCount = new Set([...projects.filter((p) => p.status === 'open'), ...decided, ...finished].map((p) => p.id)).size;
+  // How many, never who: some of these are anonymous.
+  const against = user.officer ? await get(`SELECT p.id, p.title, COUNT(*) AS n FROM project_against a JOIN projects p ON p.id = a.project_id
+    WHERE ${RELEVANT} AND a.old = 0 AND a.created > ?2 AND a.created <= ?3 GROUP BY p.id ORDER BY p.id`, user.house_id, since, until) : [];
+  const projectCount = new Set([...against, ...projects.filter((p) => p.status === 'open'), ...decided, ...finished].map((p) => p.id)).size;
 
   const part = (title, lines) => (lines.length ? `${title}\n${lines.map((l) => `- ${oneLine(l)}`).join('\n')}` : null);
   const body = [
@@ -88,6 +92,7 @@ export async function summary(env, user, since, until, origin) {
       ...projects.filter((p) => p.status === 'open').map((p) => `${p.title}, ${about(p.cents)}`),
       ...decided.map((p) => `${p.status === 'approved' ? 'Approved' : 'Rejected'}: ${p.title}`),
       ...finished.map((p) => `Completed: ${p.title} (${p.done_by})`),
+      ...against.map((p) => `${count(p.n, 'vote')} to reject as written: ${p.title}`),
       ...again.map((r) => `${r.name} wants this reconsidered: ${r.title}`),
     ]),
     part('Problems', [...problems.map((p) => p.title), ...fixed.map((p) => `Fixed: ${p.title}`)]),
