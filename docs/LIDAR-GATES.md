@@ -109,6 +109,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
 | B7 | reference-build.mjs 129, 205, 499, 519 | By hand only: a walk is refused by its corners | goes with row 1; UNTRUSTED=1 is there already |
 | B8 | lidar's low structures and trees in tune_clean.py | roofs borrowed for the clean twin, marked, judging nothing | sound |
 | wall_marks.py --could (TT 6.118 step 0) | Reads no lidar itself. Which wall lines are asked, and which cells are set on the clean wall, may hang on the lidar's lines in the map named; it drops and moves nothing of a walk's; were the lidar ten years old, fewer walls would be asked | a print on the bench, no map reads it | - |
+| learnt_depth.py, wall_marks.py --learnt (TT 6.118 (5), (6)) | Reads no lidar itself. Which cells the net is asked of hangs on what the labeller named and on the phone; which walls are COUNTED may hang on the lidar's lines in the map named. It drops and moves nothing of a walk's for the lidar; were the lidar ten years old, fewer walls would be counted | a print on the bench, no map reads it | - |
 
 ## C. Belongs to another session
 

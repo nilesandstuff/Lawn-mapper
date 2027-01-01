@@ -7067,3 +7067,21 @@ SIDE COUNTS: ground at 80 at most 1.02; fused right down by 40 at most, false up
 - MIND: with today's middles held for both it is .86, over the bar; with own middles, which the rule reads, .687. The order of the errors is right both ways, so (12)'s fallback does not come in. The loud line stands: the word hangs partly on how it is counted.
 - THE SIX TOGETHER .733 (.68 to .78 over the draws of 18 walls), each walk weighed .738; one by one .69, .71, .77, .80, .81, .90; reach 57 to 93%.
 - WHERE THE BUNDLE'S 7% COMES FROM (hz2; HARD). The truer ground alone (nj2) brings it: 1.055 of nj0 (1.01 to 1.12); own-heights the rest (nj3, nj4 1.069); the other words nothing. But the dots ON the wall, 6 in off at most, go up as much: 57,594 to 61,315 and 61,946 (1.065, 1.076). So it is MORE WALL DOTS OF EVERY SORT, not a blurrier wall: cells low on a wall that the old ground had taken for ground are told as wall now (that reading is SPECULATION; the two counts are not). This is what the count does not see and a share would, as (2) says the other way round: read the haze beside the dots on the wall. G28's repair is another thing: nj8 has 15% less haze than nj4 and 3% fewer dots on the wall.
+
+(14) THE TRIAL IS BUILT, AND WHAT WAS LEFT OPEN IS SETTLED, before its run (2027-01-01; learnt_net.py, learnt_depth.py, wall_marks.py --learnt, edges learnt=yes; read from three sides by others and mended; no bar of (6) moved)
+MADE-UP
+- G0, its nine seeds: GO, 9 of 9 looks 5% off or less at 80 (7 asked), the hedge 2.8%, 60% of wall cells kept (55 asked). THE GO HANGS PARTLY ON THE DRAW: of two other full sets one says go (8 of 9, 69%), one no (7 of 9, 59%, its hedge 5.4% off); 8 of 10 other hedges pass. The nine were run twice, the second time after told numbers alone were changed; on the runner they are run again. Nothing was set by them.
+- It keeps little on siding (13% at 9 ft, 4% at 15 ft) and nothing in trim; a door set back 2 ft is put 16 to 20 in too near.
+- Planted yards through the judge: depth 2% off -> THE MAP, 6% off -> CLOSED, a sheet as good as the net -> THE NET IS NOT NEEDED, right on the marks and rough between -> CLOSED.
+- On one flat wall passed 17 times an upright sheet takes away more haze than the net: K5 is the bar most in doubt.
+SETTLED
+- K3 is read as (6) is written: every told mark a window was not given, on its trusted cells. 6.116's guard (the phone's filled depth smooth round the mark) had crept in and could have closed the trial by itself; what it leaves is told beside. 1,000 marks are whole real marks.
+- A mark's half goes with the whole real mark over the 20 s windows. This mends the last line of (12).
+- K2's cells are picked in part by the agreement it measures: any window of the other half bears a cell out, however far off in time. The bar stays; K2 on cells borne out within 20 s is told.
+- Rule 3 is a weak gate on a wall passed many times. So K1 is not to be set beside G0's share kept; K2, K3 and K4 say whether the depth is right. How many photos bear a cell out is told.
+- Dots more than 60 in off are in neither count of K6. How many there are, before and after, is told.
+- "The scale from the cameras alone" is set by how far apart the net itself has the cameras, as its makers do it. No scale in use comes from it.
+- K6 is read with each map's own middles, as step 0 was; with today's held is told. Step 0's likely case was .69 and .86: the word may hang on that.
+- "As it is" is the depth as today's mender leaves it. 488,208 cells was step 0's check, by wm4's; another number here voids nothing.
+- ONE WORD A WALK. If the judge dies, it alone is asked again, of the same depth and the same words (learnt=<run>).
+- A bar missed by a hair is printed with one figure more, never rounded to look held.
