@@ -1,5 +1,5 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 13352d40..ec815311 100644
+index 13352d40..e55de45d 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -7468,7 +7468,7 @@ Measured: 2 of 2 have an edge. Carried: 3 of 4, one "no roof edge". Of the real
@@ -20,27 +20,27 @@ index 13352d40..ec815311 100644
  - In "All walks' points in 3D" one more choice, "Ground": "every dot" (as today, and the default) or "one surface". Beside it: "Each square foot of ground at the middle height of its dots. It hides how far they scatter; the scatter is in the other choice."
  - The phone works it out from the file it already has, when the choice is first picked. The surface is of all walks, whichever are ticked. The two-map switch does not get it.
  - P1: with the choice off the picture is today's to the pixel (made-up file, headless, 360 x 640 and 412 x 780). P2: 3.8 million dots worked out in 2 s or less with the processor slowed four times. P3: 20 MB more memory or less. P4: bench and page give the same heights to the centimetre, on a made-up file. All four, or it is mended before a deploy.
-@@ -7632,3 +7632,29 @@ HARD, walk 1798409126535 left out of the count. Every bar by the first form, joi
+@@ -7632,3 +7632,38 @@ HARD, walk 1798409126535 left out of the count. Every bar by the first form, joi
  - AND (5) IS CHANGED IN ONE THING: the two-map switch gets the choice too, off by default, for the NEW map alone. No live map has the truer ground yet, so else nobody could look at it before the bundle goes live.
  - GUESSES: S1 70, right; S2 75, right for the bundle, wrong for nj0; S3 85, the same; D1 85 on nj4, right; D2 85, right; D3 60, right.
  
 +#### (14) THE PAGE IS BUILT (2027-01-01; scan/public/together-ground.js, ground-worker.js, hooks in together-view.js and together-trial.js; NOT DEPLOYED; every measure below is on made-up yards in a headless browser on a machine with no graphics card)
 +WHERE THE OWNER FINDS IT. On the page of the two maps: the big button to the map on trial, then "Ground" at the picture's bottom left, "one surface". Once a map with the truer ground is live, in "All walks' points in 3D" too, just under the picture.
 +
-+HOW A FILE SAYS IT. Its header has two words, heights "own-heights" and under "sheet", put there by surfaces.py when the map was made with them. The page asks for both, to the letter; the bench's other values of them get no choice. The trial pairs of nj3 and uj3 have them already: surfaces.py as of the commits those runs used writes both, the page's file is the map's own copied byte for byte, and nj3's judge printed the first from that very file. (Not opened here: the files are private.) So no run is made again.
++HOW A FILE SAYS IT. Its header has two words, heights "own-heights" and under "sheet", put there by surfaces.py. MIND: the first is written when it was DONE, the second when it was ASKED: a walk whose own ground could not be told is read as today, and only the making's log says so ("READ AS TODAY"). If that befell every walk the file would still get the choice; it is not known to have. The page asks for both, to the letter; the bench's other values of them get no choice. The trial pairs of nj3 and uj3 have them already: surfaces.py as of the commits those runs used writes both, the page's file is the map's own copied byte for byte, and nj3's judge printed the first from that very file. (Not opened here: the files are private.) So no run is made again.
 +
 +WHAT IT DOES, AND WHY
 +- The page draws what ground-sheet.js says and has no rule of its own. The sums are done in a worker, so the page stays awake; for the trial the file is read again from what the browser kept (one download in all, seen), since its dots are on the graphics card alone.
 +- A WALK NOT TICKED: the surface does not move, for it is of all walks. Its dots go, and a plate goes when no dot drawn lies on it. "Seen by" does the same.
-+- ONLY CONFIRMED DOTS: a pressed dot is drawn whole, for the doubt was of its height; one that nobody else looked at is left out, as today. Picking the surface never hides a dot that was drawn without it.
-+- LOOSE DOTS: (13) said small and dark. Drawn so they looked like pepper on the clean floor, darker than today's. So they are small and see-through (28 in 100): a speck on black, a breath of colour on the floor. Those in a square without a piece are drawn so too. "Drawn like the rest" draws them whole.
-+- A look sent in with the surface on, whichever map is on the stage, is kept with the word ground: "surface". It sets the surface beside today's dots, so IT IS NOT A WORD ON THE MAP ALONE and is not to be counted as one.
++- ONLY CONFIRMED DOTS: a pressed dot is drawn whole, for the doubt was of its height; one that nobody else looked at is left out, as today. Picking the surface never hides a dot that was drawn without it. "Hidden" the same: a pressed dot is drawn though the other looks speak against it. The page says both, beside that choice.
++- LOOSE DOTS: (13) said small and dark. Drawn so they looked like pepper on the clean floor, darker than today's. So they are small and see-through (28 in 100): a speck on black, a breath of colour on the floor. Those in a square without a piece are drawn so too, also where their dots agree and were confirmed (by (13) 15 in 100 of the squares with a ground dot on nj4 and 24 on uj4 have no piece), and the page says that, not that all of them are a foot off. "Drawn like the rest" draws them whole.
++- A look sent in with the surface on, whichever map is on the stage, is kept with the word ground: "surface". It sets the surface beside today's dots, so IT IS NOT A WORD ON THE MAP ALONE and is not to be counted as one. Each place keeps a word of either way, and neither hides the other. WHOEVER READS looks.json drops the marked ones BEFORE taking the latest of a place, or an earlier word on the map is lost behind them: eyes-tools.js `looksOf` does it. Nothing reads them yet. (The first page's line counts a marked look as the pair looked at, and then asks no more.)
 +- On today's map the box is gone, and a line says that map is drawn dot by dot.
 +
 +MEASURED
 +| bar | result |
 +|---|---|
-+| P1, off = today's picture | HOLDS. 30 pictures of 30 the same to the pixel, both sizes: today's file and the truer one, whole page, confirmed only, by use, a walk off, and the trial page with two places. By files of some 0.55 million dots. On and off again: the same picture, at 3.84 million |
++| P1, off = today's picture | HOLDS, asked again after the reviews' changes. 30 pictures of 30 the same to the pixel, both sizes: today's file and the truer one, whole page, confirmed only, by use, a walk off, and the trial page with two places. By files of some 0.55 million dots. On and off again: the same picture, at 3.84 million |
 +| P2, 2 s at a quarter of the speed, 3.84 million dots | AT THE BAR, NOT CLEARLY UNDER IT. The sums alone on a slowed thread: 1.89, 1.96, 1.96 s cold; other tries 1.86 to 2.41. (As the bench had the module 3.2 to 4.7.) The browser's own slowing does not reach a worker, so the page's process was also held to a quarter of the time: FROM TAP TO DONE 2.4 to 2.7 s, 3.1 to 3.2 s on the trial page with its second reading. "Working out the surface..." stands after 0.3 s, and the page is never held more than 0.1 s |
 +| P3, 20 MB more | HOLDS once drawn: 14 MB (2 on the page, 12 on the graphics card; 13 on the trial page). While it works, the worker holds some 130 MB besides, by reckoning and not measured: a second or three, then gone |
 +| P4, bench = page | HOLDS. 3,838,976 dots, 1,736,165 pressed, none differs |
@@ -48,7 +48,16 @@ index 13352d40..ec815311 100644
 +
 +LOOKED AT by the session that built it, a made-up yard: from above and from the side the ground reads as clean ground, the slice is one thin line, and the loose dots no longer clutter. FROM EYE HEIGHT, CLOSE, IT DOES NOT: near the feet the plates lie in some squares and not in others (18,956 plates on 41,927 pieces; (13) counts about half without on nj4 as well), and the gaps between show the map's squares, or black: a patchwork. That is (3)'s rule on lower floors, not a fault of drawing, and it was not touched.
 +
-+NOT CHECKED: a phone; the real files; a real graphics card; how long a phone takes; whether the patchwork is as plain on the owner's yard. If a phone stops the worker for want of memory the page says it could not and goes back to every dot (tried with the worker and with the file missing, not with memory short).
++CHANGED AFTER TWO REVIEWS (each fault seen in the browser or by a broken copy first):
++1. A word given with the surface on, and the same word again for the dots, was kept once and as the surface's. Now each way has its own, and answers open only when the new map was seen in that way.
++2. The answer buttons moved 40 px at each tap of the big button, so "Undo" came where "Today" had been. The line above them is now as high on either map.
++3. With no signal the page blamed the phone; and a failure's words could stay over a surface that came after all.
++4. On a phone 320 wide the "Ground" box lay over the slice's button.
++5. The plates were counted once for every walk at "All walks", 0.1 to 0.2 s on a slowed page, and with the surface off too. Now once, and only when it is on: 0.02 s or less, by a file of 18,956 plates.
++6. The page's words on the faint dots and on "Doubtful dots" (above).
++7. The tests passed with the page broken in seven ways. They now work the choice itself and reckon the shader's own lines, and catch those seven and five more.
++
++NOT CHECKED: nj3 and uj3 themselves, the first maps it can be seen on: the bars were read on nj4 and uj4 (nj4 is nj3 less deck-level; how uj3 and uj4 differ is not written here); whether a phone's browser keeps a file of this size (if not, picking the surface on the page of two maps reads the map a second time, with only "Working out the surface..." to be seen); a phone; the real files; a real graphics card; how long a phone takes; whether the patchwork is as plain on the owner's yard. If a phone stops the worker for want of memory the page says it could not and goes back to every dot (tried with the worker and with the file missing, not with memory short).
 +TO KNOW: nj8 and uj9 have the same two words, so the page cannot tell them from the bundle. uj9 missed S1 by half a point: if that map goes live the choice shows by itself, unless it is ruled otherwise first.
 diff --git a/scan/public/eyes-tools.js b/scan/public/eyes-tools.js
 index 3bcb0792..24e534c7 100644
