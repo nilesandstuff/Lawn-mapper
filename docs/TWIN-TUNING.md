@@ -7678,3 +7678,143 @@ TO KNOW: nj8 and uj9 have the same two words, so the page cannot tell them from 
 #### (16) LIVE ON THE SCAN SITE (scan deploy 53209340331, 2027-01-01), and the two trial maps asked themselves
 gs4 (S12 53209606992, nj3) and gs3 (53209825173, uj3), $0. Both files' own headers say they were made with the truer ground, so the choice shows on both trial pages. Their ground is that of nj4 and uj4 to every digit printed in (13), and every bar HOLDS: so what the owner can look at is what was measured. That closes the first item under (14)'s NOT CHECKED; the rest stands: no phone, no real file seen drawn.
 
+
+### 6.123 WHERE THE PINES ARE LOST (written, attacked twice, built, then tried twice more by others and mended 2027-01-01, all BEFORE ANY RUN; a print, no map changes; scan/tools/pine_trail.py, pine_trail_yard.py, pines.sh, scan/test/pines.test.js; S12 `pines`; surfaces.py's study word `pines`)
+
+In short: the second lot's live map has 14,806 sq ft of "tree or shrub" and 128 of "evergreen". One bench run follows the name "evergreen" from the photos to the map and counts what is lost at each step. It ends in two words, one on the NAME and one on the POINTS, each with the one thing to do next. It cannot say whether a tree IS a pine: twelve crowns are kept for the owner for that. Nothing of it has been run on a lot.
+
+#### (1) WHY
+The owner, 2026-12-09, of this lot: "lots of pines that are as visible as they'll ever be" (the whole of it, and what was tried then for the points: docs/SCAN-PLAN.md 190). Two things can be missing, and they are not one chain:
+- THE NAME, on the map's squares: a square is evergreen where half or more of its plant cells say so (3 cells or more, inside 26 ft, over 2 ft up). What the shade and water maps read.
+- THE POINTS, in the 3D view: dots, each called evergreen by the vote of its 2 ft block. The squares do not read the dots: both are made from the same photo cells, each by its own rules.
+
+HARD (logs of the live update of 2026-12-31 and of earlier ones, docs/SCAN-PLAN.md 175 and 176; read, not run):
+- Evergreen on this lot was 252 sq ft beside 5,911 of tree or shrub after one walk (2026-12-02), 220 beside 7,132 after two, 101 beside 11,291 after four (2026-12-08), 128 beside 14,806 now. More walks, more plants, no more evergreen.
+- Between the first two and the last two the labeller changed (2026-12-05, yard-labeller-v3 to v6). When public pictures were added, evergreen found on kept-back photos fell from 72 to 13 in 100, and came back to 87 and 83 once the public set's "shrub" was taught as "shrub or evergreen". Those two numbers belong to a sister of the labeller in use: the one in use was taught on ALL named photos, so it has no kept-back photo.
+- Of the tree dots in the live 3D file under 1 in 100 are called evergreen, and of the squares as well.
+
+SPECULATION, to be held against me: the labeller calls most of these pines "tree", so the loss is before every rule of the map; of the points, the rule that wants four photos to agree on a tree past 13 ft takes most, from pines as from any tree.
+WAS WRITTEN AS KNOWN IN THE DESIGN AND IS NOT: "the name is rare before the squares vote, so there is little to outvote". The numbers it stood on are counted after a vote. The print gives the raw share first, before any vote.
+
+#### (2) WHAT IS READ, AND THE WALK THAT IS NOT
+- Six walks, written in the code: the live seven less 1798409126535, which stays unread (6.118 (8)). Every asking of the store goes through one door that stops the run where that walk is named, or where a made map or a study pack is asked for, since both may hold it. The graph is cu1m's, laid of these six alone, and its list of files is read before it is unpacked. A test holds all of it, with a stand-in for the store.
+- The photos are named again by the very file the live update names with (its sum is printed), in the update's own way: on made-up photos both its files come out the same to the byte. Beside it the labeller used before 2026-12-05 is asked of the same cells. Both must answer one blank picture before any walk is fetched: if today's does not, the run stops there; if the older does not, it goes on with today's alone. (The first maps of this lot were made with it, by other rules; the two have not been put side by side.)
+- Each walk's mended depth, moved by cu1m, and one map made by tune-make.sh's own steps: mend=yes far=25:1:never sky=2:15:30 study=default+pines. The word looks on: on a made-up yard all files and the log are the same to the byte with it and without.
+- NOTHING IS DROPPED, RENAMED OR MOVED, and the lidar says one thing only: which squares are one crown. Where it has none, a plain 10 ft tile stands in, and every word must come out the same by plain tiles alone, or it is NOT TOLD.
+
+#### (3) WHAT VOIDS IT
+| check | bar | why this number |
+|---|---|---|
+| the made-up yards | each planted cause gives its own word | else nothing is read |
+| all six moved onto the map, with mended depth | six of six | one left where it was would vote on the wrong squares |
+| photos named | each walk's number exactly the live log's | the same photos |
+| tree and evergreen together among all cells named | within 1.5 points of the live log, each walk | the same labeller; the log rounds to 1 |
+| dots in the 3D file | each walk within 10%, all six within 5% of 3,278,855 | another trial took one of the seven out: no walk moved over 5%, the sum 1.3% |
+| the squares made again from the print's own cells | the map's, every one | else it counts something else than the map does |
+| tree dots that find their own photo cell again | 99 in 100, or the POINTS are not told | |
+The live 14,806 and 128 are of seven walks: printed beside, in no bar. A map kept from an earlier run was to be the control; the one meant holds the walk kept unread, so the live log's numbers took its place.
+
+#### (4) THE PRINT, in the log's order
+1. Each walk: of all plant cells on its photos, with a distance or not, how many are named evergreen, tree, shrub, plant. Before any vote.
+2. What becomes of them: a distance the map takes; no sure distance; past 39 ft; the phone's own label unsure. By how steeply the photo looks up, beside other plants looked at as steeply. Losing a quarter more than they do is A POINTER and no word: what has no distance cannot say how far off it stood. And how much of the name was NAMED AND NEVER PLACED: the share of evergreen cells that got no distance the map takes, for any of the three reasons, and in how many photos a whole piece was so (8 cells by 8, with 20 plant cells or more, half or more of them evergreen: what a photo is asked of a crown, so that a name strewn over the photo does not count).
+3. The squares, by the share of their cells named evergreen (none / under 10% / to 30 / to 50 / half or more); each walk alone beside all together; and two would-be counts, all plant names read to 33 and to 39 ft: today's evergreen squares and the new ones, and beside them how many of today's the wider vote would speak against.
+4. The dots: every rule in the code's order, with what it takes of evergreen cells beside TREE cells seen from as far and as high. Shrubs and low plants go by other rules and are no measure. The one-dot-a-3-in-cube step is counted in cubes: dropping the twentieth cell of a cube loses nothing. Where no tree was seen from as far and as high, evergreens are held to nothing, and the print says how many they are.
+5. In no bar: the labeller's second choice; how green the cells are in the photo; the older labeller beside today's.
+6. The crowns.
+
+#### (5) THE CROWNS, AND THE TWO WORDS
+Cells over 6 ft up vote on a crown. A photo votes with 20 of them or more, a walk with 3 such photos, each by half or more. One walk's photos are one look many times over, so walks count, not photos.
+- FIRM: two walks or more for evergreen, and at least twice as many as against. DISPUTED: one or more on each side, and not firm. ONE WALK: one for it, and no other saw it well enough to vote. NOT NAMED: two walks or more against and none for. SELDOM SEEN: the rest.
+- Where a firm crown is lost goes by square feet: of its squares with 3 evergreen cells inside 39 ft, half or more REACH (fewer than 3 plant cells inside 26 ft), OUTVOTED (enough cells, and the square is not evergreen) or on the map. None of them half, or under 4 sq ft: mixed.
+
+| THE WORD ON THE NAME | when | the one thing next |
+|---|---|---|
+| REACH | 5 firm crowns or more; two thirds of them, and five of them, lost past 26 ft | a switch, off: past 26 ft ALL plant names are read for a square's vote, and only squares evergreen wins are written |
+| OUTVOTED | the same two bars, outvoted in their squares | a switch, off: a firm crown gives its squares the name, but for a square with a clear vote against it (10 near cells, two walks, 9 in 10 against) |
+| THE NAME ARRIVES | the same two bars, on the map | no rule: what is missing was not named, or never got a distance. The twelve crowns |
+| MIXED | 5 firm, and no one place has both two thirds and five of them (4 of 5 is MIXED) | nothing is built; the twelve crowns |
+| DISAGREE | under 5 firm, 5 or more disputed | nothing is built on the name; the twelve crowns |
+| NAMED BY ONE WALK ONLY | under 5 firm and under 5 disputed, 5 or more ONE WALK | nothing is built: a second walk past them, or the owner (they are among the twelve) |
+| NAMED, BUT NEVER PLACED | none of the above, and in two walks or more 15 photos or more have a piece named evergreen that never got a distance, and such pieces are half or more of all evergreen pieces | neither the labeller nor a rule of the squares: a walk that passes nearer. The twelve cannot show them, a crown is made of cells with a distance |
+| SELDOM NAMED | none of the above, and 30 crowns or more voted on by two walks | the twelve crowns: pines the labeller misses, and pines hardly in the photos, look the same here |
+| NOT TOLD | anything else, or the two cuts part, or void | nothing |
+
+The first line that fits is the word. Five in the one place, because five of five the same way comes by luck 3 times in 100 and four of five 19; and at least two thirds, so one small group does not speak for a wood. Fifteen photos, because five crowns of three photos each would give that. Whatever the word, the share that never got a distance is told in step 2. The would-be counts are worked out as the switches are worded here: today's evergreen squares stay, new ones are added.
+
+| THE WORD ON THE POINTS | when (2,000 evergreen cells or more, one a cube, and 200 in each of two walks) | next |
+|---|---|---|
+| LOST TO ONE RULE, with its name | one rule takes half or more. MORE THAN TREES: a quarter more than it takes of trees, both counted only where trees were seen from as far and as high; NO TREES TO HOLD IT TO: under 200 evergreen cells there; else AS TREES ARE | tree-green, waiting since 2026-12-09 (docs/SMALL-GAINS.md T7), shown on named pines beside today's view |
+| LOST TO SEVERAL RULES | together over half, none half alone | the same |
+| KEPT AS OFTEN AS NOT | half or fewer lost | nothing on the points |
+| NOT TOLD | too few, or (3) | nothing |
+
+This word is of the cells that got a distance, in photos the dots read, and it is printed with what share of all evergreen cells that is. Under half, the word is followed by: most of them are lost before any rule of the dots.
+
+Whatever is built is a trial map before the owner's eyes, with its switch and its cost for each new walk. None goes live by this print.
+
+#### (6) THE OWNER'S TWELVE, AND `told`
+Only the owner can say which are pines. Kept privately, with the photo that shows each best and the cells that outline it there: three crowns named evergreen, by one walk or more; three so named only by the older labeller; three that look green in two walks and are not so named; three of none of these. The best SEEN of each sort, so that no rule's result picks them; a sort with fewer gives its places to the others.
+The answers that can be taken: evergreen; both (evergreen and bare together); a bush; ivy on a bare tree; a bare tree; cannot tell; either; the outline is on the wrong thing. "Both" counts for neither side: the owner's rule of 2026-12-04 is "the evergreen label is only given when there's a segment composed of only evergreens", so a pine behind bare branches may rightly be "tree".
+`told=<run>` then follows the crowns called evergreen to where they were lost, with no walk read again. Four of them or more, two thirds lost in one place, give a word: REACH, OUTVOTED, THE NAME ARRIVES, DISAGREE, or NOT NAMED. NOT NAMED asks for a lesson from curated public pictures of yard evergreens together with the owner's names; on Modal, so ask first. A crown that one walk named and none spoke against is followed like a firm one, since the owner has then borne it out.
+THE PAGE HAS NO QUESTION ABOUT A TREE YET. It is built when a word asks for it.
+
+#### (7) TWO ATTACKS ON THE DESIGN, AND WHAT CAME OF THEM
+Each fault was checked in the code or the logs; all stood.
+1. The control held the walk kept unread: (3).
+2. The design's first step asked the labeller about photos the owner had named. Those were its own lessons, so a pass would mean nothing; whether others exist is not known, and a listing would touch the walk kept unread. DROPPED. The owner's twelve do that work.
+3. The bench wants each walk twice, as sent and as moved; without the first it goes on quietly with the unmoved walk. Both are laid out, and a walk not moved stops the run.
+4. The update writes two label files for a photo, and the bare labeller only one. Both are written.
+5. "No distance" was four different things: counted apart.
+6. Photos taken from under 1 ft or over 8 ft up are in the squares and not in the dots: counted so.
+7. Thinning to one dot a cube looked like the greatest loss of all: counted in cubes.
+8. Evergreens beside ALL other plants would have blamed every rule that is for trees only. Beside trees.
+9. The classes of crowns overlapped, and a crown could be firm with as many walks against as for: now each crown is in one.
+10. Green was a bar. Ivy, moss and holly are green, and a dark pine against the sky may not be: told only.
+11. "Few pines here" and "the labeller misses them" were one word with two opposite next steps. SELDOM NAMED says it cannot tell.
+12. The change of labellers on 2026-12-05 was not looked at. The older one is asked beside.
+13. One word for name and points together hid one behind the other. Two words.
+
+Two more readers then ran the built thing on yards of their own. Each fault was made again here, or read in the code, before it was mended; each now stands in the self-test or in scan/test/pines.test.js:
+14. Pines named on the photos that never got a distance came out as SELDOM NAMED, which would have sent the work to the labeller. A word of its own, and the share told beside every word.
+15. So did pines only one walk passed, even when that walk named them all and they were on the map. A word of its own, and they can be among the twelve.
+16. The table said two thirds, the code two thirds and five. The table now says both, and the code is as it was.
+17. KEPT AS OFTEN AS NOT was said of the few cells that got a distance, as if of all. The share is now printed with it.
+18. The would-be count took away squares the switch would leave. Mended.
+19. MORE THAN TREES held evergreens seen from everywhere to trees seen from some distances only. Both are now counted over the same distances and heights.
+20. After the owner's answers the step for THE NAME ARRIVES still sent the crowns to the owner. Its own step now.
+21. A photo that would not open printed its file's name in the public log. Now the walk and the kind of error only.
+22. An older labeller whose file is there and will not load stopped the run after everything was fetched. Both are asked first.
+
+#### (8) ODDS, MINE, BEFORE THE RUN
+| the name | | the points | |
+|---|---|---|---|
+| SELDOM NAMED | 30 in 100 | LOST TO ONE RULE, four photos past 13 ft, as trees are | 35 |
+| NOT TOLD (void 12 of these) | 18 | the same, more than trees | 10 |
+| NAMED, BUT NEVER PLACED | 11 | LOST TO ONE RULE, another | 5 |
+| DISAGREE | 11 | LOST TO SEVERAL RULES | 15 |
+| NAMED BY ONE WALK ONLY | 9 | KEPT AS OFTEN AS NOT | 15 |
+| REACH | 8 | NOT TOLD | 20 |
+| OUTVOTED | 5 | | |
+| THE NAME ARRIVES | 4 | | |
+| MIXED | 4 | | |
+
+(The two new words took their share from the others when they were added, before any run: SELDOM NAMED was 40, NOT TOLD 22.)
+
+That the older labeller names at least twice as many cells evergreen: 50 in 100.
+
+#### (9) WHAT WOULD MISLEAD
+- Two walks can agree and be wrong: the same labeller makes the same mistake twice. FIRM is no truth.
+- The older labeller naming more is no proof that it is right.
+- Past 26 ft a depth is poor and may land on the next crown. That looks like walks disagreeing.
+- A pine in no photo is nowhere in this print.
+- NAMED, BUT NEVER PLACED may be trees that stand past 39 ft, off the lot as well, or trees that a nearer photo did place: a cell with no distance cannot be tied to a tree.
+- A bush or a hedge under 6 ft votes on no crown.
+- All in December, one lot, one owner's way of walking.
+- The twelve are picked: what the owner says of them is no share of the lot.
+
+#### (10) THE RUN
+task `pines`, run `pn1`, walks empty, pack as it stands, words empty. About 50 minutes by adding up other runs' logs (naming twice some 12, the map 10 to 12, the rest fetching), $0. Kept, private: study/twin-tune/pines-pn1.json. Nothing of it runs in the map's update, so a new walk costs nothing more.
+
+NOT CHECKED: a real photo, the real store or the real labellers; that the older labeller's file is still kept (if not, the run says so and goes on without it); how many crowns the cut gives, and whether five firm ones exist; the time on the runner, and its memory with all six walks' cells (by 6.9 million made-up cells the reading took 14 s and 1.9 GB).
+
+DECIDED BEFORE THE RUN: the stricter bar stands (five in the one place), and the page's question about a tree is built when a word asks for it, not before.

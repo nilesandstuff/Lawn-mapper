@@ -325,6 +325,7 @@ if "default" in STUDY:      # the word default: the default's words, and whateve
 # for tree-agree=4), since the map update's own `old` takes letters only. A word that is no study word is somebody else's and does nothing here.
 _off = set(os.environ.get("TUNE_OLD", "").replace(",", " ").split())
 STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
+PINES = __import__("pine_trail").Watch() if "pines" in STUDY else None      # (bench only, docs/TWIN-TUNING.md 6.123: where the name "evergreen" is lost between the photos and the map; it looks on and changes nothing)
 # WHAT THE LIDAR MAY NOT DECIDE ALONE, NOR A WALK THAT DID NOT LOOK (2026-12-25, docs/LIDAR-GATES.md; the owner: "I never want anything thrown out because the
 # lidar says there's nothing there, or vice versa"). Each a study word, none in the default:
 #   solid-seen    a WHOLE lidar building the walks looked at and saw through is no wall, and goes where its roof was seen through as well (row 2)
@@ -1224,6 +1225,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                 for w, k_ in zip(walks, keeps_):
                     take(w, np.flatnonzero(k_))
                     w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
+                if PINES:
+                    PINES.still("no other walk bears it out (trust)", walks)
     # THE AGREED FAR TREE CELLS, HOW LOW, AND THE AIR THE WALK SAW THROUGH (2026-12-02, docs/SCAN-PLAN.md 154; the owner,
     # of the blue points: "some points too close to the ground, where there aren't actually branches"). A far tree's
     # depth that falls short lands nearer and lower than the tree. Where sight lines that ended on the ground came down
@@ -1263,6 +1266,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                             w["z"] = w["z"][k_]; w["seen"] = w["seen"][k_]
         except Exception as e_:
             STUDY_SAID.append(f"STUDY THE AGREED FAR TREE CELLS BY HEIGHT: not measured ({type(e_).__name__}: {str(e_)[:80]}).")
+    if PINES:
+        PINES.still("a far tree under 6 ft up, or in air the walk saw through", walks)
     # EVERY POINT ASKED OF EVERY OTHER LOOK AT ITS PLACE (asked.py; docs/TWIN-TUNING.md 6.71). asked: only how well that tells, by a walk left out. asked-share: that, kept with each point. asked-apply: each
     # point laid where the looks that agree have it, the best borne out kept of a cube, and its share written beside it for the page. Nothing is dropped.
     SHARE_ = None
@@ -1309,6 +1314,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             nw_ = len(w["e"]); take(w, np.flatnonzero(keep_[st_:st_ + nw_])); st_ += nw_
         STUDY_SAID.append(f"STUDY ONE POINT A {CLOUD_VOX_M * 39.37:.0f} IN CUBE ACROSS THE WALKS: {n0_:,} points to {int(keep_.sum()):,} ({100 * keep_.mean():.0f}%).")
         del U_, Q_, v_, ky_, o_, keep_
+        if PINES:
+            PINES.still("another walk's dot has its 3 in cube", walks)
     if "surface" in STUDY:             # ONE SURFACE OF THE WALKS (one_surface.py): one file more beside this one, and lines of the log; nothing here is changed, and if it fails nothing is lost
         try:
             import one_surface as ONES
@@ -1376,6 +1383,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             ever_said = f" EVERGREEN by the yard labeller's own name (the file's kind 12): {ne_:,} of {nt_:,} tree points."
         except Exception as e_:
             ever_said = f" EVERGREEN: not marked ({type(e_).__name__})."
+    if PINES:
+        PINES.keep(path, walks, kindf)
     col = np.concatenate([np.c_[w["rgb"], kf_].astype(np.uint8) for w, kf_ in zip(walks, kindf)]).ravel()
     used = np.concatenate([w["used"] for w in walks]).astype(np.uint8)
     if TREE_AGREE:         # in the file only, for the view's colour: 5, a tree past 13 ft that the pictures agree on
@@ -1784,6 +1793,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
                     sk1_ = m & (y1_[4:4 + nx * ny] == SKY_IDX)
                     SKY_LABEL[0] += int(sk1_.sum()); SKY_LABEL[1] += int(m.sum())
                     m = m & ~sk1_
+        if PINES:
+            PINES.photo(d, pic_no, k, nx, ny, dist0_, conf, sdist_, m, reach, min(reach, FILL_M))
         if not m.any():
             continue
         V = k["c2w"]
@@ -1874,6 +1885,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             if not (CAM_LOW_M <= camh_ <= CAM_HIGH_M):
                 CAM_OFF[1] += 1
                 q_ = None
+            if PINES:
+                PINES.placed(m, P, hgt, dist[m], rgb_, q_ is None)
         if CLOUD_ON and q_ is not None and ASK_WORDS & STUDY and not (k.get("loose") or "rdepth" in (k.get("left") or [])):      # (asked.py: a depth put back at the wrong moment, or a part of the walk nothing tied, is no witness)
             rr_ = np.where((dist0_ > 0.4) & (dist0_ <= reach) & (conf >= CAST_CONF), dist0_, 0.0).astype(np.float32)
             ASK_PICS.append((pic_no, float(k.get("t", 0)), V.copy(), np.linalg.inv(Pi), nx, ny, rr_))
@@ -2255,6 +2268,8 @@ def load_walk(d):
     if in_place_:
         for kx_, kz_, kh_, ki_ in YKC_CELLS:
             YKC_MAP.append((cth * kx_ - sth * (-kz_) + T["tx"], sth * kx_ + cth * (-kz_) + T["ty"], kh_, ki_))
+    if PINES:
+        PINES.on_map(d, in_place_, lambda kx_, kz_: (cth * kx_ - sth * (-kz_) + T["tx"], sth * kx_ + cth * (-kz_) + T["ty"]))
     YKC_CELLS.clear()
     YARD_CELLS.clear()
     if CLOUD_ON:
@@ -2375,6 +2390,8 @@ def load_walk(d):
         if worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS:
             wc_ = wc_[:0]                  # a walk whose built things are left out is left out here too
         t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear()
+        if PINES:
+            PINES.thinned(t_, CLOUD_VOX_M)
         if "ground-why" in UNDER_WORDS and t_ is not None:
             __import__("own_ground").keep(name, (cth, sth, T["tx"], T["ty"]), np.c_[t_[0][:, 0], t_[0][:, 1].astype(np.float64) + t_[5], t_[0][:, 2]], NEAR_CELLS[0], fit_w_)
         left_ = worst > BUILT_FIT_M and fit.get("by") not in BY_OTHERS
@@ -2442,16 +2459,22 @@ def load_walk(d):
                               + ("; LEFT OUT (not the best depth)" if "sky-apply" in STUDY else "") + ".")
             if "sky-apply" in STUDY:
                 t_ = tuple(a_[~(hit_ & (t_[4] < 2))] for a_ in t_)
+                if PINES:
+                    PINES.left("the sky is seen through it", t_)
         if t_ is not None and OCC_ON:
             P_ = np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]].astype(np.float64)
             oc_ = occluded(P_, t_[6].astype(np.float64), t_[4], t_[2])
             OCC_SAID.append((wname_, int((t_[4] < 2).sum()), [int((oc_ & (t_[4] == j)).sum()) for j in (0, 1)],
                              [int((oc_ & (t_[2] == j)).sum()) for j in (0, 1, 2)]))
             t_ = tuple(a_[~oc_] for a_ in t_)
+            if PINES:
+                PINES.left("seen through a wall", t_)
         if t_ is not None:
             un_ = (t_[0][:, 1] < -UNDER_M) & ~((t_[1] == POOL_K) & (t_[0][:, 1] > POOL_LOW_M))
             CAM_SAID.append((CAM_OFF[0], CAM_OFF[1], int(un_.sum())))
             t_ = tuple(a_[~un_] for a_ in t_)
+            if PINES:
+                PINES.left("under the ground", t_)
         if t_ is not None and "tree-near" in STUDY and "tree-all" not in STUDY:     # A TREE'S DEPTH ONLY NEAR (docs/SCAN-PLAN.md 142): past TREE_NEAR_M a
             rg_ = np.linalg.norm(np.c_[t_[0][:, 0], t_[0][:, 1] + t_[5], t_[0][:, 2]] - t_[6], axis=1)   # tree's depth is
             fr_ = (t_[1] == 6) & (t_[2] == 0) & (rg_ > TREE_NEAR_M) & (t_[4] < 2)                         # mostly wrong
@@ -2477,6 +2500,8 @@ def load_walk(d):
                 fr_[ix_[np_ >= TREE_AGREE]] = False
             TREE_SAID.append((int((t_[1] == 6).sum()), int(fr_.sum())))
             t_ = tuple(a_[~fr_] for a_ in t_)
+            if PINES:
+                PINES.left("a tree past 13 ft that four photos do not agree on", t_)
         if "sky-label" in STUDY and SKY_LABEL[1]:
             SKYL_SAID.append((SKY_LABEL[0], SKY_LABEL[1]))
         # SEEN THROUGH BY THE WALK'S OWN RAW DEPTH (cloud_study.seen_through; docs/SCAN-PLAN.md 145): kept with each cell
@@ -2498,6 +2523,8 @@ def load_walk(d):
             RIM_SAID.append((int(((t_[1] == 6) & (t_[2] == 0)).sum()), int(rm_.sum()), int(np.isin(t_[1], (8, 9, 10)).sum()), int(rb_.sum())))
             if "rim-apply" in STUDY:        # (the built way round only with rim-built: 140,852 of 1,384,837 built cells, too many on a guess)
                 t_ = tuple(a_[~(rm_ | (rb_ & ("rim-built" in STUDY)))] for a_ in t_)
+                if PINES:
+                    PINES.left("the rim of its name, at a building's distance", t_)
         if t_ is not None and ({"far", "far-apply"} & STUDY) and LIDAR_GRID is not None and WALK_GROUND and (FAR_RAYS or SKY_RAYS):
             tomap_ = lambda x__, z__: (cth * x__ + sth * z__ + T["tx"], sth * x__ - cth * z__ + T["ty"])  # noqa: E731
             rays_ = [(c_, d_, np.full(len(d_), k_, np.uint8), r_) for _, c_, d_, k_, r_ in FAR_RAYS] + [(c_, d_, np.zeros(len(d_), np.uint8), np.zeros((len(d_), 3), np.uint8)) for _, c_, d_ in SKY_RAYS]
@@ -2600,6 +2627,8 @@ def load_walk(d):
                               "ce": cth * t_[6][:, 0].astype(np.float64) - sth * (-t_[6][:, 2].astype(np.float64)) + T["tx"],
                               "cn": sth * t_[6][:, 0].astype(np.float64) + cth * (-t_[6][:, 2].astype(np.float64)) + T["ty"],
                               "ch": t_[6][:, 1].astype(np.float64) - t_[5].astype(np.float64)})
+            if PINES:
+                PINES.to_file(t_, CLOUD_MAP[-1])
             if ASK_WORDS & STUDY:
                 import asked as ASK
                 sc_a = float(np.hypot(cth, sth)); B_ = np.array([[cth, 0, sth, T["tx"]], [sth, 0, -cth, T["ty"]], [0, sc_a, 0, 0], [0, 0, 0, 1]], np.float64)
@@ -4236,6 +4265,8 @@ def main():
                                                     "(0 not known or no plant seen; trees and shrubs are one kind; evergreen where half or more of the square's plant cells say so). "
                                                     "It does not say where plants are: read the plants file for that."})
                     print("     WHAT STANDS OVER 2 FT, BY NAME (sq ft of squares): " + ", ".join(f"{k_} {v_:,.0f}" for k_, v_ in ss_.items()) + ".")
+                    if PINES:
+                        PINES.squares(sd_, i0, j0, CELL)
                     print("     THE GROUND'S FINER KINDS (sq ft; in brackets taken from the nearest voted square of the same piece): "
                           + ", ".join(f"{k_} {v_[0]:,.0f} ({v_[1]:,.0f})" for k_, v_ in ds_.items() if k_ != "not known")
                           + f"; paved or porous and not known {ds_['not known'][0]:,.0f}.")

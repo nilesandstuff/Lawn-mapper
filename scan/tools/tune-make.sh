@@ -30,6 +30,7 @@
 #   Put it beside a map without it in one run: the last line is S0 of 6.110 and D0 of 6.111. Judged by tune-measure.sh shapes why=split; small_judge.py table <the runs' logs>. small_seen.py, deck_level.py; docs/TWIN-TUNING.md 6.110, 6.111)
 # (study=default+asked-share+tops+own-line: the same map to the byte but for the 3D file's last part, a byte a dot, how each dot of ground or built stands on its own line of sight, and in the log a line ITS OWN LINE. The page draws it small and faint where a better place stands on that line.
 #   Judged before anything is made, on a map made with the word surface: tune-measure.sh dots surface=yes, the lines OWN LINE. own_line.py; docs/TWIN-TUNING.md 6.115)
+# (study=default+pines: the same maps to the byte, and beside the 3D file pines.npz, what became of every cell of a plant on its way to the squares and to the dots. Only pines.sh makes and reads it; pine_trail.py; docs/TWIN-TUNING.md 6.123)
 # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
 # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
 # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses

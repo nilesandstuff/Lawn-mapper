@@ -68,13 +68,15 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
 #   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos); ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8] (lines along a roof's edge, on the same page; docs/TWIN-TUNING.md 6.120); ask=lines lot= made=<a made map of it> [now=yes] (the roof edges the live map shows, after the others are answered; 6.121);
 #            judge=<map>+<map>.. lot= graph= (the maps beside what the owner answered); judge=eaves lot=, judge=lines lot= (what the owner said of the roof edges, both lots together). No photo is opened, and what the owner said is read and never written
+#   pines    where the second lot's evergreens are lost between the walks' photos and the map (scan/tools/pines.sh, pine_trail.py; docs/TWIN-TUNING.md 6.123): a print, nothing live changes; leave walks and pack alone, words empty. about 50 minutes; kept, private, as pines-<run>.json.
+#            told=<that run>: the crowns the owner has told of, followed to where they were lost (a minute)
 #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
 #   list     what is kept
 on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | eyes | safe | list'
+        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | eyes | pines | safe | list'
         default: 'list'
       walks:
         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
@@ -417,6 +419,14 @@ jobs:
           set -o pipefail
           pip install --quiet numpy scipy numba "opencv-python-headless==4.10.0.84"
           bash scan/tools/eyes.sh $WORDS
+      - name: Where the pines are lost
+        if: ${{ inputs.task == 'pines' }}
+        env:
+          ASKED: ${{ inputs.walks }}
+        run: |
+          set -o pipefail
+          pip install --quiet numpy scipy numba pillow onnxruntime "opencv-python-headless==4.10.0.84"
+          bash scan/tools/pines.sh $WORDS
       # (locked= alone makes this file, and only when it is locked and whole; a step that failed hands on nothing, and a missing file is red)
       - name: The locked batch, handed on
         if: ${{ success() && inputs.task == 'undersides' && contains(inputs.words, 'locked=') }}
