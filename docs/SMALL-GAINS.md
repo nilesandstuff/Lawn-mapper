@@ -27,11 +27,11 @@ Two more files: docs/SMALL-GAINS-ROWS.md, every row still here in full, and how 
 | T1 | Far plant only where no photo sees clear sky, by the photos' deeper reading | far=25:-1:never, plantfar=33 | false 761 to 708, right 4,745 to 4,747; missed by 6 cells in 2,117 |
 | O4 | A small built thing keeps its name | built-on-map-plants | made-up only, never run on a lot; 3D view only; lidar gate row 8 |
 | T7 | Far tree depth kept where the picture is green | tree-green | 9% more far tree cells; nobody could say if right; the owner asked for the pines and was shown it 2026-12-09, no answer noted; 3D view only |
-| W1 | Roof edge by pooled depth | pooled=yes (undersides) | by itself: lines on photos, not a map word. 35 + 12 new ft, 0 of 108 ft of bare wall; 11 of 23 within a foot of the eye. Show it as questions on edges.html |
-| W7 | How unsure a carried edge is, in inches | doubt in eave_missed.py | goes with W1: how unsure a line is, as a word beside it |
+| W1 | Roof edge by pooled depth | pooled=yes (undersides) | by itself: lines on photos, not a map word. 35 + 12 new ft, 0 of 108 ft of bare wall; 11 of 23 within a foot of the eye. BUILT 2027-01-01, not shown yet: questions on /ask.html (ask=eaves, TT 6.120, eight at most); the owner's answers will say LIVE, ASKED EACH TIME, CLOSED or NOT TOLD |
+| W7 | How unsure a carried edge is, in inches | doubt in eave_missed.py | NOT settled by W1's questions: it adds a quarter of an inch to their 8 in dashes. To try it, the same question of lines the map carries (not built; TT 6.120 (3) 3) |
 | G13 | Ground's kind named out to 16 m | reach-m=16 (a study word) | by itself, first lot: 5% more ground named. NOT in the bundle: measured 2026-11-26 on the old depth, and the same number now also says how far looks are counted (surfaces.py 1854), so it would move everything |
 
-TOGETHER IN ONE MAP (all but W1, W7 and G13): made as `nj1` beside `nj0` on the second lot and `uj1` beside `uj0` on the first; the words are in docs/SCAN-PLAN.md 220. W1 with W7 are lines on photos and are shown there. First the map's box must hold the lidar's shapes, or the truer ground shows a building gone (TT 6.108 (14)).
+TOGETHER IN ONE MAP (all but W1, W7 and G13): made as `nj1` beside `nj0` on the second lot and `uj1` beside `uj0` on the first; the words are in docs/SCAN-PLAN.md 220. W1 is lines on photos, for /ask.html (TT 6.120). First the map's box must hold the lidar's shapes, or the truer ground shows a building gone (TT 6.108 (14)).
 
 ## 2. Waiting for something named
 

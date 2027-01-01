@@ -7,10 +7,12 @@
  *   looks.json                                       what the owner said of them
  *   questions.json                                   places asked about on the photos (ask.html)
  *   answers.json                                     what the owner answered
+ *   eaves.json, eaves-said.json                      the same two for lines along a roof's edge (the same page; files of their own, so that
+ *                                                    neither batch takes the place of the other)
  *
  *   GET /api/scan/eyes                    what waits, a lot at a time (the start page); a trial too small to see is not told
  *   GET /api/scan/eyes?lot=&file=         one file
- *   PUT /api/scan/eyes?lot=&file=         looks.json or answers.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
+ *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json or eaves-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
  *
  * NOTHING THE OWNER SAID IS EVER LOST. The server itself holds to it, whatever a page thinks: X-If-Version is wanted (the
  * X-Version its reading gave, or "none"; 412 when it changed since), a file that lacks or alters any entry of the kept
@@ -20,9 +22,9 @@
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 export const LOTS = ['second', 'first'];
-export const FILE = /^(trial|looks|questions|answers)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
+export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
 /** The files the page writes, and the name of the list in each. */
-export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers' };
+export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers' };
 export const MAX_SAID = 2 * 1024 * 1024;
 export const keyOf = (lot, file) => `eyes/${lot}/${file}`;
 
@@ -53,9 +55,9 @@ export async function eyes(request, env, url, { isAdmin }) {
   const read = async (l, f) => { const o = await env.TWIN.get(keyOf(l, f)); if (!o) return null; try { return JSON.parse(await new Response(o.body).text()); } catch { return null; } };
   if (request.method === 'GET' && lot === null) {
     const lots = await Promise.all(LOTS.map(async (l) => {
-      const [t, k, q, a] = await Promise.all(['trial.json', 'looks.json', 'questions.json', 'answers.json'].map((f) => read(l, f)));
-      const done = new Set(standing(a?.answers).map((e) => e.ask));
-      return { lot: l, trial: t?.id && !t.hard ? { id: t.id, said: standing(k?.looks).filter((e) => e.trial === t.id).length } : null, asks: (Array.isArray(q?.asks) ? q.asks : []).filter((x) => x?.photos?.length && !done.has(x.id)).length };
+      const [t, k, ...qa] = await Promise.all(['trial.json', 'looks.json', 'questions.json', 'answers.json', 'eaves.json', 'eaves-said.json'].map((f) => read(l, f)));
+      const open = (q, a) => { const done = new Set(standing(a?.answers).map((e) => e.ask)); return (Array.isArray(q?.asks) ? q.asks : []).filter((x) => x?.photos?.length && !done.has(x.id)).length; };
+      return { lot: l, trial: t?.id && !t.hard ? { id: t.id, said: standing(k?.looks).filter((e) => e.trial === t.id).length } : null, asks: open(qa[0], qa[1]) + open(qa[2], qa[3]) };
     }));
     return json({ lots });
   }

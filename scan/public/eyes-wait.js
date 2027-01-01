@@ -3,7 +3,7 @@ const YARD = { second: 'the new property', first: 'the old property' };
 /** What waits, as [words, link] -> the questions in one, and each lot's two maps until something was said of them */
 export function waiting(j) {
   const lots = (Array.isArray(j?.lots) ? j.lots : []).filter((l) => YARD[l?.lot]), n = lots.reduce((s, l) => s + (l.asks > 0 ? l.asks : 0), 0);
-  return [...(n ? [[`${n === 1 ? 'one place' : `${n} places`} on your photos to put a name to`, '/ask.html']] : []),
+  return [...(n ? [[`${n === 1 ? 'one place' : `${n} places`} on your photos to look at`, '/ask.html']] : []),
     ...lots.filter((l) => l.trial && !l.trial.said).map((l) => [`two maps of ${YARD[l.lot]} to compare in 3D`, `/together.html?lot=${l.lot}&trial=1`])];
 }
 if (globalThis.document) {

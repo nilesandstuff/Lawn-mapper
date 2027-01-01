@@ -3,20 +3,23 @@
  * "Things like that should get my eyes, you can't tell if the deck your comparing with should count as deck in the first
  * place."
  *
- * One place at a time, outlined on the walks' own photos (scan/tools/eyes_ask.py chose them); one tap answers, is kept, and
- * goes on. What the maps have there is told AFTER the answer and never before it. Left and opened again, the page goes on at
+ * One place at a time, outlined on the walks' own photos (scan/tools/eyes_ask.py chose them), and after all of those the lines
+ * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone); one tap answers, is kept, and
+ * goes on. What the maps have there is told AFTER the answer and never before it. (Of a roof's edge nothing is told: what each place was drawn for would lean on the next.) Left and opened again, the page goes on at
  * the first place without an answer. No answer is taken before a photo of the place was on the stage, and a place can be
  * skipped (its photos may not come): that is no answer, and it is asked again another time. Nothing said is ever written over (eyes-tools.js keeper).
  */
-import { ANSWERS, answerOf, keeper, latest, readAsks, standing } from '/eyes-tools.js';
+import { ANSWERS, ASKED, answerOf, keeper, latest, readAsks, standing } from '/eyes-tools.js';
 import { photoStage } from '/photo-stage.js';
 
-const $ = (s) => document.querySelector(s), only = new URLSearchParams(location.search).get('lot');
+const $ = (s) => document.querySelector(s), P_ = new URLSearchParams(location.search), only = P_.get('lot');
+/** The batches, in the order they are asked; each in files of its own, so that neither takes the place of the other. */
+const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }];
 const YARD = { second: 'the new property', first: 'the old property' }, SHOWN_MS = 3500;
 const L = [];                               // the lots: { lot, file, asks, keep }
 const all = () => L.flatMap((l) => l.asks.map((ask) => ({ l, ask })));
 const said = (l) => latest(l.keep.entries(), (e) => e.ask);
-const S = { cur: null, photo: 0, token: 0, after: 0, mine: [], note: '', skipped: new Set() };
+const S = { cur: null, photo: 0, token: 0, after: 0, mine: [], note: '', mark: 'outline', skipped: new Set() };
 
 /* ---- the photos, the next place's read ahead ---- */
 const blobs = new Map(), key = (p) => `/api/scan/twin?walk=${encodeURIComponent(p.walk)}&part=${encodeURIComponent(p.key)}`;
@@ -28,7 +31,7 @@ async function show(n) {
   stage.clear(); $('#stage-say').hidden = false; $('#stage-say').textContent = 'Reading…';
   try {
     const bmp = await createImageBitmap(await read(P[n])); if (t !== S.token) return;
-    stage.show(bmp, P[n].out); $('#stage-say').hidden = true; if (!S.after) free(true);
+    if (P[n].line) stage.show(bmp, [P[n].band], P[n].line); else stage.show(bmp, P[n].out); $('#stage-say').hidden = true; if (!S.after) free(true);
   } catch (e) {
     if (t !== S.token) return;
     $('#stage-say').textContent = /fetch|network|load failed/i.test(e.message) ? 'No signal. Tap here to try again.' : 'This photo could not be read. Tap here to try again, or skip this place.';
@@ -37,7 +40,7 @@ async function show(n) {
 $('#stage-say').addEventListener('click', () => { if (/Tap here/.test($('#stage-say').textContent)) show(S.photo); });
 /** The answers can be tapped: only once a photo of the place was seen, and not after one was given. */
 const free = (on) => { document.querySelectorAll('#answers button, #wrong').forEach((b) => { b.disabled = !on; }); };
-const bare = (on) => { stage.bare(on); $('#hide').textContent = on ? 'Show the outline' : 'Hide the outline'; $('#hide').setAttribute('aria-pressed', String(on)); };
+const bare = (on) => { stage.bare(on); $('#hide').textContent = `${on ? 'Show' : 'Hide'} the ${S.mark}`; $('#hide').setAttribute('aria-pressed', String(on)); };
 $('#hide').addEventListener('click', () => bare($('#hide').getAttribute('aria-pressed') !== 'true'));
 
 /* ---- one place ---- */
@@ -49,8 +52,9 @@ function open(q) {
     const n = Q.filter((x) => said(x.l).has(x.ask.id)).length; $('#which').textContent = ''; $('#yard').textContent = ''; stage.clear();
     $('#end').textContent = Q.length ? `That was all. Thank you. ${n === 1 ? 'One place' : `${n} places`} answered${n < Q.length ? `, ${Q.length - n} left for another time` : ''}.` : 'Nothing is waiting to be asked.'; return;
   }
-  $('#which').textContent = `Place ${Q.findIndex((x) => x.ask === q.ask) + 1} of ${Q.length}`; $('#yard').textContent = L.length > 1 ? YARD[q.l.lot] || '' : '';
-  const box = $('#answers'); box.textContent = '';
+  $('#which').textContent = `Place ${Q.findIndex((x) => x.ask === q.ask) + 1} of ${Q.length}`; $('#yard').textContent = new Set(L.map((l) => l.lot)).size > 1 ? YARD[q.l.lot] || '' : '';
+  const A = ASKED[q.ask.kind](q.ask); S.mark = A.mark; $('#ask').textContent = A.q; $('#more').textContent = A.more; $('#more').hidden = !A.more; $('#wrong').hidden = A.mark !== 'outline';
+  const box = $('#answers'); box.textContent = ''; box.classList.toggle('few', ANSWERS[q.ask.kind].length < 5);
   for (const [k, t] of ANSWERS[q.ask.kind]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.say = k; b.textContent = t; b.addEventListener('click', () => answer(k)); box.append(b); }
   const ph = $('#photos'); ph.textContent = '';
   q.ask.photos.forEach((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.far ? 'Farther back' : `Photo ${i + 1}`; b.addEventListener('click', () => show(i)); ph.append(b); }); ph.hidden = q.ask.photos.length < 2;
@@ -108,13 +112,15 @@ const at = (lot, file, init) => fetch(`/api/scan/eyes?lot=${lot}&file=${file}`, 
 async function begin() {
   try {
     const w = await fetch('/api/scan/eyes', { credentials: 'same-origin', cache: 'no-store' }); if (!w.ok) throw new Error(w.status === 404 ? 'out' : String(w.status));
-    for (const { lot } of (await w.json()).lots) {
-      if (only && lot !== only) continue;
-      const r = await at(lot, 'questions.json', { cache: 'no-store' }); if (r.status === 404) continue; if (!r.ok) throw new Error(String(r.status));
-      const file = await r.json(), l = { lot, file, asks: readAsks(file) };
-      // (another page of this phone, or another phone, may have answered the place shown)
-      l.keep = keeper({ name: `eyes-answers:${lot}`, list: 'answers', fetchIt: (init) => at(lot, 'answers.json', init), tell, changed: () => { if (S.cur?.l === l && !S.after && said(l).has(S.cur.ask.id)) next(); } });
-      await l.keep.open(); L.push(l);       // (what was said before has to be known first, or a place would be asked twice)
+    const lots = (await w.json()).lots.map((l) => l.lot).filter((l) => !only || l === only);
+    for (const [set, lot] of SETS.filter((s) => !P_.get('ask') || s.ask === P_.get('ask')).flatMap((s) => lots.map((l) => [s, l]))) {
+      try {
+        const r = await at(lot, set.file, { cache: 'no-store' }); if (r.status === 404) continue; if (!r.ok) throw new Error(String(r.status));
+        const file = await r.json(), l = { lot, file, asks: readAsks(file) };
+        // (another page of this phone, or another phone, may have answered the place shown)
+        l.keep = keeper({ name: `${set.name}:${lot}`, list: 'answers', fetchIt: (init) => at(lot, set.said, init), tell, changed: () => { if (S.cur?.l === l && !S.after && said(l).has(S.cur.ask.id)) next(); } });
+        await l.keep.open(); L.push(l);       // (what was said before has to be known first, or a place would be asked twice)
+      } catch (e) { if (set.ask === 'eaves' && all().length) { tell('Some more places could not be read. Open this page again for them.', true); continue; } throw e; }      // (the first batch does not wait for the second)
     }
     next();
   } catch (e) {

@@ -7294,3 +7294,53 @@ THE BARS, on the five together. No walk is judged by itself, and each one's own 
 - HOW MUCH OF THE CHANGE IS A's, which (7) wants shown: the same dots run has T in it, and the score has T, A and B.
 - NOT BUILT, for want of the results: the six one-tap places of (7) (ask=floor picks them between T and B), the side counts a second time without the places called ambiguous, the chance for six walks.
 - No lidar is read by it, so docs/LIDAR-GATES.md has no row. COST: some minutes a map on the free runner, and the fetching of the six kept files; not timed on real photos.
+
+### 6.120 THE ROOF EDGES BY POOLED DEPTH, TO BE SHOWN TO THE OWNER (rows W1 and W7 of docs/SMALL-GAINS.md; written 2027-01-01, BEFORE ANY QUESTION IS SHOWN; scan/tools/eyes_eaves.py, owner_eaves.py, the page /ask.html; no live step reads it)
+
+In short: 6.89's tool told 35 new ft of roof edge on both lots and 12 on the walk of 2026-12-30, and its word was BETWEEN, "it goes nowhere". That word stands as a word on its seven rows. What is changed is who is asked next: the owner, 2026-12-31, "use my eyes more", and a thing clearly better at what it was made for is not closed on a side count. At most eight places, one tap each.
+
+#### (1) WHAT IS ASKED
+- "Is there a roof edge (or gutter) along this line?" Yes, here | Yes, but off the line | No roof edge here | Can't tell. On up to three of the walks' own photos, the line drawn by the page, dashes beside it as far off as it may be. INSIDE THE DASHES IS "HERE", and the page says so. It says too that some lines may be wrong.
+- FROM THE KEPT FILES: pc2 (second lot, 5 ft), pcm (the walk of 2026-12-30, 12 ft), pc1 (first lot, 14 ft); each on the laying it was made on (g9a, lm1, ly5). Not pcn: see THE WALK KEPT UNREAD.
+- A PLACE is told feet in one line, 3 ft and more. Left out and counted: shorter ones; one by a line THE MAP SHOWS TODAY (roof-edges.json of its last update, faint lines too), or by a line of any run named here (18 in out, 12 in high, half its length: a yes to it would count for an edge that is not new); one that two runs told (once); one that no photo shows well enough. If today's lines cannot be had, nothing is asked. A laying moved by more than 18 in since would hide such a match. The longest first; eight on both lots together. The lidar's ground sets the heights on one zero, as in the runs, and nothing else of it is read.
+- WHAT A PHOTO MUST SHOW: on half of what lies on and just under the line, its distances go that far, or its names say building, sky, ground or deck. A plant, a fence or a thing named there without a distance, or nothing at all: the photo is not used. SKY IS LET IN ON PURPOSE: so looks an edge that is not there, and to leave such photos out would leave out the places where the tool is wrong.
+- THE WALK KEPT UNREAD: 6.119 (7) has "Until then that walk is not read at all". DECIDED 2027-01-01, by the core session, before any question was made: run pcn STAYS OUT, for its 16 ft were told by that walk's photos alone (2026-12-29, before the rule). The walk's own photos come down inside the newest walks' pack, which is one file for all seven, and are not unpacked or read. WHAT THIS COSTS: 31 ft at most, so likelier to end NOT TOLD. AND IT FLATTERS THE TOOL: pcn did worst by the eye (0 of 11 ft, 6.89 (12)), so whatever word comes is of the other runs' edges and not of pcn's, and the word is to be told with that beside it.
+- THE DASHES say what counts as "here": 8 in each way, and a little. Two inches is a carried line's floor (6.88 (4)); edges by pooled depth were 5 / 11 in off others at 50 / 80 in 100 (6.89 (12), row 6), a scatter of 8. To it are added W7's sum for a fitted line, how far the feet lie off their own line in height, and how far in and out as that shows from the steepest photo used.
+  - THAT IS THE KINDER OF TWO MEASURES. Row 7, the only one read by eye, had 11 of 23 ft within 12 in, and pcn 0 of 11; a scatter of 8 would put 87 in 100 there. So by the record more than half may lie OUTSIDE the dashes. They are not made wider for it: a band 3 ft high would call every edge "here".
+  - W7 ITSELF IS HARDLY TRIED BY THIS. Its sum adds a quarter of an inch to the 8 at most (3 to 16 ft of line), so no answer here can tell it right from wrong. Its use is on carried lines, with its floor of 2.
+
+#### (2) BEFORE THE RUN
+The batch is one, for both lots. With an answer on either lot, no lot that has been asked is asked anew (the tool refuses). ev2 is up before ev1 is made, so the owner may have answered some by then: ev1 is made all the same, ONCE, by the words written below and no others. A lot of which no photo shows a place has a file that says so. No number of (1) or (3) is a word.
+
+#### (3) WHAT THE ANSWERS DO (judge=eaves; it gives no word until BOTH lots have been asked and every place has an answer)
+"Can't tell" counts neither way. T = here + off + none.
+1. W1. T under 5: NOT TOLD; the row waits for a walk going in to the walls and eaves, looking up. Otherwise:
+   - LIVE: none of 5 or 6 is "no roof edge", or 1 at most of 7 or 8, AND at least half of T are "here". The edges by pooled depth go to the live roof edge lines (6.87) as a class of their own with their inches, behind a switch of their own. That step is not built, and its time on the runner is put beside it then.
+   - ASKED EACH TIME: as many "here", and a quarter of T at most are "no". They are drawn only where the owner has said "here", on these lots and the next.
+   - CLOSED: anything else. W1 leaves the list.
+   Whatever the word: a place called "no roof edge" is never drawn by this tool, and one called "off the line" is not drawn where it was.
+2. THE DASHES. Under 4 yeses (here + off): NOT TOLD. SHOWN: at least half of them are "here"; about 8 in goes beside lines of this kind, as a word or a thin band, never as a cut. CLOSED: fewer; 8 in is not to be told beside them.
+3. W7, whatever is answered: its row STAYS in docs/SMALL-GAINS.md, for what this can judge is the 8 in and not its sum. What would try it is the same question of lines the map CARRIES, with its own inches as the dashes. That is not built.
+
+#### (4) HOW WEAK IT IS, SAID BEFORE
+- Eight places of two lots. If 3 in 10 of all such edges were made up, W1 would still pass 1 wrong of 8 a quarter of the time (26 in 100), 0 of 6 12 in 100, 0 of 5 17. If 1 in 10 were, it would fail 0 of 6 nearly half the time. A LIVE word says "not plainly bad", no more.
+- THE WHOLE RULE, by sums: with 65 here, 25 off, 10 none in 100, eight places give LIVE 76, ASKED EACH TIME 12, CLOSED 13 times in 100; with 50, 20, 30: 23, 23, 54; with 30, 20, 50: 3, 6, 92.
+- IF ROW 7 IS RIGHT and not row 6, by sums: with 40 here, 45 off, 15 none in 100, eight places give LIVE 32, ASKED EACH TIME 7, CLOSED 61. So a CLOSED may mean "real, but drawn too far off" as well as "made up"; the judge prints both counts, and the row says which.
+- The longest places are asked, and only those a photo shows well: the better half of what the tool finds, not its middle.
+- No planted false line is among them, so an owner who tends to say yes would not be found out. Against it there is that the page says some may be wrong, and that nothing is told after an answer but thanks (an earlier draft told each time that the walks' distances had put an edge there, which leans on the next).
+- "Off the line" holds the photo's own placing too (some inches at 10 to 20 ft), not the edge's alone. And a band 16 in and more high takes in a gutter, its board and the soffit under it: "here" is not a height to the inch.
+- The places of pcm lie on houses read by eye before (by the session, never the owner). Those readings are not used here.
+
+#### (5) WHAT WAS CHECKED (made-up data; no number of a lot)
+- A made-up house walked round: the line lies 0.7 in off the true edge on the photos in the middle, 1.5 at most, with its edges told 1 to 1.5 in off; a hedge before the wall, a plant or a fence by name alone, a phone turning fast and nobody before the wall each leave a place out with that reason, and sky there does not; an edge the map shows today or another run has is not asked; the walk kept unread, a run of the other lot and lines of another run are refused.
+- The judge on both sides of each number; one more wrong place never makes its word better.
+- The judge gives no word with one lot not asked yet; a lot asked is not asked again once the other has an answer.
+- The whole command on made-up files in place of the store: also with today's lines gone (nothing asked) and with nothing to ask (the file says so). The page in a browser at 360 x 640, 360 x 740 and 412 x 800: all four answers without scrolling; the floor questions come first, as they were, and their answers' file is not touched.
+NOT KNOWN: how many of the stretches any photo shows well enough, so how many will be asked. It may be under five, and then the word is NOT TOLD.
+
+THE RUNS (S12, task eyes, walks empty; the scan site deployed first):
+| run | pack | words |
+|---|---|---|
+| ev2 | the second lot's newest | ask=eaves lot=second from=pc2:g9a:v12+pcm:lm1:nm1 most=5 |
+| ev1, after ev2 | the first lot's | ask=eaves lot=first from=pc1:ly5:u11 most=8 |
+| evj, when all are answered | either, with its lot | judge=eaves lot=second |

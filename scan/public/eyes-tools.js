@@ -104,12 +104,21 @@ export function readTrial(j) {
 /** The buttons of a question, always the same and always in this order. */
 export const ANSWERS = {
   floor: [['deck', 'Deck or boards'], ['paving', 'Patio or paving'], ['lawn', 'Lawn'], ['loose', 'Dirt, mulch, stones'], ['steps', 'Steps'], ['thing', 'No floor: a plant or object'], ['mixed', 'Part one, part another'], ['either', 'Deck or not: either is fair'], ['cant', "Can't tell"]],
+  eave: [['here', 'Yes, here'], ['off', 'Yes, but off the line'], ['none', 'No roof edge here'], ['cant', "Can't tell"]],
 };
-const okPhoto = (p) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => Array.isArray(r) && r.length > 1 && r.every((q) => num(q, 2)));
-/** A lot's questions (scan/tools/eyes_ask.py), those that can be shown; [] when there are none. */
+/** What is asked, by kind, the word for what is drawn, and one line more under the question ('' none). `here` is on the line or inside its dashes: the bench reads it so (scan/tools/owner_eaves.py). */
+export const ASKED = {
+  floor: () => ({ q: 'What is the ground or floor in the outline?', mark: 'outline', more: '' }),
+  eave: (a) => ({ q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `Inside the dashes (${Math.round(a.doubt)} in each way) still counts as here. Some of these lines may be wrong.` }),
+};
+const ring = (r, least = 2) => Array.isArray(r) && r.length >= least && r.every((q) => num(q, 2));
+const okPhoto = (p, kind) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && (kind === 'eave' ? ring(p.line) && ring(p.band, 3) : Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => ring(r)));
+const okPlace = (a) => (a.kind === 'eave' ? a.line && num(a.line.a, 3) && num(a.line.b, 3) && Number.isFinite(a.doubt) : Array.isArray(a.sq));
+/** A lot's questions (scan/tools/eyes_ask.py, eyes_eaves.py), those that can be shown; [] when there are none. */
 export function readAsks(j) {
-  return (Array.isArray(j?.asks) ? j.asks : []).filter((a) => a && typeof a.id === 'string' && a.id && Object.hasOwn(ANSWERS, a.kind) && Array.isArray(a.sq)).map((a) => ({ ...a, photos: (Array.isArray(a.photos) ? a.photos : []).filter(okPhoto), after: String(a.after || '') })).filter((a) => a.photos.length);
+  return (Array.isArray(j?.asks) ? j.asks : []).filter((a) => a && typeof a.id === 'string' && a.id && Object.hasOwn(ANSWERS, a.kind) && okPlace(a)).map((a) => ({ ...a, photos: (Array.isArray(a.photos) ? a.photos : [])
+    .filter((p) => okPhoto(p, a.kind)), after: String(a.after || '') })).filter((a) => a.photos.length);
 }
 /** An answer with all that it takes to read it later: the next batch of questions, or a later laying of the walks, takes nothing from it. */
-export const answerOf = (file, ask, say, note = '') => ({ ask: ask.id, run: file.run, kind: ask.kind, say, ...(note ? { note } : {}), sq: ask.sq, up: ask.up, cellM: file.cellM, graph: file.graph,
+export const answerOf = (file, ask, say, note = '') => ({ ask: ask.id, run: file.run, kind: ask.kind, say, ...(note ? { note } : {}), ...(ask.kind === 'eave' ? { line: ask.line, doubt: ask.doubt, ft: ask.ft, of: ask.of, graph: ask.graph } : { sq: ask.sq, up: ask.up, cellM: file.cellM, graph: file.graph }),
   photos: ask.photos.map((p) => ({ walk: p.walk, key: p.key, cam: p.cam })) });

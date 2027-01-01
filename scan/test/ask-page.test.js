@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { restAt, held } from '../public/photo-stage.js';
-import { ANSWERS } from '../public/eyes-tools.js';
+import { ANSWERS, ASKED } from '../public/eyes-tools.js';
 
 const stage = [344, 340], photo = [480, 1067], sq = (x0, y0, x1, y1) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
 const where = (L, [u, v]) => [stage[0] / 2 + (u - L.cx) * photo[0] * L.s, stage[1] / 2 + (v - L.cy) * photo[1] * L.s];
@@ -23,6 +23,9 @@ assert.match(page, /id="after" hidden/); assert.ok(!/map has|on trial/i.test(pag
 for (const id of js.matchAll(/\$\('#([a-z-]+)'\)/g)) assert.ok(page.includes(`id="${id[1]}"`), `the page has #${id[1]}`);
 assert.deepEqual(ANSWERS.floor.map(([k]) => k), ['deck', 'paving', 'lawn', 'loose', 'steps', 'thing', 'mixed', 'either', 'cant'], 'the same words in the same order, as the bench reads them (scan/tools/owner_truth.py)');
 assert.match(read('../tools/owner_truth.py'), /WORD = dict\(deck=YES, paving=NO, lawn=NO, loose=NO, thing=NO\)/);
+assert.deepEqual(ANSWERS.eave.map(([k]) => k), ['here', 'off', 'none', 'cant'], 'as the bench reads them (scan/tools/owner_eaves.py)'); assert.match(read('../tools/owner_eaves.py'), /SAYS = dict\(here="yes, here", off="yes, but off the line", none="no roof edge here", cant="can't tell"\)/);
+assert.deepEqual(Object.keys(ASKED), Object.keys(ANSWERS)); assert.equal(ASKED.floor({}).q, 'What is the ground or floor in the outline?'); assert.match(ASKED.eave({ doubt: 9.4 }).more, /9 in each way.*may be wrong/);
+{ const line = [[.4, .3], [.6, .3]], a = restAt(stage, photo, [line], 2.2); assert.ok(a.s * photo[0] <= 2.2 * stage[0] + 1e-6 && a.s * photo[0] > stage[0], 'a line is brought near, with the wall about it'); }
 const two = read('together.html'), tj = read('together-trial.js'); for (const id of tj.matchAll(/\$\('#([a-z-]+)'\)/g)) assert.ok(two.includes(`id="${id[1]}"`), `the switch's page has #${id[1]}`);
 assert.ok(read('index.html').includes('id="eyes-wait" hidden') && read('index.html').includes('/eyes-wait.js'));
 console.log('the page of questions: ok');
