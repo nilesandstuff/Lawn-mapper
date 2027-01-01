@@ -6925,3 +6925,124 @@ WHAT FOLLOWS. AS SOUND: those photos become witnesses (a study word, OFF, one ma
     All of it, or join stays off. If it passes: one map of the first lot with it for the owner's eyes, and live only with the new grids, after their yes. A run whose solve did not finish is run again.
     nj10 READ (mn5, mns3, mnd3; HARD): the same as nj8 to the last figure counted (fused 4,983 right, 590 false; ground dots 5.35, wall dots 20.89; not a square foot of wall or ground won or lost). So a grid written empty does just what a grid taken away does, and the way the live map would have it is measured. (12) is closed: if the repair goes live it goes as `--hush`, and moves no walk on either lot.
     AND A CORRECTION of (13)'s last line, by lf2a: on the first lot the new grids do NOT give more ties. The old ones give 1,589 (1,481 believed the loose way), the new 1,560 (1,451). Only on the second lot do they give more (1,500 to 2,381). So (14), set down before lf2a was read, is likely to find too few new ties there. It runs as written; NOT TOLD then means just that.
+
+### 6.118 A LEARNED DEPTH FROM SEVERAL PHOTOS WITH KNOWN CAMERAS, ON WALLS (step 3 of 6.116; written 2027-01-01, before any run on a lot; no map reads it)
+
+In short: 72% of the wall dots are the phone's FILLED depth, which is where the walls blur. 6.116 ended in STEP 3, allowed once: a learned depth model given a few photos and their known cameras. First a free print without any model asks whether it could matter at all. Only if it says so is the model run, once, on one walk. HARD = measured on a lot; MADE-UP = made-up walls; GUESS = ours.
+
+STEP 3 AS THE PLAN HAD IT (it was not in the repository): "The small free-licence several-photo model (read its card first), same walk, given cameras, windows of 8 photos, on the free runner. Same cells, same K2, K4 and nulls, a cell kept only where a window that shares no photo with it agrees. K1 for it: 50% of filled wall cells, or it is not worth its weight. Besides the twin it is asked of the told marks it was not given, since the twin came from a model of the same family."
+
+(1) THE MATTER
+HARD
+- Off their own walk's peak at 80: 10 to 20 ft raw 17.9 in, filled 21.5; past 20 ft 22.4 and 25.7 (6.114 (11)).
+- The hold moved all filled wall cells of its walk from 15.3 to 14.7 in off the twin at 80 (6.116, wm4). It reached 24% of them.
+- The marks at their own spots are good: two looks' marks 5.4 in apart where the filled depth stands 10.7 (wm4).
+- Of this walk's 488,208 filled wall cells, 198,801 lie under 10 ft off, 247,412 at 10 to 20, 37,335 at 20 to 30.
+- Told marks a photo: 0 / 13 / 44 (20 / 50 / 80%). 426 of 796 photos are laid with sound grids. Photos two on stand 4.9 ft apart in the middle.
+MADE-UP
+- Kept cells stand 1.5 to 2.6% of the distance off at 80, on nine looks at 9 to 24 ft; the phone's stand-in 13 to 22%.
+- Kept: 23 to 74% at 9 ft, 43 to 98% from 15 ft on, nothing at 7 ft, where there are no marks.
+- One photo alone fails on siding, hedge and glass.
+SPECULATION
+- That real walls behave so. These yards are flat and the names perfect, and a look's ends were left out. Trim, glass, plants, turns and poor light will cost reach.
+- That fewer haze dots is what the owner's eye calls a clearer wall.
+
+(2) THE OLD JUDGE CANNOT JUDGE THIS, AND WHAT TAKES ITS PLACE
+- The file keeps one dot a 3 in cube. True depth falls into one or two cubes, so its dots vanish and the haze carries the 80. MADE-UP, half the filled looks replaced, a tenth other things: perfect depth gives .96 of today's 80, depth 6 to 8 in off gives .89.
+- THE HAZE COUNT takes its place: how many wall dots stand 6 to 36 in off the clean wall, each wall's own middle taken out. MADE-UP it never fell as the depth got worse, in 24 settings. A count and not a share, for a share has the same fault.
+- Beside it always: dots 36 to 60 in off, so nothing is won by throwing a dot out of reach; and the wall's cover.
+- The 80 is told and is in no rule here. Whether it turned down truer walls before is NOT KNOWN. Step 0 prints the count for maps already kept.
+
+(3) WHERE THIS LEAVES THE PLAN'S WORDS, AND WHY (all before any run)
+- WINDOWS OF 4, NOT 8. MADE-UP: as good or better, and two to three times the reach under the rule that a window sharing no photo must agree.
+- BEGUN EVERY SECOND PHOTO, NOT END TO END. Each photo is then first or last in one of its windows, and the photo beside it is in a window that shares none with it. MADE-UP reach at 9 ft 22 to 37% -> 49 to 64%, at 15 ft 71 to 84% -> 99 to 100%.
+- A WINDOW AND ITS WITNESS SHARE NO MARK EITHER. Windows are numbered in order, two by two: two take the first half of the marks, the next two the other. A witness must be of the other half.
+- K1 IS 35% AND NOT 50%. 50% was a guess at what makes it worth its weight. K6 now asks that itself.
+- 6.116's NULLS N2 AND N3 ARE STRUCK. Photos 2.5 ft apart before one wall have nearly the same depth, so perfect depth lent from the next photo wins most of the gain. And a net given true cameras should need hardly any scale. Neither would be a fault. RIVALS stand in their place.
+- K2 AND K4 ONLY KILL, by 6.116's own marks. What goes on is asked by K6.
+
+(4) STEP 0, FREE, NO MODEL. IT CAN ONLY STOP.
+a. THE COUNT ON KEPT MAPS: nj0, nj4, nj8 and nj10, by the plain task `dots`. It says what the count is today and how far it moves between maps known to be alike (nj8 and nj10 are the same to the last figure).
+b. REACH, walk 1798666624082, wall_marks.py with could=yes. A filled wall cell COULD BE ASKED if one of its windows has 10 told marks of its half in 2 photos or more, and the wall point it looks at lies inside a photo of a window of the other half that shares no photo with it and has its own 10 marks. Geometry and marks alone. Told by range band and by feet of wall.
+c. WHAT THAT COULD BUY. The walk's own wall cells, raw and filled, are set against the clean wall by K4's way and thinned to one a 3 in cube, drawn by lot, 20 drawings.
+   - THE LIKELY CASE: 7 in 10 of the cells that could be asked, drawn by whole photos, stand on the wall with an error of 2% of their distance (sd). GUESS, from the made-up looks.
+   - Told beside: all of them with 1% (the best there could be), and errors of 0, 2, 4, 6 and 8%. If a smaller error ever counts more haze than a larger one, by more than the drawings differ, the count is no judge: VOID.
+   - The twin takes part in this decision. It can only stop the trial, and goes into no map.
+d. The same b and c on the five older walks. Walk 1798409126535 is not read, not even counted.
+| step 0 says | then |
+|---|---|
+| reach under 50% on the newest walk | CLOSED |
+| the likely case over .80 of today's haze count | CLOSED |
+| both hold there, but the six walks together, by their wall dots, over .90 in the likely case | no map of the lot is made; the print of (5) is run once for what it says of new walks |
+| both hold, and the six at .90 or less | the trial of (5) to (8), once |
+CLOSED here ends step 3's right to try. A later try needs a new walk and a new section. 50% is K1's 35% over 7 in 10. .80 is a GUESS at what an eye would see: 6.115 asked a fifth of its walls too.
+VOID if wm4's numbers do not come out again: 488,208 cells, 43 walls, K1 24%.
+
+(5) THE TRIAL. ONE WALK, 1798666624082, ONCE.
+THE MODEL: Depth Anything 3 BASE, Apache-2.0 by its card and by its project. Weights 541,518,028 bytes, sha256 e01067dc1659613083d9145a9a2547ccdbe6ccbbf83c4fe7b3e8a4e2bdae78b5, code commit 3d835ec. No other model. If it cannot be run, the trial is not run. (The LARGE one's card and project disagree about its licence. The project says its newer models mend a fault of training; whether BASE has that fault is not said.)
+- Only the layers needed are copied, with their licence. The camera's turn and field of view are written by us: that file's own origin is not clear.
+- Loading names six missing keys (head.scratch.output_conv2_aux.1 to 3) and refuses any other. torch 2.7.1+cpu, as the bench has it.
+IN: photos 288 x 640, the +0.05 bend taken out, 644 x 294, float32. The PHONE's own cameras, set relative to the window's first and divided by their middle distance (0.1 m at least). The net drops the lens' middle; the cells are set down with the real one.
+WINDOWS: as (3), never over a place where tracking was lost. Made after the walk.
+SCALE: one number a window, the middle of log(mark's distance over net's distance), marks of its half. Silent if under 10 marks, under 2 photos with marks, half or more of them over 35% off, or the rest over 10% off at 80. (Marks over 35% off are left out first: a window's mirror puts marks truly behind the wall, and without this good glass windows fell silent, 7 of 12 MADE-UP.) No scale comes from the phone's depth, the lidar or the twin.
+A CELL IS TRUSTED if all hold:
+1. its window has a scale;
+2. its 3 x 3 px lie within 5% of each other;
+3. at least one photo of a witness window has it within 4% or 6 in, whichever is larger, and no more photos see past it by over twice that than agree;
+4. it is named a building, the phone calls it no sky, and it is nearer than 30 ft.
+Two trusted values of one cell: their middle. Something nearer in the witness is no "no": it may be a shrub. The net's own sureness is printed and used in nothing.
+WHAT IT REPLACES: only a FILLED cell of a building. Never a sure raw cell, ground, deck, plant or fence. It stays "filled": no better mark, no second vote, no longer reach. Elsewhere today's value stays. "As it is" is the filled depth as 6.117 repaired it.
+THE LIDAR drops and moves nothing. Some of the wall lines that say WHICH cells are asked are the lidar's; were it ten years old, fewer walls would be asked.
+
+G0, ON MADE-UP YARDS, on the runner, before a photo is fetched
+- True depth put in gives true depth out. Written as z, without the bend, mirrored, or in feet must each fail.
+- Nine looks of seeds not yet used: siding, windows and brick at 9 ft; siding and windows at 15; windows aslant; glass; hedge; siding at 24; photos 2.45 ft apart. GO if kept cells are 5% off or less at 80 on 7 of 9, THE HEDGE among them, and 55% of wall cells are kept on average. Told beside, in no rule: 3 in trim, a door set back 2 ft, a walk straight toward the wall.
+- Else the tool is mended or the trial stops. No owner's photo is touched.
+EARLY STOP on the walk, no twin opened: after 80 windows, over 30 s a window, or under 40% of those that see a wall have a scale. Nothing else is read before the end.
+
+(6) THE BARS OF THE PRINT. Each has one line.
+| | what | must be |
+|---|---|---|
+| K1 | filled wall cells trusted | 35% or more, 8 walls with 100 |
+| K2 | the walk alone, looks 40 s apart or more, with against as it is | .85 or less; 30 pairs, 6 walls |
+| K3 | the told marks a window was NOT given, on its trusted cells, window by window, at 80 | .60 or less; 1,000 marks |
+| K4 | the twin, same trusted cells, at 80 | .90 or less, no farther at 50; 2,000 cells, 8 walls |
+| K6 | THE HAZE COUNT of the whole walk's wall cells, trusted ones replaced, thinned as the map thins them | .80 or less; dots 36 to 60 in off at most 1.05; under 1 in 95 of 100 draws of the walls |
+| K5 | K6's fall beside the best rival's fall, each with its own reach under the same rule of trust | the net's at least 1.2 times |
+THE RIVALS, from the same marks: an upright sheet a window; one distance a window; one stretch a photo of the phone's depth. They are no proposal.
+K1, K2 and K3 are printed first. The twin is opened last. It is a cousin of this model, so K4 and K6 are no proof without K2 and K3.
+TOLD, IN NO RULE: each range band; raw cells' K2 on the same walls, which is as good as sure depth does; the scale from the cameras alone; the net's depth on photos whose filled depth is known to be wrong (6.117 (8)); how many cells rule 3 took out (under 5%: it is then no gate, and is not called one); each wall counted once.
+VOID, mended and run once more by the same bars: V1 or V3 of 6.116 fails; under 300 laid photos with sound grids; over 5% of windows not written; wrong sum of the weights.
+| the print says | then |
+|---|---|
+| all six hold | the map (7) |
+| K5 alone fails | the net is not needed. Nothing is made from it. The rival that did as well may be designed in a section of its own |
+| any other fails, or is not told | CLOSED. What helped and by how much gets its row in docs/SMALL-GAINS.md the same day |
+
+(7) THE MAP (only then)
+Five older walks through the same net, nothing changed. Two maps of SIX walks, nj8's words, with and without fill=. The kept walk is in neither.
+| the haze count, with over without | then |
+|---|---|
+| .80 or less, its bad end over 400 draws of the walls under 1, 36 to 60 in at most 1.05, and ALL THE SIDE COUNTS hold | the owner's look at both views; then (8) |
+| .80 or less but a side count missed | not closed and not live: the cause is found (is it real, is it chance), then it is shown to the owner with that said |
+| over .80 up to .90 | a row in docs/SMALL-GAINS.md, for the next joint map with G28 |
+| over .90 | CLOSED |
+SIDE COUNTS: ground at 80 at most 1.02; fused right down by 40 at most, false up by 28 at most; true wall down by 3 at most; 97% of the twin's wall squares that have a dot within 6 in keep one; 97% of thin things kept; no raw dot moved. (40, 28 and 3 were set for seven walks; the chance for six is told beside.)
+
+(8) BEFORE IT COULD BE LIVE
+- THE FIRST LOT, no twin: K1, K2 and K3 hold on its walks taken together, and its walls are no thicker, all walks together and each alone (as 6.117 (13)).
+- THE KEPT WALK 1798409126535, once, all frozen: K1, K2 and K3. For it V2 is 150 laid photos with sound grids (it has 448, and some 240 may pass). Only its PHOTOS are unread; its dots have been in the seven-walk maps.
+- What it costs a new walk is written beside the result.
+
+(9) COST AND PRIVACY
+- MEASURED on four cores: about 3.2 s a window of 4, up to 3.8 with an older chip, 2 GB. This walk: some 400 windows, 21 to 25 min; 40 allowed. The five older walks (3,904 photos): some 1,950 windows, 1.7 to 2.1 h; 3 allowed.
+- Live, per new walk: some 20 to 40 min more of the free runner, $0. On a rented GPU GUESS well under 10 cents, no price read. ON A PHONE: no pack of this several-photo form was found; the one opened takes one photo and no cameras, which is what fails on siding, hedge and glass. So: not there yet.
+- Weights are fetched and summed BEFORE a photo is. The net then runs with the network cut. Results go to the private bucket. Logs hold counts, shares and inches. No picture is drawn, and nobody looks at one.
+
+(10) LIMITS
+- One walk, the best case: it was walked for the walls, and it was asked in wm1 to wm4.
+- At 7 ft and nearer there are no marks, so no scale: those walls stay as they are.
+- Two windows side by side share the path, the net and nearly the same view. They can agree and be wrong together (MADE-UP, another cutting: a hedge kept 91% of its cells at 11% off). Hence K2, K3 and the rivals.
+- K3 flatters: both halves of the marks hang on the same cameras.
+
+(11) GUESSES, written before the runs: step 0 lets it through 50 in 100; the print of (6) then holds 45; the map then reaches .80 50. So about 1 in 9 that it ends with the owner looking at two views over a pass.
