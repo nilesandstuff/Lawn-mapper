@@ -6925,6 +6925,9 @@ WHAT FOLLOWS. AS SOUND: those photos become witnesses (a study word, OFF, one ma
     All of it, or join stays off. If it passes: one map of the first lot with it for the owner's eyes, and live only with the new grids, after their yes. A run whose solve did not finish is run again.
     nj10 READ (mn5, mns3, mnd3; HARD): the same as nj8 to the last figure counted (fused 4,983 right, 590 false; ground dots 5.35, wall dots 20.89; not a square foot of wall or ground won or lost). So a grid written empty does just what a grid taken away does, and the way the live map would have it is measured. (12) is closed: if the repair goes live it goes as `--hush`, and moves no walk on either lot.
     AND A CORRECTION of (13)'s last line, by lf2a: on the first lot the new grids do NOT give more ties. The old ones give 1,589 (1,481 believed the loose way), the new 1,560 (1,451). Only on the second lot do they give more (1,500 to 2,381). So (14), set down before lf2a was read, is likely to find too few new ties there. It runs as written; NOT TOLD then means just that.
+    READ (jr1, jr2, jr3, pjr; js0; HARD, 2027-01-01). First lot: NOT TOLD, by 1. Not one kept-back tie was of a place the old grids had none near, so nothing new could be asked, and `join` is not live by this. Two shares of three lay two walks more (the walk's halves agreeing); the third stands down (halves over 8 in apart).
+    WHAT THE SAME RUNS SAY ALL THE SAME (no proof by the rule, for the old grids had ties near all of these): 76 kept-back ties the laying itself never saw, of two shares, 15.8 / 17.2 / 19.6 -> 5.2 / 8.9 / 11.3 in; ties with both ends laid before, 325, not moved by a tenth; by spells 57% nearer, 43% farther. In 6.70 it was 35, of one share. So it grows no weaker; what fails is a proof apart from those walks. By the rules at the head of docs/SMALL-GAINS.md it goes into the next first-lot map the owner is SHOWN, beside the same map without it; it is not asked of ties again.
+    Second lot, share 0: stands down (halves over 8 in), nothing moves.
 
 ### 6.118 A LEARNED DEPTH FROM SEVERAL PHOTOS WITH KNOWN CAMERAS, ON WALLS (step 3 of 6.116; written 2027-01-01, before any run on a lot; no map reads it)
 
@@ -7046,3 +7049,11 @@ SIDE COUNTS: ground at 80 at most 1.02; fused right down by 40 at most, false up
 - K3 flatters: both halves of the marks hang on the same cameras.
 
 (11) GUESSES, written before the runs: step 0 lets it through 50 in 100; the print of (6) then holds 45; the map then reaches .80 50. So about 1 in 9 that it ends with the owner looking at two views over a pass.
+
+(12) STEP 0 IS BUILT, AND WHAT WAS LEFT OPEN IS SETTLED, before any run of it (2027-01-01; tune_dots.py haze_count; wall_marks.py --could, --could-pool; each read against the rule by another and mended)
+- WHOSE MIDDLE. Each map's own, as (2) says. MADE-UP it can fail: true depth leaves a wall few dots, and with much haze to ONE side their middle stands in the haze, 9 to 16 in off, so no error at all counts up to 1.6 times what 2 in does (with haze to both sides never). So: if the order of (4) c is upside down with own middles and NOT with today's middles held for both, the count is read with today's held, there, in the pool and in K6 after it, and it is said. If both are upside down: VOID, as written.
+- THE WALL A CELL IS SET ON is the clean wall it looks at only where the cell's own wall, along its sight line, stands within 5 ft of that one. Else the twin lacks the wall and what was met stands behind it: the cell stays as it is, and is counted.
+- THE MENDER. The check of 488,208 cells belongs to wm4's (commit 3fa1e795), so the newest walk is mended with that one. The five older are mended by today's, which is what a map would have.
+- A walk with nothing that could be asked keeps its whole haze in the sum of the six.
+- THE MAP'S COVER of (7), "keep one within 6 in", is read on the dots as they stand, with no middle taken out: else a whole wall drawn 15 in aside would pass.
+- A mark's half is drawn anew in each 20 s window of the mending, so one real mark may be of both halves across such a border. To be mended if (5) is ever built.

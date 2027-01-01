@@ -108,6 +108,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
 | B6 | cloud_study.py 390, 468, 551, 663, 774, 824 | The march, the crowns carved and trees drawn on the lidar's shapes | OFF live (study words not in the default). Delete `lowq`; if the march is ever turned on, it must start from the finished map |
 | B7 | reference-build.mjs 129, 205, 499, 519 | By hand only: a walk is refused by its corners | goes with row 1; UNTRUSTED=1 is there already |
 | B8 | lidar's low structures and trees in tune_clean.py | roofs borrowed for the clean twin, marked, judging nothing | sound |
+| wall_marks.py --could (TT 6.118 step 0) | Reads no lidar itself. Which wall lines are asked, and which cells are set on the clean wall, may hang on the lidar's lines in the map named; it drops and moves nothing of a walk's; were the lidar ten years old, fewer walls would be asked | a print on the bench, no map reads it | - |
 
 ## C. Belongs to another session
 

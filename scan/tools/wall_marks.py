@@ -2,6 +2,8 @@
 CAN A WALK'S OWN PHOTOS SAY HOW FAR ITS WALLS STAND, BETTER THAN THE PHONE'S FILLED DEPTH? A PRINT, NOT A STEP OF ANY MAP (core session, 2027-01-01; docs/TWIN-TUNING.md 6.116; bench task `edges`, the word marks=yes).
 
     python -I scan/tools/wall_marks.py run <out.json> <made map's folder> --walk <raw walk dir> <photos dir> <grids dir> [--twin <clean.npz> <twin-map.json>] [--jobs n]
+    python -I scan/tools/wall_marks.py run <out.json> ... --twin <..> <..> --could      STEP 0 OF 6.118, free, no model: how many filled wall cells a learned depth from windows of 4 photos could be asked of, and what that could buy
+    python -I scan/tools/wall_marks.py --could-pool <wall-could-..json> [...]      several walks' step 0 together, by their wall dots
     python -I scan/tools/wall_marks.py --selftest
     python -I scan/tools/wall_marks.py --big [photos]          how long and how much memory, on made-up photos of a walk's number
 
@@ -498,9 +500,8 @@ def verdict(A):
     return ("STEP 2", "all four go on, the nulls hold") if not b else ("THE SECOND WALK, ONCE", f"{b[0]} between, none kills: the walk kept unread, same marks") if len(b) == 1 else ("CLOSED", f"{' and '.join(b)} between: more than the one the table allows")
 
 
-def judge(P, walls, count, twin=None, jobs=4, clock=lambda: "", say=say):
-    """P: photos with their told marks, grids, names and places; walls: the map's, in ft -> the answers, and the word"""
-    global _G
+def answers(P, walls, jobs=4):
+    """P: photos with their told marks, grids, names and places; walls: the map's, in ft -> every photo's rows in one, and the one stretch for the whole walk (log)"""
     K = KNOBS; kernels(); r = np.random.default_rng(7); t = np.array([p["t"] for p in P]); rich = np.array([np.isfinite(p["marks"]["far"]).sum() >= 10 for p in P]); part = np.array([p["part"] for p in P])
     for i, p in enumerate(P):
         o = np.flatnonzero(rich & (np.abs(t - t[i]) <= K["within"]) & (part == part[i]) & (np.arange(len(P)) != i)); p["other"] = int(r.choice(o)) if len(o) else None
@@ -510,12 +511,175 @@ def judge(P, walls, count, twin=None, jobs=4, clock=lambda: "", say=say):
             R = X.map(photo, range(len(P)), chunksize=8)
     else:
         R = [photo(i) for i in range(len(P))]
-    T, O = gathered(R, P, walls); R = None; A = by_itself(T, O, P, count, say); A["one"] = math.exp(one) if np.isfinite(one) else None; A["feet"] = feet_of(T, O); beside(T, O, count, A["feet"], say); say(f"One stretch for the whole walk would be {r1(A['one'], 3) if A['one'] else '-'}. {clock()} ALL OF THIS WAS SAID BEFORE THE TWIN WAS OPENED.")
+    return *gathered(R, P, walls), one
+
+
+def judge(P, walls, count, twin=None, jobs=4, clock=lambda: "", say=say):
+    """-> the answers, and the word"""
+    T, O, one = answers(P, walls, jobs); A = by_itself(T, O, P, count, say); A["one"] = math.exp(one) if np.isfinite(one) else None; A["feet"] = feet_of(T, O); beside(T, O, count, A["feet"], say); say(f"One stretch for the whole walk would be {r1(A['one'], 3) if A['one'] else '-'}. {clock()} ALL OF THIS WAS SAID BEFORE THE TWIN WAS OPENED.")
     if twin:
         by_the_twin(P, O, twin, A, say)
     else:
         A["K4"] = dict(word=NONE); A["N_K4"] = {}; say("K4: no twin was given. NOT TOLD.")
     A["verdict"], why = verdict(A); say(f"THE WORD (docs/TWIN-TUNING.md 6.116 (5)): K1 {A['K1']['word']}, K2 {A['K2']['word']}, K3 {A['K3']['word']}, K4 {A['K4']['word']} -> {A['verdict']}: {why}."); [g.pop("D") is None or g.pop("who") for g in A["gains"].values()]; return A
+
+
+# ---------------------------------------------------------------- step 0 of docs/TWIN-TUNING.md 6.118: what a learned depth from several photos COULD reach, and what that could buy. No model is run, nothing is made
+
+COULD = dict(                                       # 6.118 (3), (4): none of it moves after the run
+    window=4, every=2, marks=10, photos=2,          # b. photos a window, a new one every so many; a window has a scale with so many told marks of its half, in so many photos
+    part=.7, likely=.02, best=.01, errors=(0., .02, .04, .06, .08), draws=20,      # c. the likely case: so much of what could be asked, drawn by whole photos, and its error, a share of its distance; drawings
+    haze=(6., 36., 60.), cube=.0762,                # in off the clean wall, its middle taken out: haze, and beside it what stands farther; m: one dot a cube, as the map keeps them
+    reach=.5, buy=.8, six=.9,                       # under this much reach, or over this much of today's haze: closed; the six walks together
+    newest="1798666624082", kept="1798409126535", again=dict(cells=488208, walls=43, K1=24))      # wm4's numbers of the newest walk, which must come out again; the walk kept unread, not even counted
+BANDS = ((0, 10), (10, 20), (20, 30))
+
+
+def windows4(S):
+    """The trial's windows: 4 photos after one another, a new one begun every second photo, none over a place where tracking was lost (an odd last photo of a stretch is in none) -> [photos], numbered as they lie. NOT windows(), which are the 20 s the cameras are mended in"""
+    out = []
+    for s in np.unique(S["part"][S["seen"]]):
+        k = np.flatnonzero((S["part"] == s) & S["seen"]); k = k[np.argsort(S["t"][k], kind="stable")]; out += [k[i:i + COULD["window"]] for i in range(0, len(k) - COULD["window"] + 1, COULD["every"])]
+    return out
+
+
+def scaled(W, by):
+    """-> which half of the marks each window takes (two windows the one, the next two the other), whether it has marks of it enough for a scale, and how many would if one mark seen in several of its photos counted once"""
+    half = np.arange(len(W)) // 2 % 2; ok, once = np.zeros(len(W), bool), 0
+    for w, k in enumerate(W):
+        m = [by[p]["who"][np.isfinite(by[p]["far"]) & (by[p]["half"] == (half[w] == 0))] for p in k.tolist() if p in by]; m = [v for v in m if len(v)]; ok[w] = sum(map(len, m)) >= COULD["marks"] and len(m) >= COULD["photos"]; once += bool(ok[w]) and len(np.unique(np.concatenate(m))) >= COULD["marks"]
+    return half, ok, once
+
+
+def witnessed(i):
+    """One photo: which of its filled wall cells could be asked -> (their rows, could be asked, the same where the witness stands on the cell's side of the wall and under 30 ft off, 0 no window of it has a scale / 1 no window that could bear it out has one / 2 both have). By the phone's own cameras, as the trial would: so a witness is looked for in the same stretch of tracking alone"""
+    P, S, Q, W, half, ok, walls = (_G[k] for k in ("P", "S", "Q", "W4", "half4", "ok4", "walls")); p, me = P[i], P[i]["row"]; r = np.flatnonzero(Q["photo"] == i); ask, same_ = np.zeros(len(r), bool), np.zeros(len(r), bool); mine = [w for w in range(len(W)) if ok[w] and me in W[w]]; J = set()
+    for w in mine:
+        J |= {int(q) for u in range(len(W)) if ok[u] and half[u] != half[w] and S["part"][W[u][0]] == S["part"][me] and not set(W[u].tolist()) & set(W[w].tolist()) for q in W[u]}
+    if not len(r) or not J:
+        return r, ask, same_, int(bool(mine))
+    J = np.array(sorted(J, key=lambda q: (abs(S["t"][q] - S["t"][me]), q))); d = grid_rays(p)[Q["at"][r, 1], Q["at"][r, 0]] @ p["R"]; X = p["C"] + d * (Q["a"][r] / Q["b"][r]).astype(float)[:, None]; Cj = p["Cm"] + (S["C"][J] - p["C"]) @ p["R"].T @ p["Rm"].T * p["size"]; n, q0 = (np.array([w[k] for w in walls])[Q["wall"][r]] for k in ("n", "q0"))
+    for b in range(0, len(J), 24):
+        k = np.flatnonzero(~same_)
+        if not len(k):
+            break
+        j = J[b:b + 24]; v = X[k][None] - S["C"][j][:, None]; c = np.einsum("nij,nkj->nki", S["R"][j], v); uv = project(c, S["L"][j][:, None]); g = (c[..., 2] > 1) & (uv[..., 0] > 0) & (uv[..., 0] < S["wide"][j][:, None]) & (uv[..., 1] > 0) & (uv[..., 1] < KNOBS["tall"]); ask[k] |= g.any(0)
+        g &= (np.linalg.norm(v, axis=2) < KNOBS["reach"]) & (((Cj[b:b + 24, None, :2] - q0[k][None]) * n[k][None]).sum(2) * Q["side"][r[k]][None] > 0); same_[k] |= g.any(0)
+    return r, ask, same_, 2
+
+
+def could(P, by, S, walls, Q, jobs=1, say=say):
+    """STEP 0 b: which filled wall cells COULD BE ASKED, by geometry and marks alone -> (a yes for every row of Q, the numbers)"""
+    W = windows4(S); half, ok, once = scaled(W, by); _G.update(P=P, S=S, Q=Q, W4=W, half4=half, ok4=ok, walls=walls)
+    if jobs > 1:
+        with mp.get_context("fork").Pool(jobs) as X:
+            R = X.map(witnessed, range(len(P)), chunksize=8)
+    else:
+        R = [witnessed(i) for i in range(len(P))]
+    n = len(Q["photo"]); yes, near, why = np.zeros(n, bool), np.zeros(n, bool), np.zeros(n, int)
+    for r, a, b, w in R:
+        yes[r], near[r], why[r] = a, b, w
+    g = Q["a"] / np.maximum(Q["b"], 1e-6); lone = len(S["t"]) - len(set(np.concatenate(W).tolist())) if W else len(S["t"]); A = dict(cells=n, could=int(yes.sum()), share=ratio(yes.sum(), n), same_side=ratio(near.sum(), n), windows=len(W), scaled=int(ok.sum()), scaled_once=int(once), in_no_window=int(lone), no_scale=int((why == 0).sum()), no_witness=int((why == 1).sum()))
+    A["bands"] = {f"{lo} to {hi}": [int(((g >= lo) & (g < hi)).sum()), int((yes & (g >= lo) & (g < hi)).sum())] for lo, hi in BANDS}; m = np.bincount(Q["wall"], minlength=len(walls)); h = np.bincount(Q["wall"][yes], minlength=len(walls)); A["walls"] = {int(w): [int(m[w]), int(h[w])] for w in np.flatnonzero(m)}
+    u, i = np.unique(np.c_[Q["wall"], Q["side"], np.floor(Q["x"])], axis=0, return_inverse=True) if n else (np.zeros((0, 3)), np.zeros(0, int)); i = np.asarray(i).ravel(); a, b = np.bincount(i, minlength=len(u)), np.bincount(i[yes], minlength=len(u)); A["feet"] = dict(looked=len(u), any=int((b > 0).sum()), half=int((2 * b >= a).sum()), by_wall={int(w): [int((u[:, 0] == w).sum()), int(((2 * b >= a) & (u[:, 0] == w)).sum())] for w in np.unique(u[:, 0])})
+    say(f"STEP 0 b, THE WINDOWS: {len(W)} of {COULD['window']} photos begun every second one, {A['scaled']} with a scale ({COULD['marks']} told marks of their half, a mark counted in each photo that has it, in {COULD['photos']} photos or more; {once} if each mark is counted once); {lone} photos in no window.")
+    say(f"STEP 0 b, REACH: {A['could']:,} of {n:,} filled wall cells could be asked, {pc(A['could'], n)}. By how far the wall's line is along the sight: " + "; ".join(f"{k} ft {pc(v[1], v[0])} of {v[0]:,}" for k, v in A["bands"].items()) + f". Why not: no window of the photo has a scale {pc(A['no_scale'], n)}, none that could bear it out has one {pc(A['no_witness'], n)}, no photo of such a one has the place in it {pc(n - A['could'] - A['no_scale'] - A['no_witness'], n)}. In no rule: {pc(near.sum(), n)} with a witness that stands on the same side of that wall, under 30 ft from it (the rule's words ask only that the place lies in the photo, be it through the house)." + (" THE TWO FALL ON EITHER SIDE OF 50%." if n and yes.sum() >= COULD["reach"] * n > near.sum() else ""))
+    say(f"STEP 0 b, BY FEET OF WALL (a foot seen from both sides is two): {len(u)} looked at, {A['feet']['half']} ({pc(A['feet']['half'], len(u))}) with half or more of their filled cells within reach, {A['feet']['any']} ({pc(A['feet']['any'], len(u))}) with any; on {int((h >= KNOBS['wall_cells']).sum())} walls 100 cells or more within reach, of {len(A['walls'])} looked at."); return yes, A
+
+
+def haze(e, g, n, mid=None):
+    """THE HAZE COUNT (6.118 (2)), by its one home, tune_dots.haze_count: a wall cell's dot is asked as the map's are. e: in off the clean wall, a dot each; g: its wall, of n. Each wall's own middle is taken out (over its dots within 36 in) unless the middles are given -> by wall: dots within 60 in, 6 to 36 in off, 36 to 60 in off; the middles; what is left of e"""
+    from tune_dots import haze_count
+    O = haze_count(e, g, None if mid is None else dict(enumerate(mid.tolist()))); w = O["walls"]; B, m = np.zeros((3, n), int), np.zeros(n); B[:, w] = O["on"] + O["haze"] + O["far"], O["haze"], O["far"]; m[w] = list(O["middles"].values()); return B, m, O["left"]
+
+
+def part_of(k, photo, r):
+    """Seven in ten of these cells, drawn by whole photos -> which"""
+    ph = np.unique(photo[k]); ph = ph[r.permutation(len(ph))]; c = np.cumsum(np.bincount(photo[k], minlength=int(photo.max(initial=0)) + 1)[ph]); return k & np.isin(photo, ph[: int(np.abs(c - COULD["part"] * c[-1]).argmin()) + 1] if len(ph) else ph)
+
+
+def drawing(j):
+    """One drawing by lot -> {case: dots, haze, farther, feet of wall with a dot within 6 in}, and by wall today's haze and the likely case's. The same lot, photos and errors in every case, so that two cases differ by what sets them apart alone"""
+    G = _G["buy"]; r = np.random.default_rng(1000 + j); n = len(G["z"]); nf = G["walls"]; lot = r.permutation(n); eps = r.normal(size=n); some = part_of(G["yes"], G["photo"], r)
+    who = np.unique(G["photo"].astype(np.int64) * nf + G["face"], return_inverse=True)[1].ravel(); byphoto = r.normal(size=int(who.max(initial=0)) + 1)[who]; i = np.flatnonzero(some); a, b = (i[np.lexsort((r.random(len(i)), G["face"][i]))] for _ in (0, 1)); dealt = G["z"].copy(); dealt[a] = (G["s0"][b] + G["z"][b] * G["dn"][b] - G["s0"][a]) / G["dn"][a]
+    at = lambda k, sd, e=eps, more=0.: np.where(k, G["t"] * np.maximum(1 + sd * e, .05) + more, G["z"]); L = COULD["likely"]; out = {}; tops = None  # noqa: E731
+
+    def count(name, z, order=lot, mid=None):
+        s = G["s0"] + z * G["dn"]; e = (s - np.clip(s, G["lo"], G["hi"])) * G["inch"]; v = np.floor((G["eye"] + G["dirs"] * z[:, None]) / COULD["cube"]).astype(np.int64) + (1 << 20); k = order[np.unique(((v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2])[order], return_index=True)[1]]
+        for nm, m in ((name, None), (f"{name}_fixed" if name != "likely" else "fixed", mid)):
+            if nm == name or m is not None:
+                B, m, x = haze(e[k], G["face"][k], nf, m); out[nm] = [*B.sum(1).tolist(), len(np.unique(G["cell"][k][np.abs(x) <= COULD["haze"][0]]))]
+                if nm == name:
+                    first = B, m
+        return first
+    B0, tops = count("today", G["z"]); count("null", G["z"], r.permutation(n)); count("dealt", dealt); B1 = count("likely", at(some, L), mid=tops)[0]; count("best", at(G["yes"], COULD["best"]), mid=tops)
+    for s in COULD["errors"]:
+        if s != L:
+            count(f"e{100 * s:.0f}", at(some, s), mid=tops)
+    out["e2"], out["e2_fixed"] = out["likely"], out["fixed"]; count("own", at(some, L, more=tops[G["face"]] / G["inch"] / G["dn"])); count("photo", at(some, L, byphoto)); count("others", at(some | part_of(G["all"] & ~G["yes"], G["photo"], r), L)); return out, np.stack([B0[1], B1[1]]), np.abs(tops), int(some.sum())
+
+
+def what_if(P, O, yes, twin, jobs=1, say=say):
+    """STEP 0 c: the walk's own wall cells, raw and filled, each off the clean wall its sight line meets (K4's way), one dot a 3 in cube by lot. What would the haze count be if the cells that could be asked stood on the wall? -> the numbers"""
+    from tune_clean import Clean
+    J = json.load(open(twin[1])); M = np.array(J["M"], float).reshape(4, 4); I = np.linalg.inv(M); size = float(np.cbrt(np.linalg.det(M[:3, :3]))); assert J.get("ok") is not False and .5 < size < 2, "the twin's placing says of itself that it is not to be trusted"; T = Clean(twin[0]); Q = {k: np.concatenate([O["cells"][k], O["raw"][k]]) for k in ("photo", "z", "at", "a", "b")}; n = len(Q["photo"]); ask = np.r_[yes, np.zeros(n - len(yes), bool)]; dirs, eye = np.zeros((n, 3)), np.zeros((n, 3))
+    for i in np.unique(Q["photo"]):
+        k = np.flatnonzero(Q["photo"] == i); d = grid_rays(P[i]) @ P[i]["Rm"].T; dirs[k] = d[Q["at"][k, 1], Q["at"][k, 0]] * P[i]["size"] / FT; eye[k] = P[i]["Cm"] / FT
+    d, o = dirs @ I[:3, :3].T, eye @ I[:3, :3].T + I[:3, 3]; H = T.wall_hits(o, d); ok = np.flatnonzero(H["ok"]); f = H["face"][ok]; T.need("wall", f, "wall_place"); F, C = T.T["f"], T.T["c"]; N = F["normal"][f]; G = dict(photo=Q["photo"][ok].astype(int), yes=ask[ok], face=f, cell=H["cell"][ok], t=H["t"][ok], z=Q["z"][ok].astype(float), s0=((o[ok] - F["centre"][f]) * N).sum(1), dn=(d[ok] * N).sum(1), lo=C["lo"][H["cell"][ok]], hi=C["hi"][H["cell"][ok]], eye=eye[ok], dirs=dirs[ok], inch=12 * FT * size, walls=len(F["nu"])); _G["buy"] = G
+    # A CELL IS SET ON THE CLEAN WALL ONLY WHERE THAT IS THE WALL IT LOOKS AT: where its sight line meets its own wall of the map over 5 ft (K4's) off the clean one, the twin lacks that wall and what was met stands behind it (or before). True depth would stand on its own wall and in no haze count, so such a cell is left as it is; the walls of the map say here which cells are moved, and drop none
+    G["all"] = G["yes"]; G["yes"] = G["all"] & (np.abs(G["s0"] + (Q["a"][ok] / np.maximum(Q["b"][ok], 1e-6)).astype(float) * G["dn"]) * G["inch"] <= 12 * KNOBS["twin"]); other = int((G["all"] & ~G["yes"]).sum())
+    if not len(ok):      # (none that could be asked is another thing: such a walk keeps its haze whole, and it counts so among the six)
+        say("STEP 0 c: no wall cell looks at a clean wall. NOT TOLD."); return dict(cells=0, moved=0, other=0, ratio={})
+    if jobs > 1:
+        with mp.get_context("fork").Pool(jobs) as X:
+            R = X.map(drawing, range(COULD["draws"]), chunksize=1)
+    else:
+        R = [drawing(j) for j in range(COULD["draws"])]
+    V = {k: np.array([r[0][k] for r in R], float) for k in R[0][0]}; t = V["today"]
+    with np.errstate(all="ignore"):
+        rel = {k: v / t for k, v in V.items()}
+    q = lambda k, c=1: float(np.median(rel[k][:, c])); s = lambda k, c=1: f"{r1(q(k, c), 2)}"; u = (G["s0"] + G["z"] * G["dn"]) * G["inch"]; A = dict(cells=len(ok), moved=int(G["yes"].sum()), other=other, raw=int((ok >= len(yes)).sum()), strayed=int((G["yes"] & (np.abs(u) > COULD["haze"][2])).sum()), walls=len(np.unique(f)), ratio={k: dict(haze=q(k), spread=float(np.std(rel[k][:, 1])), farther=q(k, 2), dots=q(k, 0), cover=q(k, 3)) for k in V if k != "today"}, today=dict(zip(("dots", "haze", "farther", "cover"), np.median(t, 0).tolist())), draws={k: V[k][:, :3].astype(int).tolist() for k in ("today", "likely", "fixed")}); B = np.median([r[1] for r in R], 0); A["by_wall"] = {int(w): B[:, w].tolist() for w in np.flatnonzero(B.sum(0))}; A["middles"] = [pct(np.median([r[2] for r in R], 0)[np.unique(f)], v) for v in (50, 80)]      # noqa: E731
+    say(f"STEP 0 c, TODAY: {len(ok):,} wall cells ({A['raw']:,} raw) look at {A['walls']} clean walls; one a 3 in cube, {COULD['draws']} drawings: {A['today']['dots']:,.0f} dots within 60 in of their wall, its middle taken out, {A['today']['haze']:,.0f} of them 6 to 36 in off (THE HAZE COUNT), {A['today']['farther']:,.0f} at 36 to 60; the walls' middles themselves {r1(A['middles'][0])} / {r1(A['middles'][1])} in off at 50 / 80%. {A['moved']:,} of the cells could be asked and are set on the wall ({A['strayed']:,} of them stand over 5 ft off it today). {other:,} more that could be asked look at a wall of their own over 5 ft off the clean one met behind it or before it: left as they are.")
+    say(f"STEP 0 c, THE LIKELY CASE ({100 * COULD['part']:.0f} in 100 of them, by whole photos, on the wall with an error of 2% of their distance): {s('likely')} of today's haze count ({r1(float(rel['likely'][:, 1].min()), 2)} to {r1(float(rel['likely'][:, 1].max()), 2)} over the drawings); 36 to 60 in off {s('likely', 2)}; all dots {s('likely', 0)}; feet of wall with a dot within 6 in {s('likely', 3)}. THE BEST CASE (all of them, 1%): {s('best')}; 36 to 60 {s('best', 2)}.")
+    e = [f"e{100 * x:.0f}" for x in COULD["errors"]]; say("STEP 0 c, BY THE ERROR (the likely case's own cells): " + ", ".join(f"{k[1:]}% {s(k)}" for k in e) + f". THE NULLS: today against today by another lot {s('null')} (the drawings differ by {100 * A['ratio']['null']['spread']:.1f}%); today's own errors dealt out anew among the same wall's cells {s('dealt')} (over 1.00: what errors drawn cell by cell cost by themselves; real ones hang together, and fill fewer cubes).")
+    say("STEP 0 c, BY THE ERROR, WITH TODAY'S MIDDLES HELD: " + ", ".join(f"{k[1:]}% {s(k + '_fixed')}" for k in e) + ". (Read in place of the line above, and for the likely case too, only if that one's order is upside down and this one's is not: settled before any run, 6.118 (4).)")
+    say(f"STEP 0 c, TOLD BESIDE, in no rule. Each map's own middle is taken out of it, as the count is written; with TODAY's middle held for both: likely {s('fixed')}, best {s('best_fixed')}. The cells set on the wall where THIS WALK has it, not on the clean one: {s('own')}. One error a photo and wall, not one a cell: {s('photo')}. With the {other:,} cells of other walls set on the clean one all the same (wrong, and told for that): {s('others')}." + (" THESE FALL ON EITHER SIDE OF 0.80 WITH THE LIKELY CASE: the word below hangs on how it is laid out, not on the depth." if len({q(k) > COULD["buy"] for k in ("likely", "fixed", "own", "photo")}) > 1 else ""))
+    A["order"], A["order_fixed"] = [], []
+    for o, h, a, b in ((o, h, a, b) for o, h in (("order", ""), ("order_fixed", "_fixed")) for i, a in enumerate(e) for b in e[i + 1:]):
+        x, y = V[a + h][:, 1], V[b + h][:, 1]; A[o] += [f"{a[1:]}% counts more haze than {b[1:]}%"] if np.median(x) - np.median(y) > max(x.std(), y.std()) else []
+    _G.pop("buy"); return A
+
+
+def word0(A):
+    """6.118 (4)'s table for one walk -> (the word, why, whether the rule asks it of this walk alone)"""
+    K = COULD; new = A["walk"] == K["newest"]; w = A["again"]; B = A["buy"]; up = B.get("order", []); A["read"] = "fixed" if up and not B.get("order_fixed", up) else "likely"      # (a wall of few true dots and much haze to one side has its middle IN the haze: then today's middles are held for both, and the order is asked of that)
+    x, y = A["reach"]["share"], B["ratio"].get(A["read"], {}).get("haze", math.nan); A["void"] = [f"the count is no judge: {v}" for v in (up if A["read"] == "likely" else [])] + ([f"wm4's numbers do not come out again ({', '.join(f'{k} {w[k]:,} for {v:,}' for k, v in K['again'].items() if w[k] != v)})"] if new and w != K["again"] else [])
+    A["words"] = dict(reach=NONE if not np.isfinite(x) else "CLOSED" if x < K["reach"] else GO, haze=NONE if not np.isfinite(y) else "CLOSED" if y > K["buy"] else GO); v = A["words"].values(); A["word"] = "VOID" if A["void"] else "CLOSED" if "CLOSED" in v else NONE if NONE in v else GO; return A["word"], new
+
+
+def step0(P, by, S, walls, twin, walk, jobs=1, clock=lambda: "", say=say):
+    """docs/TWIN-TUNING.md 6.118 (4) b and c for one walk -> the numbers and the word. Nothing here hangs on how many photos have sound grids (6.116's V2): it is said, no more"""
+    T, O, _ = answers(P, walls, jobs); Q = O["cells"]; k1 = ratio(np.isfinite(Q["held"]).sum(), len(Q["held"])); A = dict(walk=walk, photos=len(S["t"]), laid=int(sum(p["laid"] for p in P)), again=dict(cells=len(Q["held"]), walls=len(walls), K1=int(round(100 * k1)) if np.isfinite(k1) else -1)); v = O["v1"][O["v1"][:, 1] < KNOBS["near"], 0]
+    say(f"{clock()} STEP 0 OF 6.118, NO MODEL: IT CAN ONLY STOP. {len(Q['held']):,} filled wall cells, {len(walls)} walls, the hold of 6.116 reaches {pc(np.isfinite(Q['held']).sum(), len(Q['held']))}" + (" (must be 488,208, 43 and 24%)" if walk == COULD["newest"] else "") + f"; {A['laid']} photos laid with sound grids, in no rule here; raw depth under 10 ft beneath told marks {r1(12 * pct(v, 50))} in off them in the middle, {len(v):,} spots.")
+    yes, A["reach"] = could(P, by, S, walls, Q, jobs, say); say(f"{clock()} THE TWIN IS OPENED ONLY NOW: the reach above was said without it."); A["buy"] = what_if(P, O, yes, twin, jobs, say); word, new = word0(A); w = A["words"]; by_ = "" if new else " (told: the rule asks this of the newest walk alone, of the older ones all together)"; y = A["buy"]["ratio"].get(A["read"], {}).get("haze", math.nan); held = "" if A["read"] == "likely" else f" READ WITH TODAY'S MIDDLES HELD: with each map's own, {'; '.join(A['buy']['order'])}."
+    say(f"STEP 0 WORD, REACH: {w['reach']}. {100 * A['reach']['share']:.1f}% could be asked; under 50% closes.{by_}"); say(f"STEP 0 WORD, HAZE: {w['haze']}. The likely case leaves {r1(y, 3)} of today's count; over 0.80 closes.{by_}{held}")
+    say(f"STEP 0 WORD, WALK {walk}: {word}. " + ("; ".join(A["void"]) + ": no word on the walls." if A["void"] else "" if word == NONE else "The older walks are asked next, all together (--could-pool)." if new and word == GO else "Step 3's right to try ends here; a later try needs a new walk and a new section." if new else "It counts in the six together, not by itself.")); return A
+
+
+def pool0(files, say=say):
+    """Several walks' step 0 put together BY THEIR WALL DOTS: all their haze dots in one count, the likely case's over today's, drawing by drawing -> the word of 6.118 (4)'s table"""
+    K = COULD; A = [json.load(open(f)) for f in files]; ids = [a["walk"] for a in A]; assert len(set(ids)) == len(ids), "a walk named twice"; assert K["kept"] not in ids, "the walk kept unread is among them"; told_ = [a for a in A if a["buy"].get("draws")]; new = next((a for a in A if a["walk"] == K["newest"]), None)
+    for a in sorted(A, key=lambda a: -int(a["walk"])):
+        y = a["buy"]["ratio"].get("likely", {}); t = a["buy"].get("today", {}); say(f"  walk {a['walk']}: {100 * (a['reach']['share'] or 0):.0f}% of {a['reach']['cells']:,} filled wall cells could be asked; likely case {r1(y.get('haze'), 2)}, best {r1(a['buy']['ratio'].get('best', {}).get('haze'), 2)} of {t.get('haze', 0):,.0f} haze dots among {t.get('dots', 0):,.0f} ({r1(y.get('farther'), 2)} at 36 to 60 in). {a['word']}" + (f": {'; '.join(a['void'])}" if a["void"] else "") + ".")
+    way = new.get("read", "likely") if new else "likely"; a, b = (np.array([w["buy"]["draws"][k] for w in told_], float).reshape(len(told_), -1, 3) for k in ("today", way)); O = dict(walks=ids); x = O["together"] = float(np.median(b[..., 1].sum(0) / np.maximum(a[..., 1].sum(0), 1))) if told_ else math.nan; w = a[..., 0].mean(1) if told_ else np.zeros(0); O["weighed"] = float((w * np.median(b[..., 1] / np.maximum(a[..., 1], 1), 1)).sum() / w.sum()) if told_ else math.nan; O["farther"] = float(np.median(b[..., 2].sum(0) / np.maximum(a[..., 2].sum(0), 1))) if told_ else math.nan
+    by = {}
+    for v in told_:
+        for f, c in v["buy"]["by_wall"].items():
+            by[f] = by.get(f, 0) + np.array(c)
+    B = np.array(list(by.values())) if by else np.zeros((0, 2)); d = np.random.default_rng(1).multinomial(len(B), np.full(len(B), 1 / len(B)), 400) @ B if len(B) else np.zeros((0, 2)); void = [v["walk"] for v in A if v["void"]]; short = len(A) < 6 or len(told_) < len(A) or new is None
+    O["word"] = "VOID" if void else "CLOSED" if new and new["word"] == "CLOSED" else NONE if short or not np.isfinite(x) else "NO MAP, THE PRINT ONCE" if x > K["six"] else "THE TRIAL, ONCE"
+    say(f"THE WALKS TOGETHER, {len(told_)} of six, by their wall dots{'' if way == 'likely' else ' (with the middles of today held, as the newest walk is read)'}: the likely case leaves {r1(x, 3)} of today's haze count ({cuts(d[:, 1] / np.maximum(d[:, 0], 1), (5, 95), 2)} over 400 draws of the {len(B)} clean walls), 36 to 60 in off {r1(O['farther'], 2)}. Beside it, each walk's own answer weighed by how many wall dots it has: {r1(O['weighed'], 3)}" + (" (THE TWO FALL ON EITHER SIDE OF 0.90)" if (x > K["six"]) != (O["weighed"] > K["six"]) else "") + ".")
+    say(f"STEP 0 WORD, THE SIX TOGETHER: {O['word']}. " + {"VOID": f"a check failed on {', '.join(void)}", "CLOSED": "the newest walk closes it", NONE: "six walks are asked, the newest among them, each with an answer", "NO MAP, THE PRINT ONCE": "over 0.90: no map of the lot is made, the print of (5) is run once for what it says of new walks"}.get(O["word"], "0.90 or less, and both hold on the newest walk: the trial of (5) to (8)") + "."); return O
 
 
 # ---------------------------------------------------------------- a real walk
@@ -593,11 +757,13 @@ def left_out(W, by, say):
     return O
 
 
-def run(out, made, walk, twin=None, jobs=0, say=say):
+def run(out, made, walk, twin=None, jobs=0, say=say, step0_=False):
     import eaves as EV
     import edges as ED
-    t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; jobs = jobs or os.cpu_count() or 1; raw, photos, grids = walk; EV.STANDS.add(os.path.basename(os.path.normpath(raw)).replace("raw-", ""))  # noqa: E731
-    say("CAN A WALK'S OWN PHOTOS HOLD ITS FILLED DEPTH TO ITS WALLS? (docs/TWIN-TUNING.md 6.116.) One walk, nothing made; the lidar sets heights on one zero and drops or moves nothing; the twin is opened last.")
+    t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; jobs = jobs or os.cpu_count() or 1; raw, photos, grids = walk; walk_ = os.path.basename(os.path.normpath(raw)).replace("raw-", ""); EV.STANDS.add(walk_)  # noqa: E731
+    if step0_ and (walk_ == COULD["kept"] or not twin):
+        say("that walk is kept unread, not even counted (docs/TWIN-TUNING.md 6.118 (4) d): REFUSED" if twin else "step 0 is told against the clean twin: none was named"); raise SystemExit(1)
+    say("WHAT COULD A LEARNED DEPTH FROM SEVERAL PHOTOS REACH ON ITS WALLS, AND WHAT WOULD IT BUY? (docs/TWIN-TUNING.md 6.118 (4).) One walk, no model, nothing made; the twin is opened last and goes into no map." if step0_ else "CAN A WALK'S OWN PHOTOS HOLD ITS FILLED DEPTH TO ITS WALLS? (docs/TWIN-TUNING.md 6.116.) One walk, nothing made; the lidar sets heights on one zero and drops or moves nothing; the twin is opened last.")
     got = ED.held(made, [(raw, photos)], dict(EV.KNOBS, jobs=jobs), lambda s: say("   " + s), t0)
     if got is None:
         raise SystemExit("no wall is held: nothing to ask")
@@ -608,13 +774,17 @@ def run(out, made, walk, twin=None, jobs=0, say=say):
             walls.append(dict(q0=np.array(B["q0"]) * FT, a=np.array(B["a"]), n=np.array(B["n"]), L=float(V.L), x=V.x, low=V.low + B["base"] * FT, top=V.top + B["base"] * FT))
     S, P, s = load(raw, photos, grids, up.get(raw) or 0.); say(f"{clock()} {len(walls)} walls named a building, {sum(len(w['x']) for w in walls)} ft of them. {s}.")
     _G["S"] = {k: v for k, v in S.items() if k != "W"}; by, count = crossed(S, jobs, clock, say); none = dict(uv=np.zeros((0, 2)), far=np.zeros(0), who=np.zeros(0), half=np.zeros(0, bool), asis=np.zeros(0), C=np.zeros(3), R=np.eye(3))
-    left_out(S.pop("W"), by, say)
+    W = S.pop("W")
+    if not step0_:
+        left_out(W, by, say)
     for p in P:
         p["marks"] = by.get(p["row"]) or dict(none, C=p["C"], R=p["R"])
     S["what"] = None; say(f"{clock()} {count['linked']:,} marks found in two photos, {count['windows']} windows of cameras mended. Told marks a photo: {cuts([np.isfinite(p['marks']['far']).sum() for p in P], d=0)} (20 / 50 / 80%).")
     if not P:
         raise SystemExit("no photo with sound grids")
-    A = judge(P, walls, count, twin, jobs, clock, say); m = max(resource.getrusage(w).ru_maxrss for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) / 1e6; say(f"{clock()} done; the largest of its processes held {m:.1f} GB.")
+    A = step0(P, by, S, walls, twin, walk_, jobs, clock, say) if step0_ else judge(P, walls, count, twin, jobs, clock, say); m = max(resource.getrusage(w).ru_maxrss for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) / 1e6; say(f"{clock()} done; the largest of its processes held {m:.1f} GB.")
+    if step0_:
+        json.dump(plain(dict(v=1, knobs=COULD, **A)), open(out, "w"), sort_keys=True); return A
     json.dump(plain(dict(v=1, count={k: v for k, v in count.items() if k != "by"}, photos=len(P), walls=len(walls), knobs=KNOBS, bars=BARS, **A)), open(out, "w"), sort_keys=True); return A
 
 
@@ -627,9 +797,12 @@ def main(a):
     if a[:1] in (["--selftest"], ["--big"]):
         import wall_marks_yard as WY
         return WY.selftest() if a[0] == "--selftest" else WY.big(int(a[1]) if len(a) > 1 else 800)
-    p = argparse.ArgumentParser(prog="wall_marks.py", description="see the head of this file"); r = p.add_subparsers(dest="do", required=True).add_parser("run"); r.add_argument("out"); r.add_argument("made"); r.add_argument("--walk", nargs=3, required=True); r.add_argument("--twin", nargs=2); r.add_argument("--jobs", type=int, default=0); o = p.parse_args(a)
+    if a[:1] == ["--could-pool"]:
+        import eave_show
+        return eave_show.quietly(lambda: pool0(a[1:], say), say)
+    p = argparse.ArgumentParser(prog="wall_marks.py", description="see the head of this file"); r = p.add_subparsers(dest="do", required=True).add_parser("run"); r.add_argument("out"); r.add_argument("made"); r.add_argument("--walk", nargs=3, required=True); r.add_argument("--twin", nargs=2); r.add_argument("--jobs", type=int, default=0); r.add_argument("--could", action="store_true"); o = p.parse_args(a)
     import eave_show
-    return eave_show.quietly(lambda: run(o.out, o.made, o.walk, o.twin, o.jobs, say), say)      # (a failure says its class and its lines)
+    return eave_show.quietly(lambda: run(o.out, o.made, o.walk, o.twin, o.jobs, say, o.could), say)      # (a failure says its class and its lines)
 
 
 if __name__ == "__main__":

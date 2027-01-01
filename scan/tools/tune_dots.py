@@ -10,6 +10,7 @@ A dot the map took for ground is held to the nearest level of its own square foo
 (within 3 ft), where the twin saw that very foot of wall. The view's heights and the twin's need not start from the same zero, and a wall may be laid some inches off: so one
 middle is taken out a 12 ft tile of ground, and one a wall, over ALL the file's dots there, and what is left is how thick and how rough the thing is drawn. How far the walls'
 middles stand off is said beside it. Files are told apart dot by dot by the share of the other looks that agree (asked.py), where they have it. Judges, never an input.
+Last of all THE HAZE COUNT (6.118 (2)): how many wall dots stand 6 to 36 in off, each map beside the first named, by wall, with the dots 36 to 60 in off and the walls' cover. haze_count() is its home: wall_marks.py asks the same of cells.
 """
 import gzip
 import json
@@ -448,6 +449,100 @@ def walls_why(maps, T, M, A=None, S=None):
         print(f"  6.114: not done ({type(e_).__name__}, line {line_of(e_)}). NOT TOLD")
 
 
+# ---- THE HAZE COUNT (docs/TWIN-TUNING.md 6.118 (2): every number here is fixed there, and none is a word) ----
+# The file keeps one dot a 3 in cube, so better depth falls into fewer cubes and the haze then carries the 80. What is counted instead: how many wall dots stand 6 to 36 in off the clean wall; beside it always the dots
+# 36 to 60 in off, so that nothing is won by throwing a dot out of reach, and the wall's cover. Judges, never an input; no lidar is read.
+
+HAZE = (6., 36., 60.)        # in off the wall: nearer is the wall, then the haze, then what is told beside it
+BARS, BARS_FAR = (.8, .9), (1.05,)      # 6.118 (6) and (7): of the haze, and of what stands 36 to 60 in off. No word is given here: they only say when the two ways of taking the middle out part over one
+ASK = HAZE[2] + NEAR / IN    # in, 96: how far off a wall its dots are fetched. A middle is taken of dots within 36 in, so it is under 36 itself, and no dot that ends within 60 in of it can lie past 96
+
+_middles = middles           # (the word is also what haze_count is given)
+
+
+def haze_count(off, wall, middles=None):
+    """THE HAZE COUNT over plain arrays. Any caller that wants the map's own number thins its cells to one a 3 in cube first: this does not.
+
+    off      inches off the clean wall, signed, a wall's relief taken off: a number a dot. nan or inf: a dot with no wall, left out
+    wall     the wall's number, a whole number a dot
+    middles  None: each wall's own middle, the median of its dots within 36 in, as held() takes it. Or {wall: inches}, as `middles` comes back from here: the same walls held where another drawing had them; a wall not in it has its own
+
+    GIVE IT DOTS TO 96 IN OFF (ASK), not to 36 or 60. Who belongs to a wall is settled by the distance as it is, before any middle is known; the middle is taken of those within 36 in; only then is it taken out, and the
+    bands are asked of what is left. So a wall laid 5 in off keeps its haze on both sides, and taking the middle out moves dots from band to band but never out of reach.
+    A MIDDLE CAN RUN OFF, WHERE MUCH OF THE HAZE LIES TO ONE SIDE: more than half of a wall's dots can then be haze, its median stands in it, 6 to 16 in from the wall on made-up ones, and the wall itself is counted.
+    Made up: with haze to both sides a larger error never counted less. To one side, 0 in of error counted more than 2 in from 15 in 100 looks of haze on (up to 1.6 times); from half the looks on, 2 in could count some 5%
+    more than 4 in as well. So where ONE drawing is changed (a what-if), count it with the middles of the drawing as it is too, and say which was used: held so, a larger error counted less in one setting alone (7 in 10
+    looks haze to one side, 8 looks a column), by 0.3%.
+
+    -> dict(walls: their numbers, each once; middles: {wall: inches}; on, haze, far: how many dots a wall 6 in off at most, over 6 to 36, over 36 to 60; rest: the rows of `off` that had a wall, and left: what is left of them, signed)"""
+    off, wall = np.asarray(off, float).ravel(), np.asarray(wall).ravel(); rest = np.flatnonzero(np.isfinite(off)); w, i = np.unique(wall[rest], return_inverse=True); i, d = i.ravel(), off[rest]; m = np.zeros(len(w)); k = np.abs(d) < NEAR / IN      # (a wall with no dot within 36 in has no middle: nothing is taken out)
+    if k.any():
+        m[i[k]] = _middles(i[k], d[k])[0]
+    if middles is not None:
+        m = np.array([middles.get(a, b) for a, b in zip(w.tolist(), m.tolist())], float).reshape(len(w))
+    left = d - m[i]; e = np.abs(left); n = [np.bincount(i[q], minlength=len(w)) for q in (e <= HAZE[0], (e > HAZE[0]) & (e <= HAZE[1]), (e > HAZE[1]) & (e <= HAZE[2]))]
+    return dict(walls=w, middles=dict(zip(w.tolist(), m.tolist())), on=n[0], haze=n[1], far=n[2], rest=rest, left=left)
+
+
+def haze_ratio(a, b, what="haze", times=400, seed=1):
+    """How many of b's dots for one of a's (two answers of haze_count; what: haze, far or on), and how that falls when the walls of the two are drawn anew `times` times as nearer() draws them, the same walls for both
+    -> dict(ratio, low, high: 5 and 95 in 100 of the draws; under: the share of the draws under 1; walls: how many have such a dot in either, and only those are drawn; of: a's dots). nan where a has none"""
+    w = np.union1d(a["walls"], b["walls"]); n = len(w); u, v = np.zeros(n), np.zeros(n); u[np.searchsorted(w, a["walls"])] = a[what]; v[np.searchsorted(w, b["walls"])] = b[what]; k = u + v > 0; u, v, n = u[k], v[k], int(k.sum()); out = dict(ratio=np.nan, low=np.nan, high=np.nan, under=np.nan, walls=n, of=int(u.sum()))
+    if u.sum():
+        pick = np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), times); x, y = pick @ u, pick @ v; q = y[x > 0] / x[x > 0]; out |= dict(ratio=float(v.sum() / u.sum()), low=float(np.percentile(q, 5)), high=float(np.percentile(q, 95)), under=float((q < 1).mean()))
+    return out
+
+
+def haze_of(T, M, D, H):
+    """One map's wall dots asked of 96 in off and counted -> haze_count's answer; with cells: the square foot of the twin each of its dots stands before; cover: those of them with a dot 6 in off at most, each once; same: whether the dots within 36 in are the very ones held() had"""
+    import wall_dots_why as W
+    from tune_clean import SQ
+    B = np.linalg.inv(M); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); R = W.near_walls(T, D["P"][r] @ B[:3, :3].T + B[:3, 3] - [0, H["at"]["zero"], 0], ASK * IN); O = haze_count(R["d"], R["who"]); k = O["rest"]; f = R["who"][k]
+    c = T._cells[f] + np.floor(R["u"][k] / SQ).astype(int) * T.T["f"]["nv"][f] + np.floor(R["v"][k] / SQ).astype(int); old = np.abs(R["d"][k]) < NEAR / IN; e = H["walls"][1]
+    return O | dict(raw=R["d"][k], who=f, cells=c, cover=np.unique(c[np.abs(O["left"]) <= HAZE[0]]), same=int(old.sum()) == len(e) and (not len(e) or float(np.abs(np.sort(np.abs(O["left"][old])) - np.sort(e)).max()) < .05))
+
+
+def haze(maps, T, M, say=print, top=30):
+    """Each map's haze count beside the first map named, by wall, and the walls' cover. maps: [(name, read()'s dots, held()'s, ..)] -> {name: haze_of's answer, with ratio, far_ratio (haze_ratio's), kept (the side count: nothing taken out) and kept_own}"""
+    import wall_dots_why as W
+    from tune_clean import FACE
+    C = T.T["c"]; ws = W.walls_of(T); seen = np.concatenate([np.arange(T._cells[f], T._cells[f + 1]) for f in ws] or [np.zeros(0, int)]); seen = seen[C["state"][seen] == FACE]; face = np.asarray(C["face"])[seen].astype(int); feet = np.bincount(face, minlength=len(T.T["f"]["nu"])); O = {}; n0 = maps[0][0] if maps else ""
+    say(f"THE HAZE COUNT (docs/TWIN-TUNING.md 6.118 (2); the twin judges, no map reads it): wall dots over 6 to 36 in off the clean wall, each wall's own middle taken out; beside it those over 36 to 60 in off, and the cover. Dots fetched to {ASK:.0f} in off, so that no middle can carry one in or out of reach. A share is of {n0}'s; 400 draws of the walls.")
+    t = lambda r: "not told" if not r["of"] else f"{r['ratio']:.3f} (90% of the draws {r['low']:.3f} to {r['high']:.3f}; under 1 in {100 * r['under']:.1f}%)" + ("" if r["of"] >= 50 and r["walls"] >= 10 else ", TOO FEW to lean on (50 dots, 10 walls)")  # noqa: E731
+    for i, (nm, D, H, *_) in enumerate(maps):
+        o = O[f"{nm} ({i + 1})" if nm in O else nm] = haze_of(T, M, D, H); a = O[n0]; o["ratio"], o["far_ratio"] = haze_ratio(a, o), haze_ratio(a, o, "far"); sums = {q: int(o[q].sum()) for q in ("on", "haze", "far")}
+        v = f"  {nm}: THE HAZE COUNT {sums['haze']:,} dots over 6 to 36 in off, on {int((o['haze'] > 0).sum())} walls; over 36 to 60 in off {sums['far']:,}; 6 in off at most {sums['on']:,}" + ("" if o["same"] else ". VOID: the dots within 36 in are NOT the ones the lines above had")
+        if i:
+            b = dict(zip(a["walls"].tolist(), a["haze"].tolist())); own = [n / b[w] for w, n in zip(o["walls"].tolist(), o["haze"].tolist()) if b.get(w, 0) >= 50]; x = haze_count(o["raw"], o["who"], a["middles"]); moved = [abs(m - a["middles"][w]) for w, m in o["middles"].items() if w in a["middles"]]; y = haze_ratio(a, x)["ratio"], haze_ratio(a, x, "far")["ratio"]; split = any((p > c) != (q > c) for p, q, cs in ((o["ratio"]["ratio"], y[0], BARS), (o["far_ratio"]["ratio"], y[1], BARS_FAR)) if p == p and q == q for c in cs)
+            v += f". OF {n0}'s: the haze {t(o['ratio'])}; the 36 to 60 {t(o['far_ratio'])}. In no rule: each wall counted once, the middle of {len(own)} walls' own shares {np.median(own) if own else np.nan:.2f}; with {n0}'s middles taken out of both {y[0]:.3f} and {y[1]:.3f} (walls whose middle stands over 3 in from there: {sum(m > 3 for m in moved)} of {len(moved)})" + (". THE TWO WAYS FALL ON EITHER SIDE OF A BAR (.80, .90 or 1.05): a word by it would hang on where the walls are taken to stand, not on the haze alone" if split else "")
+        say(v.replace("nan", "not told") + ".")
+    each = np.zeros((len(O), len(feet), 3), int); had = {nm: (np.isin(seen, o["cells"][np.abs(o["raw"]) <= HAZE[0]]), np.isin(seen, o["cover"])) for nm, o in O.items()}; first = had.get(n0)
+    for j, o in enumerate(O.values()):
+        each[j, o["walls"].astype(int), 0], each[j, o["walls"].astype(int), 1] = o["haze"], o["far"]; each[j, :, 2] = np.bincount(np.asarray(C["face"])[o["cover"]].astype(int), minlength=len(feet))
+    order = np.flatnonzero(each[:, :, :2].sum((0, 2)) + each[:, :, 2].sum(0) > 0); order = order[np.argsort(-each[0, order, 0], kind="stable")] if len(O) else order; pc = lambda a, b: f"{100 * a / b:.0f}%" if b else "none"  # noqa: E731
+    for j, (nm, o) in enumerate(O.items()):
+        e = each[j]; rest = order[top:]
+        say(f"  {nm}, BY WALL, the one with most haze in {n0} first: haze / 36 to 60, and its square feet with a dot 6 in off at most: " + "; ".join(f"{e[f, 0]}/{e[f, 1]} {pc(e[f, 2], feet[f])}" for f in order[:top]) + (f"; the other {len(rest)} together {e[rest, 0].sum()}/{e[rest, 1].sum()} {pc(e[rest, 2].sum(), feet[rest].sum())}" if len(rest) else "") + ".")
+    for j, (nm, o) in enumerate(O.items()):
+        raw, h = had[nm]; q = np.flatnonzero(feet > 0); sh = 100 * each[j, q, 2] / feet[q]; v = f"  {nm}, COVER: of the twin's {len(seen):,} seen square feet on {len(q)} walls {pc(h.sum(), len(h))} have a wall dot before or behind them 6 in off at most, the wall's own middle taken out ({pc(raw.sum(), len(raw))} with nothing taken out)"
+        v += f"; a wall, 25 / 50 / 75 of 100 walls: " + " / ".join(f"{x:.0f}%" for x in np.percentile(sh, (25, 50, 75))) if len(q) else ""
+        if j and first is not None:      # (THE SIDE COUNT OF (7) IS THE ONE WITH NOTHING TAKEN OUT: its words name no middle, and with the middle out a wall drawn whole in the wrong place would keep all its squares)
+            for key, was, now, words in (("kept", first[0], raw, f". KEPT, 6.118 (7)'s side count, the dots as they stand, nothing taken out: of {n0}'s"), ("kept_own", first[1], h, ". In no rule, each map's own middles taken out: of")):
+                g, l_ = (np.bincount(face[k], minlength=len(feet)) for k in (was, was & now)); big = g >= 20; o[key] = float((was & now).sum() / max(1, was.sum()))
+                v += f"{words} {int(was.sum()):,} {100 * o[key]:.2f}% keep one; walls with 20 or more that keep under 97%: {int((l_[big] < .97 * g[big]).sum())} of {int(big.sum())}; won {int((now & ~was).sum()):,}"
+        say(v + ".")
+    return O
+
+
+def haze_told(maps, T, M):
+    """6.118 (2), after all that is printed today, which stands whatever happens to it"""
+    sys.stdout.flush()
+    try:
+        haze(maps, T, M)
+    except Exception as e_:  # noqa: BLE001
+        print(f"  6.118, the haze count: not done ({type(e_).__name__}, line {line_of(e_)}). NOT TOLD")
+
+
 def main():
     from tune_clean import Clean
     T, J = Clean(sys.argv[1]), json.load(open(sys.argv[2])); M = np.array(J["M"], float).reshape(4, 4); print("THE 3D VIEW'S DOTS AGAINST THE CLEAN TWIN (one middle taken out a 12 ft tile of ground and a wall):")
@@ -462,6 +557,7 @@ def main():
         if D["line"] is not None:      # (6.115: a map made with own-line)
             import own_line as OL
             OL.judged(lambda: OL.by_the_file(nm, D, T, M))  # noqa: B023
+    haze_told(maps, T, M)      # (6.118 (2): last, after every line there was)
 
 
 def selftest():
@@ -483,7 +579,40 @@ def selftest():
         def other(near, keep=np.ones(2 * n, bool)):
             m = np.r_[np.c_[G[:, 0], e * near, G[:, 2]], W] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; E = dict(P=m[keep], used=D["used"][keep], share=D["share"][keep], kind=D["kind"][keep]); h = held(T, M, E); return E, h, told("another", E, h, lambda *_: None)
         log = []; O = beside([("first", D, H, R), ("nearer", *other(.5)), ("bare", *other(.5, np.r_[G[:, 0] < 2, np.ones(n, bool)])), ("same", *other(1.))], T, M, say=log.append); assert [O[q]["M1"] for q in ("nearer", "bare", "same")] == ["HOLDS", "FAILS", "FAILS"] and {v["M2 at 80"] for v in O.values()} == {"HOLDS"} and max(map(len, log)) < 890, (O, log); print(log[0])
-    selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); __import__("wall_dots_why").selftest(lambda *_: None); __import__("own_line_yard").selftest(lambda *_: None); print("tune_dots selftest: ok")
+    selftest_haze(lambda *_: None); selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); __import__("wall_dots_why").selftest(lambda *_: None); __import__("own_line_yard").selftest(lambda *_: None); print("tune_dots selftest: ok")
+
+
+def selftest_haze(say=print):
+    """6.118 (2): a depth that is farther off must never count LESS haze, at 0, 2, 4, 6 and 8 in, thinned as the file is; by plain arrays, and through a clean twin of 14 walls with the print itself"""
+    import tempfile
+    from tune_clean import Clean
+    SD = (0, 2, 4, 6, 8); lot = lambda c: {k: c[k].sum() for k in ("on", "haze", "far")}  # noqa: E731
+    # the bands, and that a middle carries no dot over the reach: a wall laid 5 in off with 21 dots on it, and one at 11, 11.5, 41, 41.5, 65, 65.5, -1, -2, -31, -32, -55 and -56 in; a wall of no dots near it; dots of no wall
+    x = np.r_[np.full(21, 5.), 11, 11.5, 41, 41.5, 65, 65.5, -1, -2, -31, -32, -55, -56, 50, 70, np.nan, np.inf]; w = np.r_[np.full(33, 7), 3, 3, 7, -1]; c = haze_count(x, w)
+    assert c["walls"].tolist() == [3, 7] and c["middles"] == {3: 0., 7: 5.} and (c["on"].tolist(), c["haze"].tolist(), c["far"].tolist()) == ([0, 23], [0, 4], [1, 4]), c      # (edges belong to the nearer band: 6 is the wall's, 36 the haze's, 60 is told)
+    assert lot(haze_count(x, w, c["middles"])) == lot(c) and haze_count(x, w, {7: 0.})["haze"].tolist() == [0, 4] and haze_count(x, w, {7: 0.})["middles"] == {3: 0., 7: 0.} and haze_count(x[:0], w[:0])["walls"].size == 0 and np.isnan(haze_ratio(haze_count(x[:0], w[:0]), c)["ratio"])
+    u = haze_ratio(c, c); assert (u["ratio"], u["low"], u["high"], u["under"], u["walls"], haze_ratio(c, c, "far")["walls"]) == (1, 1, 1, 0, 1, 2), u      # (wall 3 has no haze: it is not one of the walls of that count)
+    for looks, part, side, lay in ((8, .35, 0, 0), (25, .35, 0, 5), (8, .7, 0, 5), (8, .35, 1, 0), (25, .35, 1, 5), (25, .15, 1, 0), (25, .7, 1, 0), (25, .5, 1, 5)):      # (looks a 3 in column, the haze's part of them, strewn to both sides or to one alone, the wall laid so far off)
+        N, K = np.zeros((10, 5)), np.zeros((10, 5))
+        for q in range(10):
+            r = np.random.default_rng(q); nw, col = 12, 400; n = nw * col * looks; c_ = r.integers(0, nw * col, n); h = r.random(n) < part; far = r.uniform(0 if side else -90, 60 if side else 90, n); g = r.normal(size=n); cut = r.uniform(0, 3, nw * col); mid = None      # (the same lots for every error: only the depth changes)
+            for j in range(4, -1, -1):
+                o = np.where(h, far, SD[j] * g) + lay; i = np.unique(c_ * 1000 + np.floor((o + cut[c_] + 300) / 3).astype(int), return_index=True)[1]; a = haze_count(o[i], c_[i] // col); mid = mid or a["middles"]; N[q, j], K[q, j] = a["haze"].sum(), haze_count(o[i], c_[i] // col, mid)["haze"].sum()
+        say(f"  made up, {looks} looks a column, {100 * part:.0f}% haze {'to one side' if side else 'to both sides'}, laid {lay} in off: the haze count at errors of 0 / 2 / 4 / 6 / 8 in, own middles " + " / ".join(f"{v:,.0f}" for v in N.mean(0)) + "; with the middles of 8 in taken out of all " + " / ".join(f"{v:,.0f}" for v in K.mean(0)) + ".")
+        assert (np.diff(K.mean(0)) > 0).all() and (np.diff(K, axis=1) >= 0).all() and (side or (np.diff(N, axis=1) >= 0).all()), ("a larger error counted less", looks, part, side, lay, N, K)
+        assert part > .4 and side or (np.diff(N[:, 1:], axis=1) >= 0).all(), (looks, part, side, N)      # (from 2 in up its own middles do as well, but not with half or more of the looks haze to one side, where they run off into it, nor there at 0 in: haze_count's own words)
+    with tempfile.TemporaryDirectory() as d:
+        _hang_yard(d, many=400, wire=40); T, M = Clean(f"{d}/clean.npz"), np.array(json.load(open(f"{d}/map.json"))["M"], float).reshape(4, 4); F = T.T["f"]; r = np.random.default_rng(3); n, m = 120000, 30000; lawn = np.c_[r.uniform(-19, 19, m), r.normal(0, .02, m), r.uniform(-19, 19, m)]
+        j = r.integers(0, len(F["nu"]), n); u, v, g, h, far = r.uniform(-1, 1, n) * F["half_l"][j], r.uniform(.05, .95, n) * 2 * F["half_h"][j], r.normal(size=n), r.random(n) < .4, r.uniform(-90, 90, n)
+
+        def made(sd, lay=5., throw=0., bare=0.):      # (throw: that share of the haze put 20 in farther out; bare: that share of every wall, from one end, with no dot)
+            e = np.where(h, far, sd * g); e = np.where(h & (np.abs(far) < 36) & (np.abs(far) > 16) & (r.random(n) < throw), e + 20 * np.sign(e), e) + lay; P = np.c_[F["centre"][j][:, 0] + u, v, F["centre"][j][:, 2] + e * IN]; P = P[u > (2 * bare - 1) * F["half_l"][j]]; P = P[np.unique(np.floor(P / .0762).astype(np.int64), axis=0, return_index=True)[1]]
+            X = np.r_[lawn, P] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; D = dict(P=X, used=np.repeat([1, 2], [m, len(P)]), share=np.full(len(X), np.nan), kind=np.zeros(len(X))); return D, held(T, M, D)
+        log = []; O = haze([(f"{s_} in", *made(s_)) for s_ in (4, 0, 2, 6, 8)] + [("thrown", *made(4, throw=.5)), ("bare", *made(4, bare=.3)), ("again", *made(4)), ("aside", *made(2, lay=17.))], T, M, say=log.append); t = {k: (int(v["haze"].sum()), int(v["far"].sum())) for k, v in O.items()}; [say(v) for v in log]
+        assert all(v["same"] for v in O.values()) and max(map(len, log)) < 890 and len(log) == 1 + 3 * len(O), (max(map(len, log)), len(log))
+        assert all(t[f"{a} in"][0] < t[f"{b} in"][0] for a, b in zip(SD, SD[1:])) and O["again"]["ratio"]["ratio"] == 1 == O["again"]["far_ratio"]["high"], ("a larger error counted less through the twin", t)
+        assert O["thrown"]["ratio"]["high"] < .9 and O["thrown"]["far_ratio"]["low"] > 1.05 and O["bare"]["ratio"]["ratio"] < .8 and .6 < O["bare"]["kept"] < .8 and O["8 in"]["kept_own"] > .97 and O["aside"]["kept"] < .97 < O["aside"]["kept_own"], ("dots thrown out of reach and walls laid bare are told beside the count", t, [(k, v.get("kept"), v.get("kept_own")) for k, v in O.items()])
+        quiet_ = haze([("alone", *made(4))], T, M, say=log.append); assert quiet_["alone"]["haze"].sum() == t["4 in"][0]
 
 
 def _write_dots(path, P, kind, used, share, over, seen, walks):
