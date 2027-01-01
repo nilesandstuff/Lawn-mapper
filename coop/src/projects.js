@@ -86,7 +86,7 @@ ${mayRank(ctx.user, p) && r.no.has(p.id) && html`<div class="vote">
 </div>`}
 ${mayRank(ctx.user, p) && !r.no.has(p.id) && html`<div class="vote">
 ${place > 0 && html`<div class="place"><b>Your number ${place} choice</b> ${button(go('unvote'), 'Remove vote')}</div>`}
-<form method="post" action="${go('vote')}"><button name="place" value="first">Vote as first choice</button> <button name="place" value="last">Vote as last choice</button></form>
+<form method="post" action="${go('vote')}"><button name="place" value="first">Vote as first choice</button> <button name="place" value="last">Vote as next choice</button></form>
 <form method="post" action="${go('vote')}"><button>Vote as</button> <input class="rank" name="place" value="${place || ''}" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Place on your list"> choice</form>
 <form method="get" action="/projects/${p.id}/against"><button>Reject project as written</button></form>
 </div>`}
