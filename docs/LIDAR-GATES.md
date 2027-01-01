@@ -110,6 +110,7 @@ Letters in the first column are the readers' own (S surfaces, P plants and groun
 | B8 | lidar's low structures and trees in tune_clean.py | roofs borrowed for the clean twin, marked, judging nothing | sound |
 | wall_marks.py --could (TT 6.118 step 0) | Reads no lidar itself. Which wall lines are asked, and which cells are set on the clean wall, may hang on the lidar's lines in the map named; it drops and moves nothing of a walk's; were the lidar ten years old, fewer walls would be asked | a print on the bench, no map reads it | - |
 | learnt_depth.py, wall_marks.py --learnt (TT 6.118 (5), (6)) | Reads no lidar itself. Which cells the net is asked of hangs on what the labeller named and on the phone; which walls are COUNTED may hang on the lidar's lines in the map named. It drops and moves nothing of a walk's for the lidar; were the lidar ten years old, fewer walls would be counted | a print on the bench, no map reads it | - |
+| wall_why.py, learnt_depth.py --five, wall_five.py (TT 6.119 (2), (6)) | Read no lidar themselves. As the row above: which walls are COUNTED may hang on the lidar's lines in the map named, one list for the five walks; nothing of a walk's is dropped or moved for the lidar; were the lidar ten years old, fewer walls would be counted | prints on the bench, no map reads them | - |
 
 ## C. Belongs to another session
 

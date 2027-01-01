@@ -7105,3 +7105,165 @@ WHAT IS MADE OF IT
 - The word stands: by this table no map is made, and no bar is moved.
 - Two things were written BEFORE this run and speak to just this case. 6.116 (its planted faults): "a loosely laid walk can KILL K2 .. Where K3 and K4 go on beside a K2 that kills, it is the walk's place that is to be looked at, and the line of raw cells' looks says how loose it is." And the owner, 2026-12-31: a change clearly better at what it was made for is not closed because a side count moved; "the side count is looked into". (6)'s table had no line for either. That is a fault of the table, and it is mended in a section of its own (6.119), before any more walks are asked, not here.
 - That K2 failed for the walk's place and not for the net's depth is SPECULATION until 6.119 asks it.
+
+### 6.119 WHY K2 FAILED, AND THE FIVE WALKS THE NET HAS NEVER SEEN (written 2027-01-01, after 6.118 (15) and before any run of this; attacked from three sides and mended, (11); no map reads it)
+
+In short: 6.118's one trial held five bars and failed K2, and its table said CLOSED. That failure stays a failure: nothing here reads the newest walk again for a pass. This section opens what that table closed, on the owner's word of 2026-12-31 (a change clearly better at what it was made for is not closed because a side count moved; the count is looked into, and the owner is shown). First the cause is measured from what is kept. Then five older walks are asked, once, and THEY decide. HARD = measured on a lot; MADE-UP = planted numbers, no picture, no lot; GUESS = ours; SPECULATION = a reading nobody has measured.
+
+(1) WHAT WAS KNOWN WHEN THIS WAS WRITTEN. HARD, the newest walk, lt1 unless said
+- K2 .89 (.74 to 1.06): 14.2 -> 12.6 in apart, 177 pairs of looks, 19 walls. K1 65.8%, K3 .28, K4 .45, K6 .70, K5 1.6 held.
+- On cells borne out by photos within 20 s alone: 11.9 -> 7.8 in, .66, 141 pairs, 14 walls. So some 36 pairs are left that stand about 31 in apart by the net and 23 as they are (rough sums, the cells are not all the same). They hold half of all the net's inches.
+- FOR the place: the phone's sure depth stands 11.7 in apart on those walls (194 pairs, 16 walls), though nearer than 10 ft it is 1.5 in off the marks.
+- AGAINST it: the marks at their own spots stand 5.4 in apart where the filled depth stands 10.7 (wm4, 23 pairs), and a camera laid wrong moves marks too. The trusted cells stand 3.2 / 6.5 in off the twin at 50 / 80, place and depth together. And the 11.7 is no measure of the place alone: raw depth is 17.9 in off at 80 from 10 to 20 ft (6.114 (11)).
+- A depth with no error beyond what it shares with the phone's would have passed: even sure depth gives .82.
+- MADE-UP, 18 kinds of walk in which no such odd looks are planted, 400 walks each: .84 to .94 over all WITH .56 to .76 on the near-borne cells came out 2 times in 7,200. Where some looks that no near photo bears out are far off, up to 1 walk in 6. So what is left to ask is mostly this: were those few dozen pairs badly MEASURED by the net, or are their photos badly PLACED?
+- What was never printed: whether the gaps point the same way, pair by pair.
+- The net has never seen the five older walks. The bench has, often, and step 0 read all five with the twin open.
+
+(2) THE CAUSE TEST, (A): one print on the newest walk, the kept depth. No net, no twin, no K judged again
+- A PAIR is K2's own. Each depth's GAP is signed: one look's middle less the other's, in, the same look first for all. Net and filled on the same trusted cells, sure (raw) cells in the same looks (30 of them in each).
+- THE LEAN IS TAKEN OUT FIRST, or depths that err alike with distance would seem to agree. lean = sum(sign(dd) x gap) / sum|dd|, gap' = gap - lean x dd. dd = difference of the two looks' middle distance: by the net for net and filled, by the sure cells' own for them. NOT by the wall's line along the sight, which carries the place's error (MADE-UP: with the place 11 in out that alone made a lean of .7 in a foot).
+- FOLLOW of B on the net = sum(sign(net') x B') / sum|net'|: of every inch the net puts between two looks, how much B puts there too. Asked on the net's gaps, so that B's own noise widens it and does not pull it down. Place out of true: near 1. The net's own error: near 0.
+  F1 = the filled depth's. F2 = the sure cells', on the pairs that have both: 30 pairs on 6 walls, or F2 is not told.
+- THE REST = pairs that have not 30 near-borne cells in both looks (the 36). At least 20 of them, or it is not told. R = the net's inches over the filled depth's there; FR = F1 there alone, with the lean of all.
+| read in this order | the word |
+|---|---|
+| THE REST told, K2 on near-borne cells .85 of K2 or less (.66 of .89 is .74: met already, and said so), and R over 1.1 or FR under .45 | THE GATE: rule 3 let bad depth in. K2 was right, and the fault is the net's side |
+| F1 under .45 and F2 under .40, both told | THE NET: its depth is at fault all over |
+| F1 .60 or more, F2 .40 or more, the net's lean .75 in a foot or less either way, THE REST told with R 1.1 or less and FR .45 or more | MOSTLY SHARED: most of what stands between the looks is in the phone's depth too. K2 failed all the same by what the net adds |
+| anything else, or too few pairs | NOT TOLD |
+- VOID unless these come out again: 14.2, 12.6, 177 pairs; 11.7, 194, 16 walls; 7.8 in, 141 pairs. VOID too if the sure looks, dealt by lot among the looks of the same piece of wall, give an F2 over .15 in the middle of 100 deals. Mended and run once more; VOID again = NOT TOLD.
+- TOLD, IN NO RULE: first how many pairs have both depths; F1 and F2 over 100 draws of the walls; F1, F2 and R of the near-borne pairs beside THE REST; F2 within THE REST; the marks' gap on the same pairs, the most the place could be out; K2 on pairs from like distances (3 ft) beside the others; and sqrt(F1) x the net's gap' over the filled gap, what K2 would be with no error of the net's own.
+
+(3) WHAT IT CANNOT TELL
+- MOSTLY SHARED is not "the laying's fault". The phone's own path being long or short, and two looks at different parts of a wall that is not flat, read the same.
+- It is weak evidence that the net is good: MADE-UP, such a word is worth about 3 to 1 for a net 3% off over one 5% off. K3, K4 and K6 say whether it is good.
+- If net, filled and sure depth are all fooled alike (a hedge taken for the wall) it says MOSTLY SHARED 64 times in 100. Only the twin sees that.
+- THE NET may be said of the phone's path (MADE-UP about 30 in 100 with a path 5% out), since the marks take their scale from it.
+- By what (1) knows already THE NET can hardly come out on this walk. The word that would say no is THE GATE. So (2) explains more than it decides; the five decide.
+
+(4) PLANTED, MADE-UP (300 walks a line, 19 walls, some 195 pairs, 40 in THE REST; walks whose K2 came out at .84 to .94)
+| planted | SHARED / GATE / NET / NOT TOLD, % |
+|---|---|
+| place 7.5 in (sd) and the net 2% off a look; 3%; 4%; 5% | 73 / 0 / 0 / 27; 57 / 0 / 1 / 43; 37 / 0 / 2 / 61; 19 / 0 / 17 / 63 |
+| place 2 in, net 6%; each look's scale 7.5% | 0 / 0 / 94 / 6; 0 / 0 / 96 / 4 |
+| place 7.5 in, each look's scale 5%; one look in ten 10 to 30% off | 13 / 0 / 38 / 49; 45 / 0 / 4 / 51 |
+| place 7.5 in, the net leaning 8%; place 2 in, leaning 15% | 9 / 0 / 1 / 90; 0 / 0 / 54 / 46 |
+| net and filled fooled alike; all three | 0 / 0 / 0 / 100; 64 / 0 / 0 / 36 |
+| the phone's path 5% out | 4 / 0 / 32 / 65 |
+| looks no near photo bears out: net 20% off there, one in eight, place 5 in; 25%, one in seven, place 3 in | 6 / 45 / 5 / 45; 0 / 100 / 0 / 0 |
+| such looks badly PLACED, 20 in | 80 / 2 / 0 / 18 |
+- Of the last two lines those that also had lt1's near-borne .56 to .76: bad depth GATE 84 and 100, SHARED 6 and 0; bad place SHARED 62, GATE 15 (13 walks, few).
+- The planted errors were tuned to lt1's inches by hand. Real tails may be heavier.
+- BEFORE THE PRINT the tool as built must do it through the judge's own code, 20 yards of each, and its inches must be pairs40's. The yards: 19 walls, 4 looks each of 3 photos at 8 to 22 ft; filled 8% a look and 5% by field, sure 2.5% a look; one look in ten with no near witness. (Such yards were tried by hand through that code: Y1 17, Y2 20, Y3 0, Y4 0, Y5 20, Y6 17, each of the word asked first below.)
+| yard | must be, of 20 |
+|---|---|
+| Y1 place 10 in, net 2% | SHARED 12 or more, THE NET 0, THE GATE 1 at most |
+| Y2 place 2 in, net 6% | THE NET 12 or more, SHARED 1 at most |
+| Y3 as Y2, the filled depth with the same error | SHARED 1 at most |
+| Y4 as Y1, the net leaning 15% at twice 13 ft | SHARED 1 at most |
+| Y5 place 5 in, net 2%, one look in six with no near witness and 20% off | THE GATE 12 or more, SHARED 1 at most |
+| Y6 as Y5, those looks placed 24 in out and not misread | SHARED 12 or more, THE GATE 3 at most |
+  Missed: the tool is mended, never the yards or these numbers, and tried once more. Missed again: no print, and the word is NOT TOLD.
+
+(5) WHAT THE WORD LEADS TO
+| word | then |
+|---|---|
+| THE NET | CLOSED for good on these walks. The five are not asked. Its row in docs/SMALL-GAINS.md says "the net, or the scale its marks take from the path" and names near-borne cells as the one thing to ask of a new walk |
+| THE GATE, MOSTLY SHARED or NOT TOLD | the five, once, by (6), the same bars whichever it was |
+
+(6) THE FIVE, (B): 1796846156385, 1796674435810, 1796506957481, 1796332044737, 1796247961444. ONCE
+The net, its windows and its scale as 6.118 (5); today's mender; made=nj5 graph=lm1 clean=c2 tie=tlm.
+ONE THING IS CHANGED, AND IT IS STRICTER: A CELL IS TRUSTED ONLY IF PHOTOS WITHIN 20 s OF IT BEAR IT OUT BY THEMSELVES (lt1's .mnear), for the net and its rivals alike, in every bar and in the map.
+- Why: with any photo as witness, K2's cells are picked in part by the agreement K2 measures, as 6.118 (14) said before the run. It was chosen after .66 was seen on the newest walk; that walk decides nothing here, and of the five the answer is not known.
+- It is no softer where no such bad looks are (MADE-UP below), it costs 14% of the cells, and G0's GO stands on it: on its looks the near photos alone trust the same 682,307 cells.
+HARD, step 0:
+| | 1796846156385 | 1796674435810 | 1796506957481 | 1796332044737 | 1796247961444 | all |
+|---|---|---|---|---|---|---|
+| photos laid, sound grids | 386 | 583 | 546 | 425 | 527 | 2,467 |
+| filled wall cells | 30,140 | 134,900 | 195,872 | 102,890 | 166,465 | 630,267 |
+| of them could be asked | 57% | 65% | 83% | 93% | 86% | 80% |
+| windows; with marks enough | 395; 175 | 449; 216 | 348; 275 | 353; 230 | 394; 160 | 1,939; 1,056 |
+| haze dots today | 1,545 | 8,463 | 12,594 | 2,646 | 5,768 | 31,016 |
+| left by an error of 0 / 2 / 4% | .68 / .71 / .87 | .75 / .80 / .98 | .73 / .77 / .95 | .85 / .90 / 1.01 | .63 / .81 / 1.07 | .73 / .79 / .98 |
+THE BARS, on the five together. No walk is judged by itself, and each one's own figures are printed
+| | must be | beside 6.118 (6) |
+|---|---|---|
+| K1 | 35% or more of the filled wall cells, 8 walls with 100 | the same |
+| K2 | .85 or less; 30 pairs, 6 walls | the same |
+| K3 | .60 or less at 80; 1,000 marks | the same |
+| K4 | .90 or less at 80, no farther at 50; 2,000 cells, 8 walls | the same |
+| K6 | .87 or less; 36 to 60 in off 1.05 or less; under 1 in 95 of 100 draws | EASIER, was .80 |
+| K5 | 1.2 times the fall of the rival that does best on the five together | the same |
+- WHY .87. It asks the same depth: .80 on the newest walk is an error of 2.9% of the distance, .87 on the five 2.8%; .80 would ask the five for 2%, which lt1's net (about 2.4%) has not got. At 4% the five read .98 and fail, so it can say no. Its price: an eighth less haze may not be seen. Whether .80 was met is printed, the MAP'S bar stays .80.
+- "TOGETHER": one list of walls is made once for the five, and a real wall is ONE wall in every count and draw. A pair is always of one walk. Dots are thinned, and each wall's middle taken out, walk by walk, then summed, as step 0 did. The lean is one a walk.
+- K2 IS NO GUARD AGAINST POOR DEPTH when the place is good: a net 4% off passes it then (MADE-UP, place 2 in, 100 in 100). K3, K4 and K6 are that guard.
+- MADE-UP, K2 on near-borne cells, five walks, 160 a line (120 the second), holds / falls at .85 to 1.00 / over 1, %: place 7.5 in with the net 2% off 83 / 17 / 0, 3% 28 / 72 / 1, 4% 2 / 84 / 14, 5% 0 / 24 / 76; place 5 in, 2 to 5%: 98, 52, 3, 0 hold; net alone 6% off 28, 8% 0. By all cells the first would hold 94, 48, 3, 0. With bad looks that no near photo bears out, five plantings: 81 to 100 by near-borne cells; 6, 8, 24, 41 and 96 by all.
+- THE TOOL. Each walk's net ends with its "in order" lines alone: V1 to V3 as they were (V2: 300, all have it), windows written, halves alike. No K, no twin. A walk VOID there (over 5% of windows not written counts) is mended and run once more before the judge starts; still VOID, it counts in K1 and K6 as today's depth and is out of the rest. Two such: nothing is judged or made, and that is the end of it.
+- OF THE EARLY STOP only the 30 s a window stays. "40% have a scale" would stop a walk for its marks, which K1 asks.
+- NO PEEPING: all five nets, then ONE print, K1 to K3 first, the twin last. No second. The judge of the five is committed, its sum written here, before the first of these nets runs; what is settled in building it is written in (12) with "after (A)" beside it, and moves no number above.
+- A walk whose own K3 is over .80 (200 marks) or own K2 over 1.25 (30 pairs, 6 walls) gets no new depth in the map. It stays in the bars. The twin never picks a walk.
+| the five say | then |
+|---|---|
+| all six hold | the maps, (7) |
+| K2 alone fails, at 1.00 or less, and on the same pairs F1 is .60 or more, F2 .40 or more (30 pairs, 6 walls), the net's lean .75 in a foot or less, and K2 still over .85 with each walk's own lean taken out (added before any run, below) | NOT PASSED. The maps are made and go through (7)'s table as a TRIAL VIEW for the owner's eyes only, marked as having failed this check twice. Nothing of it goes live by this section, and K2 is not read again on these six walks |
+| K5 alone fails | the net is not needed; its row; the rival may get a section of its own |
+| K6 alone fails, at .95 or less | its row, for the next joint map |
+| anything else fails or is not told | CLOSED for good on these six walks, with its row |
+- The second line is a showing and no door. MADE-UP it opens, the net 2 / 3 / 4 / 5% off with the place 7.5 in out, 17 / 66 / 42 / 3 times in 100 by its K2 part alone, and never with the net or a scale alone at fault; at 4% K6 stops it.
+- THE ONE CHANGE OF A RULE SINCE IT WAS WRITTEN, 2027-01-01, before (A) ran and before any net of the five; it can only turn a trial view into CLOSED, and no number moved. The lean held to .75 is one sum over the five, in which one walk's plus takes away another's minus, and F1 and F2 have each walk's lean taken out before they are asked. So a net that leans one way in one walk and the other way in the next, and fails K2 by that alone, came out as a trial view with "most of it is in the phone's depth too" beside it, which was false. Holding each walk's own lean to .75 is no way out: with the net right and the place 10 in out, 26 pairs read up to 3.2 by chance. So K2 is also worked out with each walk's own lean taken out of BOTH depths, the sums of (2), and must still be over its own .85; if not, it is the lean that fails K2, and by the table that is CLOSED.
+  MADE-UP, five yards of 9 walls, 16 plantings a line: place 6 in and the net leaning 15% at twice 12 ft, + - + - +: a trial view 8 times before, 0 now. Place out alone (10 or 12 in) or with the net 2 to 3% off a look: 25 of 64 before, 22 now, so about one right showing in eight is lost. Place 10 in AND that lean: 9 before, 5 now, for there the place by itself fails K2 about as often as not. The 17 / 66 / 42 / 3 above were made without it and are a little lower now.
+- EASIER THAN 6.118 IN ALL: K6's .87; K6 alone failing is a row; the 40% stop is gone; the five are judged as one; the trial view. STRICTER: near-borne cells only; the walks' own leans; five walks that were not walked for the walls.
+
+(7) THE MAPS AND THE OWNER, (C)
+- Three maps of the same six walks: T today's words, A nj8's words, B nj8's words with fill=. Judged: B against A, by 6.118 (7)'s table, its .80 and its side counts, no number moved. T is for showing.
+- WHAT fill= DOES: near-borne net depth takes the place of a FILLED value the map reads (over 0.4 m, under 30 ft), on a cell named a building, in EVERY photo whose filled depth the map reads, not only the 2,912 of 4,700 the bars asked: where the filled depth could not be shown right the net did best (34.5 -> 5.1% at the marks), and the map's own bars and side counts judge those too. Empty stays empty; a grid G28 left out stays out. The haze is printed for both sorts of photo.
+- THE NEWEST WALK IS IN, and it holds over half of step 0's haze dots of the six (38,912 of 69,928). So the map's .80 is nearly met by it alone. No new bar: (6) has judged the five. But how much of the fall is the newest walk's and how much the five's is printed and told to the owner.
+| B over A | then |
+|---|---|
+| all of 6.118 (7)'s first line holds | shown |
+| .80 or less, a side count missed | the cause is found first, then it is shown with that said |
+| over .80 to .90; over .90 | a row for the next joint map; CLOSED |
+- SHOWN: T and B side by side, and how much of the change is A's (G28's repair). At most six one-tap places, the three largest patches each way where T and B differ in ground or deck, picked by the tool (ask=floor; no tool asks about walls yet): what it is, "either is fine", "can't tell". Side counts are told a second time with the places called ambiguous left out.
+- THE OWNER IS TOLD, in these words: "One of six checks failed on the newest walk, and by its own table this was closed. We found [the word of (2), in plain words]. Then we asked five older walks, and they [passed all six / failed the same one check, so this is only for your eyes]. [x] of the haze taken away is from the walk that failed."
+- NOTHING GOES LIVE WITHOUT THE OWNER'S YES, and after it 6.118 (8) stands: the first lot, then the kept walk 1798409126535, on near-borne cells. K2 alone failing there at 1.00 or less is told to the owner, who decides; no number moves. Until then that walk is not read at all.
+- The lidar drops and moves nothing. Some lines that say which cells are asked are its; were it ten years old and wrong, fewer walls would be asked.
+
+(8) WHAT HAS TO BE BUILT, in this order
+1. `why=lt1` (edges): (2) and the yards of (4). If it says THE NET the rest is not built.
+2. `five=net`: one job through the five, each tar put away as it ends, those kept passed over; G0 once at its head, for the code has changed. (Five jobs sent at once would lose three: one runs and one waits.) It takes step 0's word for the six together (wc7); three of the five said CLOSED alone, and today's tool refuses those.
+3. `five=judge`: (6).
+4. `fill=` in tune-make.sh, AND any word it does not know stops the map: today it would be passed over in silence and B would be A.
+
+(9) COST. (A): some 15 min. The net: 5.6 s a window MEASURED, 1,056 that have marks enough = 100 min, with G0 and fetching about 2.5 h in one job; all 1,939 windows would be 181 min and still fit under the 5 h 40 min. The judge some 25 min, three maps some 30. No Modal, $0. Live, a new walk: 30 to 45 min more of the free runner, $0, nothing of the 10 cents; not on a phone yet.
+
+(10) GUESSES, written before
+- (2): THE GATE 55 in 100, NOT TOLD 24, MOSTLY SHARED 20, THE NET 1.
+- The five: all six hold 20; the trial view 10; a row 20; CLOSED 50. Likeliest to fail K2, then K6, then K5.
+- The map makes .80 with its side counts: 8 in 100.
+- That the odd looks are the net's at long range or at corners, where a far look agreed by chance: SPECULATION.
+
+(11) THE ATTACK, 2027-01-01, before any run, and what it changed
+- "Better depth would not have closed the gap" was FALSE by the rule's own numbers and is struck; the word NOT THE NET is now MOSTLY SHARED.
+- The 36 pairs and the lean stood in no row. Both are in the table now, and THE GATE is a word.
+- Evidence against the place had been left out. It is in (1).
+- The second door (K2 to 1.00 as a PASS) is struck: it let a net 3% off pass 69 times in 100 where K2 does 33, and mended no cause. In its place the cause is mended for the five, and a good net lost to K2 alone is SHOWN, not passed.
+- One attacker wanted near-borne cells for the five, one forbade them because their answer is known. Taken: it is known of the newest walk alone, which decides nothing.
+- One wanted both judges committed before (A), one (A) built first. (A) first: no number of the five hangs on its word, and the five's judge is committed before their nets run.
+- The lean was measured by a distance that holds the place's own error, found in rebuilding the yards. Mended in (2).
+
+(12) WHAT WAS SETTLED IN BUILDING IT (2027-01-01, before (A) ran and before any net of the five; no number above is moved. What is settled later is added with "after (A)" beside it)
+- BUILT: wall_why.py (2), wall_five.py (6), learnt_depth.py --five, and the words why=, five=net, five=judge in tune-measure.sh. NOT built: fill= and the maps (7). wall_marks.py is only cut into smaller pieces, so that the newest walk, the five and the yards go through one and the same code; its self-tests print what they did, and marks=yes and learnt=yes print the same on a made-up walk before and after (could=yes stops there before its judge, in the old tool and the new alike; its judge is in the self-tests).
+- THE JUDGE OF THE FIVE, its sum: 2ce2127b2028023bb150bf95fc7772f0a524237509a5f3c4568e5d5943343a03
+  That is sha256 of `cat wall_five.py wall_why.py wall_marks.py tune_dots.py tune_clean.py tune_lag.py` in scan/tools. Every job prints it, each net's file carries it, and the judge says so if it has changed since the nets ran.
+- (A) opens the trial that is kept as learnt-word of the newest walk, asked by its run's name; another map, graph or pack is refused. The first VOID is kept as such and lets it be asked once more; the second is the word NOT TOLD.
+- THE YARDS, MADE-UP, through the judge's own code, 20 each: Y1 SHARED 19; Y2 THE NET 20; Y3 and Y4 SHARED 0, NOT TOLD 20; Y5 THE GATE 20; Y6 SHARED 16, THE GATE 3, which is just at its limit. So 60 other yards of each were tried, in no rule: Y1 SHARED 44; Y2 THE NET 60; Y3, Y4 NOT TOLD 60; Y5 THE GATE 59; Y6 SHARED 44, THE GATE 7, NOT TOLD 9. So where the odd looks are badly PLACED, about one walk in nine is called THE GATE all the same.
+- G0 is run anew with the near photos alone as witnesses, for that is the rule the five go by. On other seeds it says GO (8 of 9 looks, 66% kept), the same figures as with all photos.
+- NO PEEPING, in the tool: the net's run on one of the five hides its share of cells trusted and of windows with a scale; "in order" prints V1 to V3, the files written and the marks by halves. No twin is fetched in that job.
+- A net that crashes or runs out of the job's time is no VOID: nothing of it is kept, and the same words sent again begin with it. A VOID of the rule is run once more only by again=yes, which says that what was wrong is mended. Over 30 s a window counts as VOID.
+- What the judge draws on: a walk twice VOID is out of K2, K3 and K4, and in K1, K6 and the haze K5 reads as today's depth. The lean taken out of the gaps is one a walk, as (6) says; the one held to .75 for the trial view is that of the five in one sum, and since that lets leans of both signs through, (6) has one condition more. The walks' own leans stand beside the word. Which reading of K6 is held to .87 (the likely one or the fixed one) is the one step 0 used on the newest walk.
+- THE DEAL BY LOT of (2) CAN HARDLY SAY NO, found before any run: looks dealt evenly among one piece of wall have a mean difference of nought whatever they hold (tried: the sure depth replaced by the net's own, turned inside out, pushed off with time: -.15 to .00 in the middle). Its .15 stays in the rule, but it is printed as told and no proof of anything, with how many of the 100 deals reach the F2 found beside it. The checks of (A) that can fail are lt1's eight numbers and the yards of (4).
+- THE YARDS MISSED: the tool keeps that they were, and the sum of what missed them. The same tool again is refused; missed again by one that has been changed, there is no print and the word NOT TOLD is kept, as (4) says, and the five are asked.
+- HALF A WALK IS NOT GONE ON WITH: where the store refuses some of a walk's parts, or the pack or the raw walk comes short, the job stops before the net, or before the one print has begun. (Before this a walk with a quarter of its photos gone would have been judged as in order.) The same words sent again go on.
+- A print that broke off without a word leaves a mark (five-began.json): the next says that there was one before it, and which judge it was. Which numbers were seen then belongs beside the word.
+- THE FIVE'S YARDS, MADE-UP, planted by numbers: all six hold; the trial view; CLOSED by K2 with the net at fault, by a net that leans one way in three walks and the other in two (which was a trial view before the change in (6)), by a net 8% off, by nothing trusted, by a rival not written; the net not needed; a row by K6 alone; one walk twice VOID; two such, THE END; a walk with its own poor net left out of the maps and kept in the bars. Each came to its line of (6)'s table.

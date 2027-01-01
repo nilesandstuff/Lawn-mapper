@@ -3,6 +3,7 @@ HOW FAR DO A WALK'S WALLS STAND, BY A TAUGHT NET THAT SEES FOUR OF ITS PHOTOS AN
 
     python -I scan/tools/learnt_depth.py run <out folder> --walk <raw walk dir> <photos dir> <grids dir> --weights <da3-base.safetensors> [--jobs n]
     python -I scan/tools/learnt_depth.py run <out folder> --walk .. .. .. --dry phone | <folder of key-*.mtrue>      the phone's own filled depth, or a made-up truth, in the net's place: all the rest, without weights
+    python -I scan/tools/learnt_depth.py run <out folder> ... --five   docs/TWIN-TUNING.md 6.119 (6): one of the five older walks. Only photos within 20 s of a cell may bear it out, for the net and its rivals alike, so .mdepth, .msheet, .mone, .mstretch and the marks' rows are of such cells; of the early stop the seconds a window alone; what each rule left is kept and not printed
     python -I scan/tools/learnt_depth.py --sum <weights>               is it the very file? Asked before a photo is fetched
     python -I scan/tools/learnt_depth.py --selftest [weights]          G0: true depth in, true depth out, and four ways of writing it wrong that must fail; with the weights also the nine looks, and GO or not (leaves 3 if not)
     python -I scan/tools/learnt_depth.py --selftest <weights> --others n      the same looks of OTHER seeds, for work on the tool: never G0
@@ -37,7 +38,8 @@ KNOBS = dict(                                       # docs/TWIN-TUNING.md 6.118 
     astray=.35, half=.5, off=.10,                   # a mark so far off the scale is left out; so many of them, or the rest farther off than this at 80: the window is silent
     like=.05,                                       # 2. the 3 x 3 px round a cell lie within this of each other
     agree=(.04, .5), past=2.,                       # 3. the witness has it within this share of its distance or so many ft, whichever is larger; one that sees past it by over twice that speaks against
-    near=20.,                                       # told only, in no rule: a witness photo taken within so many s. (K2 sets looks of 10 s beside each other, 40 s apart or more: their photos are never under 20 s apart, so such a witness is never the other look)
+    close=False,                                    # --five (6.119 (6)): only a witness photo taken within `near` s counts
+    near=20.,                                       # else told only, in no rule: a witness photo taken within so many s. (K2 sets looks of 10 s beside each other, 40 s apart or more: their photos are never under 20 s apart, so such a witness is never the other look)
     building=1, reach=30.,                          # 4. the name; ft
     sheet=(400, 2., .5),                            # the upright sheet: draws of two marks, ft apart at least, ft off it a mark may stand
     need=WM.KNOBS["need"],                          # one stretch a photo wants so many marks
@@ -212,7 +214,7 @@ def borne(a):
         d, s = cells_of(S["L"][i], S["wide"][i]); X = S["C"][i] + (d[c] / s[c, None] * V[e][c, None].astype(float)) @ S["R"][i]; mid = (X.min(0) + X.max(0)) / 2; wide = float(np.linalg.norm(X - mid, axis=1).max()); yes, no = np.zeros((2, 2, len(c)), np.int64); any_ = np.zeros(len(c), np.int64); late = (np.abs(S["t"][J] - S["t"][i]) >= K["near"]).astype(int)
         q = mid - S["C"][J]; r = np.maximum(np.linalg.norm(q, axis=1), 1e-9); out = (r > wide) & (np.arccos(np.clip((q * S["R"][J, 2]).sum(1) / r, -1, 1)) - np.arcsin(np.minimum(wide / r, 1)) > _G["open"][J])
         for (u, f, j), o, b in zip(who, out, late):
-            if o:      # (none of them is in that photo: a ball round them all lies outside its cone of sight)
+            if o or b and K["close"]:      # (o: none of them is in that photo: a ball round them all lies outside its cone of sight)
                 continue
             told(X, S["C"][j], S["R"][j], S["L"][j], float(S["wide"][j]), D[way][u][f], yes[b], no[b], any_, K["agree"], K["past"])
         near[e, c] = (yes[0] >= 1) & (no[0] <= yes[0]); yes, no = yes.sum(0), no.sum(0); kept[e, c] = k = (yes >= 1) & (no <= yes); many[e, c] = np.where(k, yes, 0); seen[e, c] = any_ > 0
@@ -265,13 +267,16 @@ def all_of(S, by, names, sm, ahead, jobs=1, clock=lambda: "", say=say, early=Tru
         if (w + 1) % 100 == 0:
             say(f"{clock()} {w + 1} of {len(W)} windows")
         if early and w + 1 == K["early"]["windows"]:
-            ran = [v["s"] for v in J if v["asked"]]; wall = [v for v in J if v["wall"]]; s, x = float(np.mean(ran)) if ran else 0., WM.ratio(sum(v["scale"] is not None for v in wall), len(wall)); stop = f"{s:.0f} s a window, over {K['early']['seconds']:.0f}" if s > K["early"]["seconds"] else f"{100 * x:.0f}% of the {len(wall)} windows that see a wall have a scale, under 40%" if x < K["early"]["share"] else None
-            say(f"{clock()} AFTER {w + 1} WINDOWS (the early stop, no twin opened): {WM.to(s, K['early']['seconds'], 1)} s a window, {WM.to(100 * x, 100 * K['early']['share'], 0, '%')} of the {len(wall)} that see a wall have a scale (must: 30 s or less, 40% or more). {'STOPPED: ' + stop if stop else 'It goes on'}.")
+            ran = [v["s"] for v in J if v["asked"]]; wall = [v for v in J if v["wall"]]; s, x = float(np.mean(ran)) if ran else 0., WM.ratio(sum(v["scale"] is not None for v in wall), len(wall)); low = K["early"]["share"]; stop = f"{s:.0f} s a window, over {K['early']['seconds']:.0f}" if s > K["early"]["seconds"] else f"{100 * x:.0f}% of the {len(wall)} windows that see a wall have a scale, under 40%" if low is not None and x < low else None
+            part = f", {WM.to(100 * x, 100 * low, 0, '%')} of the {len(wall)} that see a wall have a scale" if low is not None else ""
+            say(f"{clock()} AFTER {w + 1} WINDOWS (the early stop, no twin opened): {WM.to(s, K['early']['seconds'], 1)} s a window{part} (must: 30 s or less{', 40% or more' if low is not None else '; 6.119 (6) asks no more'}). {'STOPPED: ' + stop if stop else 'It goes on'}.")
             if stop:
                 break
     B = dict(windows=J, whole=len(W), stop=stop, photos_out=int(len(S["t"]) - len(set(np.concatenate(W).tolist() if W else []))), halves=list(n)); B["unwritten"] = sum(v["why"] in WHY[4:] for v in J); ran = [v["s"] for v in J if v["asked"]]; B["seconds"] = float(np.mean(ran)) if ran else None
     said = {y: [("" if v.get(f"why_{y}", v["why"]) == "" else v.get(f"why_{y}") or v["why"]) for v in J] if y != "net" else [v["why"] for v in J] for y in WAYS}; B["silent"] = {y: {r: v.count(r) for r in WHY if v.count(r)} for y, v in said.items()}; k = [v["scale"] for v in J if v["scale"]]; c = [v["scale"] / v["alone"] for v in J if v["scale"] and v["alone"] and np.isfinite(v["alone"])]
-    say(f"{clock()} THE WINDOWS: {len(J)} of {len(W)} done, {len(ran)} by the net, {r1(B['seconds'])} s each; {len(k)} have a scale ({pc(len(k), len(J))}); silent: {', '.join(f'{r} {c}' for r, c in B['silent']['net'].items()) or 'none'}; not written {B['unwritten']} ({pc(B['unwritten'], len(J))}; over 5% is VOID). Silent by the rivals: " + "; ".join(f"{SAID[y]} {sum(B['silent'][y].values())}" for y in list(WAYS)[1:]) + f". In no rule: the scale the marks ask over the one the cameras alone give, by how far apart the net itself would have them stand (1: no mark was needed) {cuts(c, (5, 20, 50, 80, 95), 2)} (5 / 20 / 50 / 80 / 95%).")
+    tell = say if not K["close"] else lambda *_: None      # (6.119 (6), no peeping: how many have a scale and how much is trusted is the judge's to say)
+    K["close"] and say(f"{clock()} THE WINDOWS: {len(J)} of {len(W)} done, {len(ran)} by the net, {r1(B['seconds'])} s each; not written {B['unwritten']} ({pc(B['unwritten'], len(J))}; over 5% is VOID).")
+    tell(f"{clock()} THE WINDOWS: {len(J)} of {len(W)} done, {len(ran)} by the net, {r1(B['seconds'])} s each; {len(k)} have a scale ({pc(len(k), len(J))}); silent: {', '.join(f'{r} {c}' for r, c in B['silent']['net'].items()) or 'none'}; not written {B['unwritten']} ({pc(B['unwritten'], len(J))}; over 5% is VOID). Silent by the rivals: " + "; ".join(f"{SAID[y]} {sum(B['silent'][y].values())}" for y in list(WAYS)[1:]) + f". In no rule: the scale the marks ask over the one the cameras alone give, by how far apart the net itself would have them stand (1: no mark was needed) {cuts(c, (5, 20, 50, 80, 95), 2)} (5 / 20 / 50 / 80 / 95%).")
     if stop:
         return None, B
     _G["D"] = D; R = trusted(jobs); n = len(S["t"]); out = {y: np.zeros((n, NX * NY), np.float32) for y in (*WAYS, "all", "near")}; B["rules"] = {}; inw = np.zeros(n, bool); inw[np.concatenate(W)] = True if W else False; left = []; split = []; sured = [[], []]
@@ -292,13 +297,13 @@ def all_of(S, by, names, sm, ahead, jobs=1, clock=lambda: "", say=say, early=Tru
         out[y] = middle(rows, V); out["seen"] = a[3] if y == "net" else out["seen"]; c = [int(v.sum()) for v in a]; named_ = int(sum(_G["may"][i].sum() for i in np.flatnonzero(inw))); B["rules"][y] = dict(named=named_, scale=c[0], alike=c[1], near=c[2], seen=c[3], borne=c[4], twice=int(len(V) and sum(np.isfinite(v).sum() for v in V) - c[4]))
         split += [f"{SAID[y]}: {c[0]:,} of {named_:,} cells named a building under no sky have a scale (1), {c[1]:,} are one surface there (2), {c[2]:,} nearer than 30 ft (4), {c[3]:,} a witness has something at, {c[4]:,} are borne out (3): {pc(c[4], named_)} trusted; rule 3 took out {pc(c[2] - c[4], c[2])}, {pc(c[3] - c[4], c[2])} against what a witness has there"]
     for v in split:
-        say("  " + v + ".")
+        tell("  " + v + ".")
     g = [w for w in range(len(W)) if D["net"][w] is not None]; out["near"] = middle([int(i) for w in g for i in W[w]], [np.where(R["net"][w][3][e], v, np.nan) for w in g for e, v in enumerate(D["net"][w])])
     if B["rules"]["net"]["borne"]:
-        a = np.concatenate([R["net"][w][2][R["net"][w][0]] for w in g]); b = int(sum(R["net"][w][3].sum() for w in g)); B["witness"] = dict(many=[WM.pct(a, q) for q in (20, 50, 80)], one=float((a == 1).mean()), near=b); say(f"  WHO BEARS A TRUSTED CELL OF THE NET'S OUT, in no rule: {cuts(a, d=0)} photos (20 / 50 / 80%), one alone {100 * B['witness']['one']:.0f}% of them; photos within {K['near']:.0f} s of it alone would trust {b:,} where all trust {len(a):,} (a cell once for each window that has it). (One that agrees is enough by the rule, so where a wall was passed many times rule 3 is a weak gate; whether the depth is right K2, K3 and K4 say.)")
+        a = np.concatenate([R["net"][w][2][R["net"][w][0]] for w in g]); b = int(sum(R["net"][w][3].sum() for w in g)); B["witness"] = dict(many=[WM.pct(a, q) for q in (20, 50, 80)], one=float((a == 1).mean()), near=b); tell(f"  WHO BEARS A TRUSTED CELL OF THE NET'S OUT, in no rule: {cuts(a, d=0)} photos (20 / 50 / 80%), one alone {100 * B['witness']['one']:.0f}% of them; photos within {K['near']:.0f} s of it alone would trust {b:,} where all trust {len(a):,} (a cell once for each window that has it). (One that agrees is enough by the rule, so where a wall was passed many times rule 3 is a weak gate; whether the depth is right K2, K3 and K4 say.)")
     g = [w for w in range(len(W)) if A[w] is not None]; out["all"] = middle([int(i) for w in g for i in W[w]], [np.where(v > 0, v, np.nan) for w in g for v in A[w]])
     if sured[0]:
-        a, b = (np.concatenate(v) for v in sured); B["sure"] = [WM.pct(a, 50), WM.pct(b, 50)]; say(f"  The net's own sureness, used in nothing: {cuts(a, d=2)} on the cells trusted, {cuts(b, d=2)} on those of a building and near that are not (20 / 50 / 80%).")
+        a, b = (np.concatenate(v) for v in sured); B["sure"] = [WM.pct(a, 50), WM.pct(b, 50)]; tell(f"  The net's own sureness, used in nothing: {cuts(a, d=2)} on the cells trusted, {cuts(b, d=2)} on those of a building and near that are not (20 / 50 / 80%).")
     # K3's own rows: what each window has where a mark stands that it was not given
     for w, I in enumerate(W):
         for e, i in enumerate(I):
@@ -366,12 +371,16 @@ def by_grids(G, S):
     return ahead
 
 
-def run(folder, walk, weights=None, dry=None, jobs=0, again=False, say=say):
+def run(folder, walk, weights=None, dry=None, jobs=0, again=False, say=say, five=False):
     import eaves as EV
     import learnt_net as LN
     t0 = time.time(); clock = lambda: f"[{time.time() - t0:4.0f} s]"; jobs = jobs or os.cpu_count() or 1; raw, photos, grids = walk; walk_ = os.path.basename(os.path.normpath(raw)).replace("raw-", ""); EV.STANDS.add(walk_)      # (as wall_marks.run has it: else a walk placed by the reference is said to be laid nowhere)  # noqa: E731
     if walk_ == WM.COULD["kept"] and not again:
         say("that walk is kept unread (docs/TWIN-TUNING.md 6.118 (8)): REFUSED without --again"); raise SystemExit(1)
+    if five:
+        if walk_ not in WM.OLDER:
+            say("--five is for the five older walks of 6.119 (6) alone: REFUSED"); raise SystemExit(1)
+        KNOBS.update(close=True, early=dict(KNOBS["early"], share=None)); say("6.119 (6): A CELL IS TRUSTED ONLY WHERE PHOTOS WITHIN 20 s OF IT BEAR IT OUT, by the net and its rivals alike; what that leaves is told by the judge alone.")
     sum_ = None if dry else LN.summed(weights); say("A WALK'S WALLS BY A LEARNED DEPTH FROM FOUR PHOTOS AT A TIME (docs/TWIN-TUNING.md 6.118 (5)). " + (f"A DRY RUN: {'the filled depth of the phone' if dry == 'phone' else 'a made-up truth'} in the net's place. " if dry else f"{LN.NUM['name']}; the sum of its weights is as it must be. ") + "No lidar, no twin, nothing of a map.")
     S, P, s = WM.load(raw, photos, grids, 0.); W = S.pop("W"); say(f"{clock()} {s}."); WM._G["S"] = S; by, count = WM.crossed(S, jobs, clock, say); S["what"] = None; may, sm = named(W, photos, raw); stems = [os.path.basename(f).rsplit(".", 1)[0] for f in S["files"]]
     if dry:
@@ -460,7 +469,7 @@ def exact(say):
     # the rule of trust against the same said a cell, a window and a photo at a time
     c = np.random.default_rng(2); D["net"] = _G["D"]["net"] = [None if v is None else v * np.exp(c.normal(0, .035, v.shape) + .04 * c.normal(size=(4, 1))).astype(np.float32) for v in _G["D"]["net"]]; yes = no = late = 0
     for _ in range(300):
-        w, e_, q = one[c.integers(len(one))], c.integers(4), c.integers(NX * NY); o = borne(("net", w)); got = o[0][e_][q], o[2][e_][q], o[3][e_][q]; want = slowly(w, e_, q); assert got == want, (w, e_, q, got, want); yes += want[0]; no += not want[0]; late += want[0] != want[2]
+        w, e_, q = one[c.integers(len(one))], c.integers(4), c.integers(NX * NY); o = borne(("net", w)); got = o[0][e_][q], o[2][e_][q], o[3][e_][q]; want = slowly(w, e_, q); assert got == want, (w, e_, q, got, want); yes += want[0]; no += not want[0]; late += want[0] != want[2]; _G["K"] = dict(KNOBS, close=True); o = borne(("net", w)); _G["K"] = KNOBS; assert o[0][e_][q] == o[3][e_][q] == want[2], "--five trusts what no photo within 20 s bears out"
     assert yes > 40 and no > 40 and late, (yes, no, late); _G.update(K)
     # the four wrong ways
     real = dict(sight=sight, kept_as=kept_as, cells_of=cells_of)
@@ -548,6 +557,9 @@ def on_disk(say, jobs):
             q = ask(o, "--dry", m); assert q.returncode == 0, (q.stdout[-1500:], q.stderr[-1500:]); [say("    " + v) for v in q.stdout.splitlines()] if o == "truth" else None; assert all(len(v) < 890 for v in q.stdout.splitlines()) and not re.search(r"raw-|key-|/tmp|\d\.\d{4}", q.stdout), "a line too long, or with what the log may not hold"; J = json.load(open(os.path.join(d, o, "learnt.json"))); n = len(ph); inw = {i for w in J["windows"] for i in w["photos"]}; assert sorted(os.listdir(os.path.join(d, o))) == sorted([f"key-{i:04d}.{x}" for i in inw for x in (*WAYS.values(), "mall", "mnear")] + ["learnt-left.npz", "learnt.json"]) and J["photos"] == [f"key-{i:04d}" for i in range(n)] and all(q["half"] == q["window"] // 2 % 2 and len(q["photos"]) == 4 and (q["scale"] is None) == bool(q["why"]) for q in J["windows"])
             g = {x: np.stack([WM.grid(os.path.join(d, o, f"key-{i:04d}.{x}"))[0].ravel() / 1000 * FT if i in inw else np.zeros(NX * NY) for i in range(n)]) for x in (*WAYS.values(), "mall")}; off[o] = {x: (float((v > 0)[wall].mean()), 100 * WM.pct(np.abs(v / far - 1)[wall & (v > 0)], 80)) for x, v in g.items()}; z = np.load(os.path.join(d, o, "learnt-left.npz")); assert list(z["columns"][:6]) == ["window", "photo", "track", "i", "j", "far"] and len(z["rows"]) > 50; w = z["rows"]; k = np.isfinite(w[:, 6]) & (w[:, 5] < 29); off[o]["left"] = 100 * WM.pct(np.abs(w[k, 6] / w[k, 5] - 1), 80); assert all(not (g["mdepth"][int(a[1])] > 0).any() or g["mdepth"][int(a[1])][int(a[4]) * NX + int(a[3])] > 0 for a in w[k][:50])
         say("  the net's place taken by " + "; ".join(f"{'its own filled depth' if o == 'phone' else 'the truth'}: " + ", ".join(f"{x} {100 * v[0]:.0f}% kept, off {v[1]:.1f}% at 80" for x, v in q.items() if x != "left") + f"; at the marks a window was not given, {q['left']:.1f}%" for o, q in off.items()) + "."); t = off["truth"]; assert t["mdepth"][0] > .5 and t["mdepth"][1] < 3 and t["left"] < 6 and off["phone"]["mdepth"][0] < t["mdepth"][0], off
+        # --five: one of the five; the same files, but that a cell is trusted by photos within 20 s alone, the rivals' too; and how much that leaves is not printed
+        k = os.path.join(d, f"raw-{WM.OLDER[0]}"); os.symlink(raw, k); q = ask("five", "--dry", true, "--five", raw=k); assert q.returncode == 0 and not any(v in q.stdout for v in ("trusted;", "WHO BEARS", "have a scale", "Silent")) and "THE WINDOWS" in q.stdout, (q.stdout[-1500:], q.stderr[-1500:]); at = lambda o, i, x: np.fromfile(os.path.join(d, o, f"key-{i:04d}.{x}"), "<u2"); assert all(np.array_equal(at("five", i, "mdepth"), at("truth", i, "mnear")) and np.array_equal(at("five", i, "mdepth"), at("five", i, "mnear")) and np.array_equal(at("five", i, "mall"), at("truth", i, "mall")) for i in inw) and any((at("five", i, "msheet") != at("truth", i, "msheet")).any() for i in inw); J = json.load(open(os.path.join(d, "five", "learnt.json"))); assert J["knobs"]["close"] and J["knobs"]["early"]["share"] is None and J["witness"]["near"] >= J["rules"]["net"]["borne"] > 0  # noqa: E731
+        q = ask("no", "--dry", "phone", "--five"); assert q.returncode == 1 and "REFUSED" in q.stdout and not os.path.exists(os.path.join(d, "no")), "--five is given another walk"
         k = os.path.join(d, f"raw-{WM.COULD['kept']}"); os.symlink(raw, k); q = ask("no", "--dry", "phone", raw=k); assert q.returncode == 1 and "REFUSED" in q.stdout and not os.path.exists(os.path.join(d, "no")); q = ask("no", "--weights", os.path.join(true, "key-0000.mtrue")); assert q.returncode == 1 and "IT FAILED: ValueError" in q.stdout and "photos;" not in q.stdout and not os.path.exists(os.path.join(d, "no")), "other weights are let in, or asked after the photos"
     finally:
         shutil.rmtree(d, ignore_errors=True)
@@ -560,12 +572,12 @@ def stops(P, S, by, may, sm):
     def bad(I):
         raise RuntimeError("no")
     try:
-        KNOBS["early"].update(windows=4); out, B = all_of(S, cp(), may, sm, good, 1, say=q); assert out is not None and B["stop"] is None and B["unwritten"] == 0; out, B = all_of(S, {}, may, sm, good, 1, say=q); assert out is None and "under 40%" in B["stop"] and len(B["windows"]) == 4; out, B = all_of(S, cp(), may, sm, good, 1, say=q, early=False); assert out is not None; KNOBS["early"].update(seconds=0.); out, B = all_of(S, cp(), may, sm, good, 1, say=q); assert out is None and "s a window" in B["stop"]; KNOBS["early"].update(seconds=30., share=0.); out, B = all_of(S, cp(), may, sm, bad, 1, say=q); assert out is not None and B["unwritten"] == sum(w["why"] not in WHY[:2] for w in B["windows"]) > 0 and not out["net"].any() and out["sheet"].any()
+        KNOBS["early"].update(windows=4); out, B = all_of(S, cp(), may, sm, good, 1, say=q); assert out is not None and B["stop"] is None and B["unwritten"] == 0; out, B = all_of(S, {}, may, sm, good, 1, say=q); assert out is None and "under 40%" in B["stop"] and len(B["windows"]) == 4; out, B = all_of(S, cp(), may, sm, good, 1, say=q, early=False); assert out is not None; KNOBS["early"].update(seconds=0.); out, B = all_of(S, cp(), may, sm, good, 1, say=q); assert out is None and "s a window" in B["stop"]; KNOBS["early"].update(share=None, seconds=30.); out, B = all_of(S, {}, may, sm, good, 1, say=q); assert out is not None and B["stop"] is None; KNOBS["early"].update(seconds=30., share=0.); out, B = all_of(S, cp(), may, sm, bad, 1, say=q); assert out is not None and B["unwritten"] == sum(w["why"] not in WHY[:2] for w in B["windows"]) > 0 and not out["net"].any() and out["sheet"].any()
     finally:
         KNOBS["early"].update(was)
 
 
-def selftest(weights=None, others=0, say=say, jobs=None):
+def selftest(weights=None, others=0, say=say, jobs=None, five=False):
     """G0 -> whether it may go on (the free checks raise; the nine looks say GO or not)"""
     import cv2
     cv2.setNumThreads(1); t0 = time.time(); jobs = jobs or min(4, os.cpu_count() or 1)      # (its threads, once begun here, would leave the processes made after them waiting for ever)
@@ -574,6 +586,8 @@ def selftest(weights=None, others=0, say=say, jobs=None):
     k = np.array([p["who"] for p, l in P if l == 0]).ravel() == 0; assert np.abs(pane(P, Q[0], np.flatnonzero(S["part"] == 0))[k] - np.array([p["true"] for p, l in P if l == 0]).ravel()[k]).max() < 1e-3
     t = {}; [t.setdefault(int(k), set()).add(bool(h)) for m in by.values() for k, h in zip(m["track"], m["half"])]; assert len(t) > 50 and all(len(v) == 1 for v in t.values()), "one real mark is of both halves"
     say(f"[{time.time() - t0:3.0f} s] One walk on files, dry:"); on_disk(say, jobs)
+    if five:      # (the nine looks by 6.119 (6)'s rule of trust: each look's photos are within 20 s of each other, so the same cells)
+        KNOBS.update(close=True)
     if weights is None:
         say(f"learnt_depth selftest OK ({time.time() - t0:.0f} s). THE NINE LOOKS WERE NOT ASKED: no weights were named."); return True
     import learnt_net as LN
@@ -583,17 +597,17 @@ def selftest(weights=None, others=0, say=say, jobs=None):
 
 def main(a):
     import argparse
-    p = argparse.ArgumentParser(prog="learnt_depth.py", description="see the head of this file"); p.add_argument("--selftest", nargs="?", const="-", metavar="weights"); p.add_argument("--others", type=int, default=0); p.add_argument("--sum", metavar="weights"); b = p.add_subparsers(dest="do"); r = b.add_parser("run"); r.add_argument("out"); r.add_argument("--walk", nargs=3, required=True); r.add_argument("--weights"); r.add_argument("--dry"); r.add_argument("--jobs", type=int, default=0); r.add_argument("--again", action="store_true"); o = p.parse_args(a)
+    p = argparse.ArgumentParser(prog="learnt_depth.py", description="see the head of this file"); p.add_argument("--selftest", nargs="?", const="-", metavar="weights"); p.add_argument("--others", type=int, default=0); p.add_argument("--near", action="store_true"); p.add_argument("--sum", metavar="weights"); b = p.add_subparsers(dest="do"); r = b.add_parser("run"); r.add_argument("out"); r.add_argument("--walk", nargs=3, required=True); r.add_argument("--weights"); r.add_argument("--dry"); r.add_argument("--jobs", type=int, default=0); r.add_argument("--again", action="store_true"); r.add_argument("--five", action="store_true"); o = p.parse_args(a)
     import eave_show
     if o.sum:
         import learnt_net as LN
         return eave_show.quietly(lambda: say(f"the weights are the ones of 6.118 ({LN.summed(o.sum)[:12]})"), say)
     if o.selftest:
-        ok = selftest(None if o.selftest == "-" else o.selftest, o.others, say)
+        ok = selftest(None if o.selftest == "-" else o.selftest, o.others, say, five=o.near)
         raise SystemExit(0 if ok else 3)
     if o.do != "run" or bool(o.weights) == bool(o.dry):
         p.error("run, with --weights or --dry")
-    J = eave_show.quietly(lambda: run(o.out, o.walk, o.weights, o.dry, o.jobs, o.again, say), say)      # (a failure says its class and its lines)
+    J = eave_show.quietly(lambda: run(o.out, o.walk, o.weights, o.dry, o.jobs, o.again, say, o.five), say)      # (a failure says its class and its lines)
     if J and J["stop"]:
         raise SystemExit(4)
 
