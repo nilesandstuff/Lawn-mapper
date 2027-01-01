@@ -1,3 +1,205 @@
+diff --git a/.github/workflows/scan-deploy.yml b/.github/workflows/scan-deploy.yml
+index 6b4e0246..2fb6ab29 100644
+--- a/.github/workflows/scan-deploy.yml
++++ b/.github/workflows/scan-deploy.yml
+@@ -93,6 +93,7 @@ jobs:
+           node scan/test/label.test.js
+           node scan/test/edges-page.test.js
+           node scan/test/together.test.js
++          node scan/test/ground-sheet.test.js
+           node scan/test/eyes.test.js
+           node scan/test/ask-page.test.js
+           node scan/test/prepare.test.js
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index bb171918..cd1806e4 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -58,6 +58,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
+ #               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
+ #   dots     the 3D view's dots against the clean twin (tune_dots.py; docs/TWIN-TUNING.md 6.71): words made=<map>+<map>.. clean=<run> tie=<run>; hang=yes: the strays away from walls, a count and its words (6.103; make's study word asked-far is its other half, and is a print too)
++#            sheet=yes: the ground drawn as one surface (docs/TWIN-TUNING.md 6.122): words sheet=yes made=<as live>+<the bundle>[+<told>..] and, on the lot with a twin, clean=<run> tie=<run> leave=<walk>; a print, some minutes, nothing kept
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+ #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
+ #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index bd642a6e..d323d084 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -7375,3 +7375,126 @@ FIVE PLACES, 24 ft, each with more than one photo: three on the second lot (5, 4
+ - pc2's 5 ft ARE ON THE MAP BY NOW: all of it lies along lines the live map has had since the later walks. HARD, and in the tool's favour (two ways found the same edge), but 5 ft, and no place to ask.
+ - WITH FIVE, ONE "can't tell" ENDS W1 AS NOT TOLD, and none of five may be "no roof edge" for LIVE. Both follow from (3), which is not moved.
+ 
++### 6.122 THE GROUND DRAWN AS ONE SURFACE IN THE 3D VIEW (written and attacked 2027-01-01, BEFORE ANY RUN; the bench is built, the page is not; no map and no map's file changes; scan/public/ground-sheet.js, scan/tools/ground-sheet.mjs, ground_sheet_judge.py, ground_sheet_yard.py; S12 `dots`, word sheet=yes)
++
++In short: the 3D view shows every dot of ground, a band 8 to 13 in thick, where the middle of each square foot's dots is known to some 3 to 5 in. Here the dots keep their place and colour and are drawn at that middle height, joined to the next square's. Whether that gives one clean floor, and a true one, is asked of the kept maps first. Only if the bars below hold does the page get a choice, off by default. Nothing of it has been run on a lot.
++
++#### (1) WHY
++- The owner, 2026-12-25: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
++- HARD (dkb3, mnd2; second lot, by the twin, in at 50 / 80 / 95 in 100):
++
++| map | every ground dot | the middle of a square foot | a square foot's dots thick |
++|---|---|---|---|
++| nj0, as live | 4.25 / 8.38 / 13.80 | 2.03 / 4.97 / 12.75 | 13.25 |
++| nj4, the bundle | 3.00 / 6.46 / 11.14 | 1.40 / 3.04 / 5.87 | 10.35 |
++| nj8, with the depth repair | 2.51 / 5.35 / 9.06 | 1.27 / 2.81 / 5.33 | 8.37 |
++
++- So the place of the ground is mostly known, and the page shows the scatter in its stead.
++- WHY 6.105 DOES NOT FORBID IT. 6.105 fused raw near looks from three spells. It fell on reach (29% of the ground) and on the loose dots left beside its patches. Here nothing is fused, the middle needs 5 dots and not three spells, and most of the loose dots are the thing that is moved. Most, not all: (2) says which are left. 6.105's verdict and W46 stay as they are.
++- SPENT: 6.105 calls this lot's walks and the twin spent for its question, and the table above foretells most of D1 and D2. They are guards, not news. FRESH: reach over the whole lot, bumps, joined steps, squares with two floors, a walk left out, the first lot.
++- IT IS A DRAWING, NOT A GROUND. The walk's ground has one home, public/lib/walk-ground.js. Nothing of this may be read by a map, the fused model, the phone's reference, or the shade and water maps.
++
++#### (2) WHAT IS DRAWN (one module, scan/public/ground-sheet.js, used by the bench now and by the page if it comes)
++- WHICH DOTS ARE GROUND. The file's used = 1 is not a name. It is every dot within 7.9 in (GROUND_M of surfaces.py) of its own walk's ground, whatever the labeller called it: a wall's lowest 8 in, a trunk's foot and low plants among them. A dot of plain ground over 7.9 in off its own walk's ground is used = 0. So a GROUND DOT here is:
++  - (a) used = 1 and not named tree, evergreen, built, roof from under or pool (kinds 6, 12, 8, 10, 11). These alone make pieces. Faint ones too;
++  - (b) used = 0 and named turf, porous or paved (1, 3, 4). It makes no piece, and is pressed like the others.
++  Every other dot stays. No lidar is read here; what the heights took from it in the making is in them.
++- A PIECE: a square foot of the file's own grid with 5 dots of (a) or more, two thirds of them within 12 in of their middle height. Else no piece. Two floors over some 22 in apart make none, for no height between them is true; nearer than that they come out as one, at a height between them. S3 and the told thickness are what speak of those.
++- JOINED: each of a piece's four corners is the mean of the middles of those pieces touching it there that lie within 8 in of its own middle, or within 8 in of the height its own LEAN gives at that neighbour. A piece's lean, along each way of the grid, is the smaller of its two sides' falls; none where the two fall opposite ways or one neighbour is missing. So a fall that goes on is a bank and is joined, and one that stands alone is a step and breaks, as a small cliff. Gaps are not bridged. (8 in: two middles each 3 in off part by 4 to 5 by chance.)
++- PRESSED: a ground dot, (a) or (b), within 12 in of the surface AT ITS OWN PLACE takes the surface's height there, to the whole centimetre, and keeps its place and colour. So no dot is ever moved over 12 in. It is drawn whole, for its doubt is of its height.
++- A ground dot farther off STAYS as today, so no low thing named ground is hidden.
++- Under the dots a plate a piece, half an inch lower, in the middle colour of the dots that made it, so that no black shows through. NO PLATE where 5 ground dots or more of that square lie over 12 in UNDER its piece: a plate lets nothing through, and where a walk that stands too high has most of a square's dots it would hide the true ground.
++- THE SECOND FORM, named now: the middle over 3 by 3 ft in place of 1 (the square's own dots still 5 or more). Asked only if S2 fails. There is no third. MIND: it passes S2 nearly by itself, neighbours sharing two thirds of their dots; there S2 says little.
++
++#### (3) STEP 0, FROM THE KEPT MAPS' DOT FILES ALONE, BOTH LOTS; IT CAN STOP ALL
++| | bar | why this number |
++|---|---|---|
++| S1 reach | 85% of the dots of (a) pressed, AND a piece on 75% of the square feet holding one | 6.105 fell at 29%. With over one square in four missing it reads as holes |
++| S2 smooth, on the DRAWN surface | a piece's height (the mean of its four corners) against the mean of its neighbours', by opposite pairs only (a pair with one missing is not used; no pair, not asked): 1.5 in or less at 80, 4 or less at 95. AND CRACKS: of the sides two pieces share, those drawn over 2 in apart at the side's middle 5 in 100 at most | 1.5 is under a fifth of today's thinnest band. 5 in 100 is one crack in some ten square feet. Judgements, not measurements |
++| S3 a walk left out | the others' surface off the left-out walk's own pieces' middles, at 80, at most 0.75 of the others' single dots off them; lot as a whole, and two thirds of the walks with 300 shared squares (two walks at least) | the one question the first lot can answer. It fails only where walks lie on separate floors |
++
++- S3's single dots are those the surface would move (within 12 in of it): one that stays is drawn as it was. Each is taken to the square's middle by the surface's own fall, so a bank is not held against it. Both make the bar harder.
++- S1 and S2 want 1,000 square feet with a ground dot; fewer is NOT TOLD and nothing goes on. S3 NOT TOLD neither passes nor stops.
++- Told, in no rule: how many dots of each sort; the share of (b) pressed, and of all dots named turf, porous or paved within 24 in over or under a piece; how thick a square's dots are; squares with two floors; dots left over 12 in off, above and below apart; S1 by how many pictures saw the foot round a dot (1 to 2, 3 to 9, 10 or more); S2 before joining; S3 in inches, and against the dots that are not faint; pieces with no plate.
++- Each map is read by itself. nj0 and uj0 stand for the live maps, nj4 and uj4 for the bundle, nj8 and uj9 are told. S1 or S3 failing on a map ends it for that map. S2 failing: the second form, once, all bars again.
++- Step 0 failing on nj0 and nj4 both: CLOSED. The twin is not asked and no page is built.
++
++#### (4) STEP 1, BY THE TWIN (second lot, same run, printed only for a map step 0 let through)
++TODAY = the same map's used = 1 dots as the page draws them by default: those half or more of the other looks bear out, and those nobody else looked at. The faint ones (share under half, a third the size and dark) are left out. DRAWN = every pressed one of them, and the left ones that are not faint. Every used = 1 dot, as in (1)'s table, is told beside; so are the pressed dots of (b). NULL = pieces at the height of ONE dot of their square, drawn by lot (seed 6121), joined alike, the same dots pressed. 12 ft tiles' middles out as in 6.109; pieces of the lot drawn anew 400 times.
++| | bar | least | why |
++|---|---|---|---|
++| D1 nearer | DRAWN at 80 at most 0.70 of TODAY; not farther at 50 or 95; the bad end of the 90% range still nearer | 3,000 dots, 30 tiles | the repair gave 0.83 (6.46 to 5.35). A new way of drawing must do clearly more |
++| D2 not thinning | at 80 at most 0.75 of NULL | the same | else any one dot a square would do as well |
++| D3 real steps | at the twin's steps of 6 in or more (own_ground_judge.py `steps`), the share of square feet off by over half the step at most 5 points over that of the plain middles | 100 squares, 3 places | joining must not swallow a step. Today 56%, the truer ground 39% (6.108) |
++| D4 level | the lot's own middle moved 0.3 in at most | - | 6.105's T3 |
++| D5 nothing else | dots that are not ground dots by (2) moved: 0 | - | the code's own promise |
++
++D3 failing: joined only within 4 in (both halves of the joining), once, and all of D again, S2 of that surface with it. Under a least: NOT TOLD; that bar neither passes nor stops, and is said beside the choice.
++
++#### (5) THE PAGE, ONLY AFTER (4). NOT BUILT
++- In "All walks' points in 3D" one more choice, "Ground": "every dot" (as today, and the default) or "one surface". Beside it: "Each square foot of ground at the middle height of its dots. It hides how far they scatter; the scatter is in the other choice."
++- The phone works it out from the file it already has, when the choice is first picked. The surface is of all walks, whichever are ticked. The two-map switch does not get it.
++- P1: with the choice off the picture is today's to the pixel (made-up file, headless, 360 x 640 and 412 x 780). P2: 3.8 million dots worked out in 2 s or less with the processor slowed four times. P3: 20 MB more memory or less. P4: bench and page give the same heights to the centimetre, on a made-up file. All four, or it is mended before a deploy.
++
++#### (6) WHAT EACH OUTCOME DOES
++| outcome | then |
++|---|---|
++| steps 0 and 1 hold on nj0, step 0 on uj0 | page built, scan deploy, choice off by default. The owner gets one line, no question: twelve wait already |
++| they hold for the bundle only | page built; the choice shows only for a file made with the truer ground (its header says so) |
++| they hold on nj0 and not on the bundle | page built; a file made with the truer ground does not show the choice |
++| the second lot holds, the first does not | the choice shows for the lot that holds; the other's reason is written here |
++| D1 fails | CLOSED for that map: the middle as drawn is not what the table promised. Both: no page, no row |
++| D2 fails alone | not closed; written here that the joining does the work and not the middle, and the rest stands |
++| D3 fails twice (or the 4 in joining fails S2, D1 or D4) | not closed on a side count (the owner, 2026-12-31): built with 8 in, with "small steps are smoothed" beside it |
++| D4 fails | no page until it is known why the whole floor stands higher or lower; what follows is written here then |
++| D5 fails | VOID: a fault of the code; mended and run again |
++| the owner prefers it | it becomes the default. Nothing else may read it without a section of its own |
++| the owner sees no gain | taken out again. The ground's blobs are then not what they meant, and the walls are |
++
++No number here moves after the run. The maps are not made again for it.
++
++#### (7) WHAT IT CANNOT SAY
++- That the ground is truer. No height in any map changes; only the drawing does.
++- Whether plants or leaves named ground are ground: under 12 in they are pressed flat with it. Snow too: nothing in the file marks it.
++- Steps under 8 in in a foot, a single stair riser among them: smeared over up to 3 ft where the step crosses a square (a 5 in kerb came out 0, 0.5, 2.4, 4.3, 5). Nearer floors than some 22 in: one floor between them. nj0's walks lie 10 to 20 in apart at 80 in 100 (bdl2), so this is common there.
++- HOW CLEAN IT WILL LOOK WHERE DOTS ARE LEFT. Loose dots in the ground's colours over 12 in off hang over a clean floor, and no bar counts them; the told shares do. They are to be read before a page is built.
++- Right or wrong on the first lot: no twin there. S3 is the walks agreeing with each other.
++- The twin's share is the well-seen part. Farther out only step 0 speaks.
++- Walls, trees and things: as hazy as before, and perhaps more noticed beside a clean floor.
++- BARS THAT SAY LITTLE: S1's first half (each dot of (a) is within 7.9 in of its own walk's ground to begin with), D3 (joining was no worse than the plain middles on every yard tried but one of pegs), S2 by the second form.
++
++#### (8) GUESSES, SO THEY CAN BE CHECKED
++As first written, before the attack's changes: S1 holds on nj0 and nj4: 70 in 100 (the far edges are the risk). S2 by the first form: 75; by either: 90. S3: 85 (nj0 is the risk). D1: 85 on nj4, 65 on nj0 (its 95 is 12.75 of 13.80 even for the middles). D2: 85. D3: 60. Built for one lot at least: 65. The owner calls the ground clearer, if built: 65. AFTER THEM: D1 is harder by some 6 to 7% (the faint dots out of TODAY), S3 harder, S2 both easier (drawn, not plain) and harder (the cracks).
++
++#### (9) FILES, WORDS, COST
++- Built: scan/public/ground-sheet.js (pure; the rule's one home; no page imports it yet); scan/test/ground-sheet.test.js; scan/tools/ground-sheet.mjs (step 0, and the drawn heights written out); scan/tools/ground_sheet_judge.py (step 1; it imports tune_dots `read` and `held` and own_ground_judge `steps`, and edits neither) with its yard, ground_sheet_yard.py; the `dots` task of scan/tools/tune-measure.sh. Not touched: scan/public/together.html and together-view.js.
++- THE RUNS (S12, task dots, walks and pack as they stand):
++
++| run | words |
++|---|---|
++| gs2, the second lot | sheet=yes made=nj0+nj4+nj8 clean=c2 tie=tlm leave=1798409126535 |
++| gs1, the first lot, step 0 alone | sheet=yes made=uj0+uj4+uj9 |
++
++- The order of made= says what a map stands for: as live, the bundle, told. `leave=` takes that walk's run of dots out of the count by its id in the header, before anything is counted. OUT OF THE COUNT ONLY: it had a part in the heights of the others' dots and in their shares when the maps were made, it is in (1)'s table, and the page draws it. A file that holds the walk kept unread is refused where leave= does not name it. P4 is asked of a made-up file.
++- COST: some minutes of the free runner a run, $0. Per new walk nothing: no new file, no server time, a second or two on the phone when picked.
++- docs/LIDAR-GATES.md: no row; no lidar is read.
++
++#### (10) WHAT THE ATTACK CHANGED, all before any run (on its own made-up yards; no lot's number)
++Every amendment it asked for was taken:
++1. Which dots are ground: as first written every wall and trunk would have lost its foot into the floor, and loose ground dots over 7.9 in off would have been nobody's.
++2. S2 is read on the drawn surface and by opposite pairs, and cracks are counted: on the plain middles a level lawn with no fault fails (1.7 / 2.8 in), and on the drawn one alone a floor broken everywhere could pass.
++3. The lean in the joining: without it a 60% bank tears at 29 to 33 in 100 of its sides, with it at 4 to 9. Steps stay.
++4. No plate over a lower floor.
++5. TODAY is what the page draws, without the faint dots: some 6 to 7% harder for D1.
++6. D2 alone does not close it: where walks share an error the null carries it too.
++7. Three statements that did not hold: near and far from the phones' path cannot be told from the file, and pictures that saw the foot stand in its place; how near two floors must be to come out as one; what leave= does not undo.
++SETTLED WHILE IT WAS BUILT, also before any run, for the text did not say:
++- S1 is of the dots of (a), both halves; (b) is told beside, in no rule. Counted with them, S1 would mix two questions.
++- "Within 12 in of its piece" is of the surface at the dot's own place, not of the square's middle, so no dot moves farther than that on a bank.
++- S3's single dots: the two lines under its table. Found on a yard: with a walk 5 ft too high among seven the others' single dots stood 56 in off at 80, and the bar held at 0.09 whatever the surface did.
++- The dots under a piece that forbid its plate are of both sorts.
++- D4, D5, a live map that holds without the bundle, and the 4 in joining that fails another bar had no row in (6).
++
++#### (11) WHAT WAS CHECKED, AND WHAT NOT
++Checked, made-up data only: level lawn, banks of 20 and 60%, a 12 in step on the grid's line, a 2.5 ft terrace, a 5 in kerb, a walk 5 ft too high, two floors, a rock and low plants named ground, things' feet; each of S1, S2, the cracks, S3, D1, D2, D3, D4 and D5 shown to fail when it should, by yards, D4 and D5 by spoiling what was written out; a walk left out gives the same lines to the last figure as one never there; files of another shape, without walk ids or with the kept walk unnamed are refused. The whole command on a folder in place of the store, with and without a twin, on Python 3.12; the self-tests on 3.11 too, some 20 s. Three files of 3.7 million dots: step 0 in 8 s and 0.3 GB, step 1 in 2.2 min and 1.6 GB.
++Not checked: any real dot file. How errors spread from foot to foot on the yards is a guess. P1 to P4; of P2 only that the sheet with its plates takes 0.5 s here for 3.7 million dots, so 2 s slowed four times is at the edge.
+diff --git a/package.json b/package.json
+index 7c6dc025..0a2bc832 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "dev": "wrangler dev",
+     "deploy": "wrangler deploy",
+-    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/together.test.js && node scan/test/eyes.test.js && node scan/test/ask-page.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/apart.test.js && node scan/test/last-stretch.test.js && node scan/test/last-sure.test.js && node scan/test/replay-read.test.js && node scan/test/shape-witness.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/closings.test.js && node scan/test/keyframe.test.js && node scan/test/roof-over-air.test.js",
++    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/together.test.js && node scan/test/eyes.test.js && node scan/test/ask-page.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/apart.test.js && node scan/test/last-stretch.test.js && node scan/test/last-sure.test.js && node scan/test/replay-read.test.js && node scan/test/shape-witness.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/closings.test.js && node scan/test/keyframe.test.js && node scan/test/roof-over-air.test.js && node scan/test/ground-sheet.test.js",
+     "test:area": "node tools/area.test.js",
+     "test:mask": "node tools/mask.test.js",
+     "test:edges": "node tools/edges.test.js",
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index e17bda77..bc3822f8 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -54,6 +54,8 @@
+ #   tune-measure.sh dots  made=<map>[+<map>..] clean=<run> tie=<run> [hang=yes]    the 3D view's dots against the clean twin (tune_dots.py; docs/TWIN-TUNING.md 6.71). hang=yes instead: how many of them hang in air both captures saw empty, how many of those the other looks speak against, what of the map they make, and whether
+ #                         turning down what nobody else saw would show clearer shapes (the rule, frozen: docs/TWIN-TUNING.md 6.103; no number of it is a word)
+ #                         surface=yes instead: ONE SURFACE OF THE WALKS (the map made with the study word surface): its patches, and the seeds they began from, against today's bold dots by the rules T0 to T6 of docs/TWIN-TUNING.md 6.105 (frozen there), and what follows by them. One map a run
++#                         sheet=yes made=<as live>+<the bundle>[+<told alone>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]] instead: THE GROUND DRAWN AS ONE SURFACE (ground-sheet.mjs, ground_sheet_judge.py; the rule, frozen: docs/TWIN-TUNING.md 6.122; no number of it is a word): how much of it the surface
++#                         reaches, its bumps and a walk left out, by the dot files alone; then by the twin. The order of made= says what each map stands for. With no clean= (the first lot) step 0 alone. leave=: walks taken out before anything is counted. A print: nothing is kept, no map reads it. Its self-tests first, under a minute
+ #   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
+ #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
+ #                         blind=yes: 6.83's step 2 (trunk_blind.py): trunks looked for in each walk by itself, nobody saying where, and each find asked of every other walk. No taps= with it; the twin is told beside, in no rule. Kept as trunkblind-<run>.json, and each walk's
+@@ -1134,8 +1136,19 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
+ fi
+ GRAPH=""
+-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
++for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; sheet=yes) SHEET=yes ;; leave=*) LEAVE="${w#*=}" ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
++[ -z "${SHEET:-}${LEAVE:-}" ] || [ "$WHAT" = dots ] || { echo "sheet=yes and leave= are words of the task dots"; exit 1; }
+ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run> [hang=yes] [surface=yes] [fill=yes]
++  if [ -n "${SHEET:-}${LEAVE:-}" ]; then      # sheet=yes: THE GROUND DRAWN AS ONE SURFACE (docs/TWIN-TUNING.md 6.122, frozen): step 0 by the dot files alone, and where clean= and tie= name a twin, step 1 by it. Nothing is kept: the print is all of it
++    [ -n "${SHEET:-}" ] && [ -z "${HANG:-}${SURF:-}${FILLED:-}" ] && [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "${LEAVE:-0000000000000}" =~ ^[0-9]{13}([+][0-9]{13})*$ && ( -z "$CLEAN$TIE" || ( "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ) ) ]] || { echo "dots sheet=yes made=<as live>+<the bundle>[+<told>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]], and no hang=, surface= or fill= beside it"; exit 1; }
++    node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
++    if [ -n "$CLEAN" ]; then python -I scan/tools/ground_sheet_judge.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt; fi; F=()
++    [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "the twin $CLEAN or its tie $TIE is not kept: NOTHING READ"; exit 1; }
++    for M in ${MADE//+/ }; do { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }; rm -f "got/maps-$M.tar"; F+=("$M=maps-$M/mapcloud.bin"); done
++    node scan/tools/ground-sheet.mjs sheet ${LEAVE:+--leave "$LEAVE"} "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
++    [ -n "$CLEAN" ] || { echo "NO TWIN IS NAMED: step 0 alone. What it does is the table of 6.122 (6)'s, with the second lot's run."; exit 0; }
++    python -I scan/tools/ground_sheet_judge.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" sheet "${F[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
++  fi
+   [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>+<map>.. clean=<run> tie=<run>"; exit 1; }
+   [[ -z "${FILLED:-}" || ( "$MADE" == *+* && -z "${HANG:-}${SURF:-}" ) ]] || { echo "fill=yes wants made=<A>+<B>, and neither hang=yes nor surface=yes beside it"; exit 1; }
+   python -I scan/tools/tune_dots.py --selftest | tail -1; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; F=()
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
 new file mode 100644
 index 00000000..58171684
@@ -144,12 +346,122 @@ index 00000000..58171684
 +  for (let k = 0; k < 3; k++) { const B = bySquare(G.sq, G.sort, G.w * G.h, [[0, G.sort.length]], (i) => T.col[i * 4 + k], Uint8Array); for (let c = 0; c < G.w * G.h; c++) if (!Number.isNaN(G.mid[c])) out[c * 3 + k] = middleOf(B.v, B.at[c], B.at[c + 1]); }
 +  return out;
 +}
+diff --git a/scan/test/ground-sheet.test.js b/scan/test/ground-sheet.test.js
+new file mode 100644
+index 00000000..0ab44235
+--- /dev/null
++++ b/scan/test/ground-sheet.test.js
+@@ -0,0 +1,104 @@
++// THE GROUND OF THE 3D VIEW DRAWN AS ONE SURFACE (docs/TWIN-TUNING.md 6.122): the rule of the surface (public/ground-sheet.js) and step 0
++// of its bench (tools/ground-sheet.mjs), on a made-up yard. Step 1, by a made-up twin, is tried by tools/ground_sheet_yard.py.
++//   node scan/test/ground-sheet.test.js
++import assert from 'node:assert/strict';
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { gzipSync } from 'node:zlib';
++import { RULE, groundSheet, heightAt, joined, plates, tints } from '../public/ground-sheet.js';
++import { BARS, beside, leftWalks, main, quantiles, readDots, rough, stepZero } from '../tools/ground-sheet.mjs';
++
++const N = 48, FT = 0.3048, IN = 2.54;      // squares each way; cm an inch
++let seed = 1; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
++const made = (D, walks, more = {}) => {      // D: [east ft, north ft, height in, kind, used, share, seen], walk by walk
++  const n = D.length, T = { hdr: { n, middle: [0.37, -1.11], grid: { i0: -5, j0: 9, w: N, h: N, cellM: FT }, walks: walks.map(([id, k]) => ({ id, n: k })), ...more }, walks: [], pos: new Int16Array(n * 3), col: new Uint8Array(n * 4), used: new Uint8Array(n), over: new Uint8Array(n), seen: new Uint8Array(n), asked: new Uint8Array(n) };
++  let at = 0; for (const [id, k] of walks) { T.walks.push({ id, n: k, start: at }); at += k; }
++  D.forEach(([x, y, z, kind = 1, used = 1, share = 180, seen = 5], i) => { T.pos.set([Math.round(100 * ((x - 5) * FT - 0.37)), Math.round(100 * ((y + 9) * FT + 1.11)), Math.round(z * IN)], i * 3); T.col.set([90, 120, i % 2 ? 40 : 60, kind], i * 4); T.used[i] = used; T.asked[i] = share; T.seen[i] = seen; });
++  return T;
++};
++const wave = (sd) => { const k = Array.from({ length: 6 }, () => [rnd() * 0.5 - 0.25, rnd() * 0.5 - 0.25, rnd() * 7]); return (x, y) => sd * 0.58 * k.reduce((s, [a, b, c]) => s + Math.sin(a * x + b * y + c), 0); };
++const lot = (truth, { walks = 6, per = 3, s = 3, own = 1.5, lift = () => 0, cut = () => true } = {}) => { const D = [], W = []; for (let w = 0; w < walks; w++) { const f = wave(own), a = D.length; for (let i = 0; i < per * N * N; i++) { const x = rnd() * N, y = rnd() * N, e = f(x, y) + s * bell(); if (Math.abs(e) < 7.9 && cut(w, x, y)) D.push([x, y, truth(x, y) + e + lift(w, x, y)]); } W.push([String(101 + w), D.length - a]); } return [D, W]; };
++/** The surface's height (in) at the middle of each square of a row, one row a line, and whether it holds to the truth there */
++const at = (G, r, c) => heightAt(G.corner, r * N + c, 0.5, 0.5) / IN;
++const off = (G, truth, where = () => true) => { const v = []; for (let r = 1; r < N - 1; r++) for (let c = 1; c < N - 1; c++) if (where(c, r)) v.push(Math.abs(at(G, r, c) - truth(c + 0.5, r + 0.5))); return quantiles(v.filter((x) => !Number.isNaN(x)), [0.8, 1]); };
++
++{
++  // LEVEL LAWN AND BANKS of 20 and 60%: a piece nearly everywhere, near the truth, joined (a side torn open is a crack); no dot moves over a foot, or sideways
++  for (const [lean, torn] of [[0, 0.01], [0.2, 0.01], [0.6, 0.06]]) {
++    const t = (x) => x * 12 * lean, T = made(...lot(t)), G = groundSheet(T), R = rough(G.corner, N, N), mid = off(G, t);
++    assert.ok(G.mid.filter((v) => !Number.isNaN(v)).length > 0.99 * N * N && mid[0] < 1.8, `${lean}: ${mid}`); assert.ok(R.b80 < 1.5 && R.b95 < 4 && R.cracks < torn, `${lean}: ${JSON.stringify(R)}`);
++    for (let i = 0; i < T.hdr.n; i++) { const d = Math.abs(G.z[i] - T.pos[i * 3 + 2]); assert.ok(G.on[i] ? d <= RULE.near * IN + 0.5 : d === 0); }
++  }
++  // on a steep bank it is the lean that joins: with it taken away (each piece asked by its own middle alone) far more sides are torn
++  const steep = (x) => x * 12 * 0.6, G = groundSheet(made(...lot(steep))), worse = new Float32Array(N * N * 4); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (let k = 0; k < 4; k++) { const m = G.mid[r * N + c], v = [m]; for (const [y, x] of [[0, k & 1 ? 1 : -1], [k & 2 ? 1 : -1, 0], [k & 2 ? 1 : -1, k & 1 ? 1 : -1]]) { const z = r + y < 0 || c + x < 0 || r + y >= N || c + x >= N ? NaN : G.mid[(r + y) * N + c + x]; if (Math.abs(z - m) <= 8 * IN) v.push(z); } worse[(r * N + c) * 4 + k] = v.reduce((a, b) => a + b, 0) / v.length; }
++  assert.ok(rough(worse, N, N).cracks > 4 * rough(G.corner, N, N).cracks && rough(worse, N, N).cracks > 0.15);
++}
++{
++  // STEPS. A 12 in step on the grid's own line, and a terrace of 2.5 ft between lines: the surface breaks, no height between the two floors. A kerb of 5 in is drawn over three feet
++  const flat = { s: 0.5, own: 0 }, row = (G) => Array.from({ length: 6 }, (_, k) => at(G, 20, 21 + k));
++  const a = row(groundSheet(made(...lot((x) => (x >= 24 ? 12 : 0), flat)))); a.forEach((z, k) => assert.ok(Math.abs(z - (k < 3 ? 0 : 12)) < 0.5, `${a}`));
++  const b = groundSheet(made(...lot((x) => (x >= 24.5 ? 30 : 0), flat))); for (let r = 1; r < N - 1; r++) for (const c of [22, 23, 24, 25, 26]) { const z = at(b, r, c); assert.ok(Number.isNaN(z) || Math.min(Math.abs(z), Math.abs(z - 30)) < 2, `${z}`); }
++  const k = row(groundSheet(made(...lot((x) => (x >= 24 ? 5 : 0), flat)))); assert.ok(k[0] < 0.5 && k[2] > 0.5 && k[2] < 2 && k[3] > 3 && k[3] < 4.5 && k[5] > 4.5, `${k}`);
++  // within 4 in (D3's second try) the same kerb breaks
++  const T = made(...lot((x) => (x >= 24 ? 5 : 0), flat)); row(groundSheet(T, { join: 4 })).forEach((z, i) => assert.ok(Math.abs(z - (i < 3 ? 0 : 5)) < 0.5));
++  // gaps are not bridged, and a square under five dots has no piece
++  const g = groundSheet(made(...lot(() => 0, { ...flat, cut: (w, x) => x < 20 || x >= 23 }))); assert.ok([20, 21, 22].every((c) => Number.isNaN(at(g, 20, c)))); const four = groundSheet(made([...Array(4)].map(() => [3.5, 3.5, 0]).concat([...Array(5)].map(() => [9.5, 9.5, 0])), [['1', 9]])); assert.deepEqual([at(four, 3, 3), at(four, 9, 9)], [NaN, 0]);
++}
++{
++  // A WALK 5 FT TOO HIGH, one of six: pieces at the right floor, its own dots left where they are. Half the dots on each of two floors 2.5 ft apart: no piece
++  const T = made(...lot(() => 0, { lift: (w) => (w === 3 ? 60 : 0) })), G = groundSheet(T), w = T.walks[3]; assert.ok(off(G, () => 0)[0] < 1.8 && !G.on.subarray(w.start, w.start + w.n).some(Boolean)); assert.ok(G.on.filter(Boolean).length > 0.9 * (T.hdr.n - w.n));
++  const two = groundSheet(made(...lot(() => 0, { lift: (q) => (q % 2 ? 30 : 0) }))); { const p = [...two.mid].filter((v) => !Number.isNaN(v)).map((v) => v / IN); assert.ok(p.length < 0.35 * N * N && p.filter((v) => Math.min(Math.abs(v), Math.abs(v - 30)) < 8).length > 0.97 * p.length, 'by chance one floor has two thirds of the dots; then it is that floor'); }
++  // NO PLATE OVER A LOWER FLOOR: a walk 5 ft too high that has most of a square's dots makes the piece; the true ground under it is not to be covered. Elsewhere there is one, in the middle colour of its dots
++  const H = made(...lot(() => 0, { walks: 2, per: 15, lift: (q, x) => (q === 1 && x < 10 ? 60 : 0), cut: (q, x) => q === 1 || x >= 10 || rnd() < 0.4 })), F = groundSheet(H), P = plates(H, F), high = [], low = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!Number.isNaN(F.mid[r * N + c])) (F.mid[r * N + c] > 100 ? high : low).push(r * N + c);
++  const under = (c) => { let k = 0; for (let i = 0; i < H.hdr.n; i++) if (F.sq[i] === c && !F.on[i] && H.pos[i * 3 + 2] < 60) k++; return k; }; assert.ok(high.length > 200 && high.filter((c) => !P[c]).length > 20); for (const c of high.slice(0, 120)) assert.equal(P[c], under(c) >= 5 ? 0 : 1); assert.ok(low.every((c) => P[c] === 1));
++  const col = tints(H, F), c = low[40]; assert.deepEqual([...col.subarray(c * 3, c * 3 + 2)], [90, 120]); assert.ok(col[c * 3 + 2] >= 40 && col[c * 3 + 2] <= 60);
++}
++{
++  // WHICH DOTS. A trunk's foot, a wall's, a roof from under, a pool and an evergreen used as ground stay as they lie and make no piece; a rock and low plants do; a dot not used but named turf, porous or paved makes none and is pressed; one named plants, or used as built, is not touched
++  const lawn = [...Array(6)].map(() => [5.5, 5.5, 0]), foot = [6, 12, 8, 10, 11].flatMap((k) => [[5.5, 5.5, 4, k], ...[...Array(6)].map(() => [9.5, 9.5, 3, k])]), loose = [[5.5, 5.5, 9, 1, 0], [5.5, 5.5, -9, 3, 0], [5.5, 5.5, 13, 4, 0], [5.5, 5.5, 9, 2, 0], [5.5, 5.5, 2, 1, 2], [5.5, 5.5, 2, 1, 5]], named = [...Array(7)].map(() => [14.5, 5.5, 3, 1, 0]), rock = [...Array(6)].map(() => [20.5, 5.5, 7, 5]), D = [...lawn, ...foot, ...loose, ...named, ...rock], T = made(D, [['1', D.length]]), G = groundSheet(T);
++  const z = [...G.z].map((v) => Math.round(v / IN)); D.forEach((d, i) => assert.equal(z[i], i < 6 || i >= D.length - 6 ? d[2] : i >= 6 + foot.length && i < 8 + foot.length ? 0 : d[2], `${i}: ${d}`));
++  assert.deepEqual([[5, 5], [9, 9], [5, 14], [5, 20]].map(([r, c]) => Number.isNaN(at(G, r, c))), [false, true, true, false]); assert.equal(T.pos[2], 0, 'the file\'s own arrays are not written over');
++}
++{
++  // STEP 0. The usual yard holds all three; each bar fails alone when it should
++  const good = stepZero(made(...lot((x) => x * 1.2))); assert.deepEqual([good.W, good.word], [{ S1: 'HOLDS', S2: 'HOLDS', S3: 'HOLDS' }, 'HOLDS']); assert.equal(good.L.has, 6);
++  const thin = stepZero(made(...lot(() => 0, { per: 6, cut: (w, x) => x < N / 2 || rnd() < 0.05 }))); assert.ok(thin.W.S1 === 'FAILS' && thin.a > BARS.pressed && thin.b < BARS.squares, `reach by the squares alone: ${thin.a}, ${thin.b}`);
++  const high = stepZero(made(...lot(() => 0, { lift: (w) => (w > 4 ? 60 : 0) }))); assert.ok(high.W.S1 === 'FAILS' && high.N.over > 0.1 * high.N.makes && high.N.under === 0 && high.b > BARS.squares, 'reach by the dots alone');
++  const own = stepZero(made(...lot(() => 0, { walks: 3, per: 5, s: 0.7, own: 4 }))); assert.deepEqual(own.W, { S1: 'HOLDS', S2: 'HOLDS', S3: 'FAILS' });
++  // bumps: every foot at a height of its own; the second form then lies smooth by itself, its squares sharing most of their dots
++  const j = Array.from({ length: N * N }, () => 9 * bell() * 0.6), jumble = made(...lot((x, y) => j[Math.floor(y) * N + Math.floor(x)], { s: 1, own: 0.5 })), J = stepZero(jumble); assert.ok(J.W.S2 === 'FAILS' && J.R.b80 > 1.5 && J.W.S1 === 'HOLDS', JSON.stringify(J.R)); assert.ok(stepZero(jumble, [], true).R.b80 < J.R.b80 / 2);
++  // cracks alone: paths two feet wide with a 12 in step along their middle. No piece has both its neighbours across, so none is called a bump, and every side between the two rows is torn
++  const torn = stepZero(made(...lot((x) => (Math.floor(x) % 3 === 1 ? 12 : 0), { s: 0.5, own: 0.2, cut: (w, x) => Math.floor(x) % 3 !== 2 }))); assert.ok(torn.R.cracks > 0.3 && torn.R.b95 < 1 && torn.W.S2 === 'FAILS' && torn.W.S1 === 'HOLDS', JSON.stringify(torn.R));
++  // too few squares, or one walk: not told, and neither passes
++  assert.deepEqual(stepZero(made([...Array(9)].map(() => [5.5, 5.5, 0]), [['1', 9]])).W, { S1: 'NOT TOLD', S2: 'NOT TOLD', S3: 'NOT TOLD' });
++  // S3 asks only of dots the surface would move: a walk 5 ft too high does not make the others' single dots look bad
++  const a = stepZero(made(...lot(() => 0))), b = stepZero(made(...lot(() => 0, { lift: (w, x) => (w === 2 && x < 16 ? 60 : 0) }))); assert.ok(b.L.each[0].ratio > a.L.each[0].ratio - 0.1, `${a.L.each[0].ratio} ${b.L.each[0].ratio}`);
++  // a slope is not held against the single dots: the ratio on a 60% bank is no easier than on the level
++  assert.ok(stepZero(made(...lot((x) => x * 7.2))).L.ratio > a.L.ratio - 0.05);
++  // the numbers beside their bars, and the quantile as numpy has it
++  assert.deepEqual([beside(0.7004, 0.7), beside(0.7, 0.7), beside(0.84996, 0.85, true, 1, 100), beside(4.001, 4)], ['0.7004', '0.70', '84.996', '4.001']); assert.deepEqual(quantiles([4, 1, 3, 2], [0.5, 0.8]).map((v) => +v.toFixed(6)), [2.5, 3.4]);
++}
++const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]), file = (T, more = {}, cut = 0) => { const h = Buffer.from(JSON.stringify({ ...T.hdr, v: 3, over: true, seen: true, asked: true, ...more })), l = Buffer.alloc(4); l.writeUInt32LE(h.length); const b = Buffer.concat([pad(Buffer.concat([Buffer.from('MCL1'), l, h])), ...[Buffer.from(T.pos.buffer), T.col, T.used, new Uint8Array(N * N), new Uint8Array(N * N), T.over, T.seen, T.asked].map((a) => pad(Buffer.from(a)))]); return gzipSync(b.subarray(0, b.length - cut), { level: 1 }); };
++const d = mkdtempSync(join(tmpdir(), 'sheet-'));
++try {
++  // THE WHOLE OF STEP 0, from files. One walk left out is as if it had never been there; the walk kept unread stops a file unless it is named; what is no such file is refused in one plain line
++  const [D, W] = lot((x) => x * 1.2, { lift: (w) => (w === 5 ? 60 : 0) }), ids = W.map(([, n], i) => [i === 5 ? '1798409126535' : String(101 + i), n]), T = made(D, ids), k = D.length - W[5][1], U = made(D.slice(0, k), ids.slice(0, 5)), put = (nm, b) => { writeFileSync(join(d, nm), b); return join(d, nm); };
++  const all = put('all.bin', file(T)), less = put('less.bin', file(U, { under: 'at24' })); assert.deepEqual(readDots(all).walks.map((w) => w.n), ids.map((w) => w[1]));
++  assert.throws(() => main(join(d, 'x'), [], [['a', less], ['b', all]], () => {}), /^Error: REFUSED: this map holds the walk kept unread/); assert.deepEqual(leftWalks(T, ['1798409126535']), [5]);
++  const say = [], R = main(join(d, 'o'), ['1798409126535'], [['a', all], ['b', less]], (v) => say.push(v)), strip = (v) => v.replace(/^ {2}[ab](, [A-Z ]+)?: /, ''); assert.deepEqual(R.said.map((o) => o.word), ['HOLDS', 'HOLDS']); assert.ok(R.ask && Math.max(...say.map((v) => v.length)) < 890 && !/\d{13}/.test(say.join(' ')));
++  const lines = (nm) => say.filter((v) => v.startsWith(`  ${nm}, `)).map(strip); assert.deepEqual(lines('a'), lines('b'), 'left out, or never there: the same to the last figure');
++  const npy = (nm, f) => { const b = readFileSync(join(d, 'o', nm, `${f}.npy`)), h = b.readUInt16LE(8); assert.equal((10 + h) % 64, 0); return b.subarray(10 + h); }, z = (nm, f) => { const b = npy(nm, f); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
++  assert.ok(npy('a', 'sort').subarray(k).every((v) => v === 255) && !npy('a', 'on').subarray(k).some(Boolean)); assert.deepEqual(z('a', 'z8').subarray(0, k), z('b', 'z8')); assert.deepEqual(z('a', 'null8').subarray(0, k), z('b', 'null8')); assert.deepEqual([...z('b', 'z8')], [...groundSheet(readDots(less)).z], 'what the page would draw');
++  // a map that fails is not written out, and both failing closes it
++  const bad = put('bad.bin', file(made(...lot(() => 0, { per: 0.5 })))), s2 = [], Q = main(join(d, 'q'), [], [['a', bad], ['b', bad]], (v) => s2.push(v)); assert.ok(!Q.ask && /CLOSED \(6\.122 \(3\)\): the twin is not asked/.test(s2.at(-1))); assert.throws(() => readFileSync(join(d, 'q', 'a', 'on.npy')));
++  for (const [b, why] of [[file(U, { walks: U.hdr.walks.map((w) => ({ n: w.n })) }), /which walk's|which dots are/], [file(U, { walks: [] }), /which dots are/], [file(U, { walks: [{ id: '1', n: 3 }] }), /which dots are/], [file(U, { asked: undefined }), /never asked of the other looks/], [file(U, { grid: { ...U.hdr.grid, cellM: 0.1 } }), /not in feet/], [file(U, {}, 9000), /ends too soon/], [gzipSync(Buffer.from('MCL1, and then nothing that is right')), /no header/], [Buffer.from('not zipped'), /not there, or not zipped/]]) assert.throws(() => readDots(put('no.bin', b)), (e) => e.message.startsWith('NOT A FILE THIS CAN READ') && why.test(e.message), String(why));
++  assert.throws(() => readDots(join(d, 'none.bin')), /not there/);
++} finally { rmSync(d, { recursive: true, force: true }); }
++{
++  // one home: the module is pure and the bench asks it; the page's own word for a faint dot is the one the bench takes; nothing that makes or keeps a map reads it
++  const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), mod = src('../public/ground-sheet.js'); assert.ok(!/\b(document|window|fetch|THREE)\b|^import/m.test(mod.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.match(src('../public/together-view.js'), /bool weak = asked < 99\.5;/); assert.match(src('../tools/ground-sheet.mjs'), /const FAINT = 100;/);
++  for (const p of ['../tools/surfaces.py', '../public/app.js', '../../public/lib/walk-ground.js', '../../public/shade/fuse.js']) assert.ok(!/ground-sheet/.test(src(p)), p); assert.ok(!/RULE|12 \* IN|\bjoin(ed)?\(mid/.test(src('../tools/ground_sheet_judge.py')), 'no second copy of the rule in Python');
++}
++assert.deepEqual([...joined(Float32Array.of(0, 20, NaN, 10), 2, 2, 8)].slice(0, 8).map((v) => +v.toFixed(3)), [0, 10, 0, 10, 10, 20, 10, 15], 'corners by hand');
++console.log('ground-sheet.test.js: ok');
 diff --git a/scan/tools/ground-sheet.mjs b/scan/tools/ground-sheet.mjs
 new file mode 100644
-index 00000000..45c301fe
+index 00000000..fe751106
 --- /dev/null
 +++ b/scan/tools/ground-sheet.mjs
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,168 @@
 +/**
 + * THE GROUND OF THE 3D VIEW AS ONE SURFACE: STEP 0, by the kept maps' dot files alone (core session, 2027-01-01; the rule,
 + * frozen before any run: docs/TWIN-TUNING.md 6.122 (3)). Bench only. The rule of the surface itself is scan/public/ground-sheet.js's
@@ -289,6 +601,7 @@ index 00000000..45c301fe
 +/** The whole of step 0 -> what it says, map by map */
 +export function main(dir, leave, maps, say = console.log) {
 +  say('THE GROUND DRAWN AS ONE SURFACE, STEP 0, by the dot files alone (docs/TWIN-TUNING.md 6.122 (3), frozen before this run; no lidar and no twin is read, and no map changes):');
++  if (new Set(maps.map((m) => m[0])).size < maps.length) throw new Error('REFUSED: a map is named twice');
 +  // every header before any count
 +  const files = maps.map(([name, file]) => { const T = readDots(file); return { name, file, out: leftWalks(T, leave), truer: Boolean(T.hdr.under || T.hdr.heights) }; }), said = []; mkdirSync(dir, { recursive: true });
 +  files.forEach(({ name, file, out, truer }, k) => {
@@ -473,7 +786,7 @@ index 00000000..8eedbc5b
 +    __import__("ground_sheet_yard").selftest() if "--selftest" in sys.argv else main()
 diff --git a/scan/tools/ground_sheet_yard.py b/scan/tools/ground_sheet_yard.py
 new file mode 100644
-index 00000000..fded7a40
+index 00000000..29c2d04c
 --- /dev/null
 +++ b/scan/tools/ground_sheet_yard.py
 @@ -0,0 +1,97 @@
@@ -527,7 +840,7 @@ index 00000000..fded7a40
 +        if extra:
 +            m = 900; lo = r.random((m, 2)) * SIDE; t = np.c_[r.normal(20, .3, m // 3), r.normal(20, .3, m // 3)]; rock = np.c_[r.uniform(10, 13, m // 3), r.uniform(60, 63, m // 3)]; turf = r.random((2 * m, 2)) * SIDE
 +            p = np.r_[p, lo, t, rock, turf]; hh = np.r_[hh, truth(*lo.T, kind) + r.uniform(8, 120, m), truth(*t.T, kind) + r.uniform(0, 7.9, m // 3), truth(*rock.T, kind) + 7, truth(*turf.T, kind) + r.choice([-1, 1], 2 * m) * r.uniform(8, 20, 2 * m)]; kd, us = np.r_[kd, np.full(m, 2), np.full(m // 3, 6), np.full(m // 3, 5), np.full(2 * m, 1)], np.r_[us, np.zeros(m, int), np.ones(2 * (m // 3), int), np.zeros(2 * m, int)]
-+        X.append(np.c_[p[:, 0] * FT, hh * IN, p[:, 1] * FT]); K.append(kd); U.append(us); off = np.abs(hh - truth(*p.T, kind)); A.append(np.where(r.random(len(hh)) < .1, 255, np.where(off > 9, 40, 180))); C.append(np.clip(r.poisson(6, len(hh)), 1, 255)); W.append(dict(id=UNREAD if w == walks - 1 and high == "unread" else str(100 + w), n=len(hh), built=True))
++        X.append(np.c_[p[:, 0] * FT, hh * IN, p[:, 1] * FT]); K.append(kd); U.append(us); off = np.abs(hh - truth(*p.T, kind)); A.append(np.where(r.random(len(hh)) < .1, 255, np.where((off > 9) | (off > 5) & (r.random(len(hh)) < .5), 40, 180))); C.append(np.clip(r.poisson(6, len(hh)), 1, 255)); W.append(dict(id=UNREAD if w == walks - 1 and high == "unread" else str(100 + w), n=len(hh), built=True))
 +    P = np.concatenate(X) @ M[:3, :3].T + M[:3, 3] + [0, 0, .4]; mid = np.median(P, 0)[:2]; i0, j0 = (np.floor(P[:, :2].min(0) / FT).astype(int) - 2); w, h = (np.floor(P[:, :2].max(0) / FT).astype(int) + 3 - [i0, j0]); hd = json.dumps(dict(v=3, over=True, seen=True, asked=True, n=len(P), middle=mid.tolist(), walks=W, grid=dict(i0=int(i0), j0=int(j0), w=int(w), h=int(h), cellM=FT), planes=[], **(dict(under="at24") if name == "bundle" else {}))).encode(); pad = lambda b: b + b"\0" * (-len(b) % 4)  # noqa: E731
 +    u8 = lambda v: pad(np.asarray(v).astype("u1").tobytes()); N = len(P); body = pad(b"MCL1" + np.uint32(len(hd)).tobytes() + hd) + pad(np.round((P - [*mid, 0]) * 100).astype("<i2").tobytes()) + u8(np.c_[np.full((N, 3), 90), np.concatenate(K)]) + u8(np.concatenate(U)) + 2 * u8(np.zeros(w * h)) + u8(np.zeros(N)) + u8(np.concatenate(C)) + u8(np.concatenate(A))  # noqa: E731
 +    with gzip.open(f"{d}/{name}.bin", "wb", 1) as f_:
@@ -546,7 +859,7 @@ index 00000000..fded7a40
 +    def go(what, role="made", **kw):
 +        with tempfile.TemporaryDirectory() as d:
 +            m = yard(d, name=role, **kw); ok, log = step0(d, m); assert ok, log; J = json.load(open(f"{d}/sheet/said.json")); o = J["maps"][0]; out = []; O, W, row = GJ.run(f"{d}/clean.npz", f"{d}/map.json", f"{d}/sheet", {role: m}, out.append); assert max(map(len, log + out)) < 890, max(log + out, key=len); say(f"  {what}: step 0 {o['bars']}; step 1 {O.get(role, '-')} {W.get(role, '')}"); return o, O.get(role), W.get(role, {}), log, out, row
-+    o, w, W, log, out, row = go("a yard with a bank, a kerb, a terrace, a rock, and a walk 5 ft too high over a third of it"); assert o["bars"] == dict(S1="HOLDS", S2="HOLDS", S3="HOLDS") and not o["wide"] and w == "HOLDS" and set(W[8].values()) == {"HOLDS"} and row.startswith("STEPS 0 AND 1 HOLD AS LIVE"), (o, w, W, log, out)
++    o, w, W, log, out, row = go("a yard with a bank, a kerb, a terrace, a rock, and a walk 5 ft too high over a third of it"); assert o["bars"] == dict(S1="HOLDS", S2="HOLDS", S3="HOLDS") and not o["wide"] and w == "HOLDS" and set(W[8].values()) == {"HOLDS"} and row.startswith("STEPS 0 AND 1 HOLD AS LIVE"), (o, w, W, log, out); v = next(x for x in out if "D1 NEARER" in x); t, e = (float(v.split(x)[1].split(" / ")[1]) for x in ("TODAY ", "the faint ones too: ")); assert t < .97 * e, ("the faint dots are not in TODAY", v)
 +    # each bar of step 0 by itself
 +    o, *_, log, out, row = go("too few dots", per=.55, extra=False); assert o["bars"]["S1"] == "FAILS" and row is None and "CLOSED" in log[-1] and "not printed" in out[-1].lower(), (o, log[-1])
 +    o, *_, log, _, _ = go("a jumble, every foot its own height", own=2, shared=6, shared_reach=.6, s=2, extra=False); two = [v for v in log if "S2 SMOOTH" in v]; assert o["wide"] and len(two) == 2 and ": FAILS. In no rule" in two[0] and "THE SECOND FORM" in two[1], (o, log)
