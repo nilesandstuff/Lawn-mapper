@@ -7295,6 +7295,31 @@ THE BARS, on the five together. No walk is judged by itself, and each one's own 
 - NOT BUILT, for want of the results: the six one-tap places of (7) (ask=floor picks them between T and B), the side counts a second time without the places called ambiguous, the chance for six walks.
 - No lidar is read by it, so docs/LIDAR-GATES.md has no row. COST: some minutes a map on the free runner, and the fetching of the six kept files; not timed on real photos.
 
+(15) THE FIVE, RUN ONCE (fn1, S12 53163467425, the nets, 160 min; fj1, S12 53183049144, the one print, 17 min; 2027-01-01, $0). THE WORD OF (6)'S TABLE: CLOSED, FOR GOOD ON THESE SIX WALKS. K2 AND K6 FAIL.
+HARD. All five nets in order, 20 to 34 min a walk, no window unwritten; the judge the one whose sum was written in (12).
+| | the five | must be | |
+|---|---|---|---|
+| K1 reach | 42.4%, 23 walls | 35%, 8 | holds |
+| K2 looks 40 s apart | 11.4 -> 16.9 in, 1.49 (273 pairs, 7 walls; draws .49 to 2.11) | .85 | FAILS |
+| K3 marks not given | 22.6 -> 5.7 in at 80, .25 | .60 | holds |
+| K4 off the twin | 9.8 -> 4.4 in at 80, .45 (12 walls) | .90 | holds |
+| K6 haze, 6 to 36 in | .88 (draws .84 to .94); 36 to 60 in .88 | .87 | FAILS, by a hair |
+| K5 beside the best rival | 1.9 times | 1.2 | holds |
+
+| walk | trusted | K2, in | K3 at 80 | K4 | haze left |
+|---|---|---|---|---|---|
+| 1796846156385 | 13% | no pair | .69 (76 marks) | .55 | .95 |
+| 1796674435810 | 30% | 6.7 -> 3.2 | .19 | .33 | .90 |
+| 1796506957481 | 43% | 12.7 -> 30.5 | .32 | .68 | .93 |
+| 1796332044737 | 53% | 18.6 -> 16.9 | .20 | .53 | .94 |
+| 1796247961444 | 51% | 6.6 -> 3.3 | .21 | .25 | .70 |
+- NOT A TRIAL VIEW EITHER: K6 fails too, F1 is .30 and F2 .10 (.60 and .40 were wanted), so the doubled looks are NOT mostly shared with the phone's depth.
+- NEITHER IS A SIDE COUNT. K2 is the walk agreeing with itself, K6 the haze the net was wanted for. On the five it takes an eighth of it away, where the newest walk gave three tenths (6.118 (15)): the newest was walked in to the walls, the five were not.
+- WHERE THE DEPTH IS HELD BY THE PHOTOS' MARKS IT IS MUCH BETTER (K3, K4, every walk of the five better than the phone's off the twin); what fails is one long stretch of wall against another. 111 of K2's 273 pairs are of walk 1796506957481, by far the worst, its own lean -1.57 in a foot. SPECULATION: windows there with few marks at the far end, so their size is told wrong. Not looked into, and by (6) no second print is taken to try it.
+- NOT DONE, by the table: no maps T, A, B, C; the step of (14) stays on the bench, refusing without a judge's word. Walk 1798409126535 has not been read and stays for another rule.
+- THE ROW: W48 waits for a new walk in to the walls. What such a walk is asked is (6) as it stands, on that walk alone, by 6.118's bars.
+- COST, had it gone live: 20 to 34 min a walk on the free runner.
+
 ### 6.120 THE ROOF EDGES BY POOLED DEPTH, TO BE SHOWN TO THE OWNER (rows W1 and W7 of docs/SMALL-GAINS.md; written 2027-01-01, BEFORE ANY QUESTION IS SHOWN; scan/tools/eyes_eaves.py, owner_eaves.py, the page /ask.html; no live step reads it)
 
 In short: 6.89's tool told 35 new ft of roof edge on both lots and 12 on the walk of 2026-12-30, and its word was BETWEEN, "it goes nowhere". That word stands as a word on its seven rows. What is changed is who is asked next: the owner, 2026-12-31, "use my eyes more", and a thing clearly better at what it was made for is not closed on a side count. At most eight places, one tap each.

@@ -1,6 +1,6 @@
 # Small gains: what helped a little, and is waiting its turn
 
-COUNT, 2027-01-01: 13 ready to be tried together, 73 waiting for 21 named events. (It was 224 rows in one list that morning.)
+COUNT, 2027-01-01: 13 ready to be tried together, 73 waiting for 20 named events. (It was 224 rows in one list that morning.)
 
 The owner, 2026-12-30: "I've noticed a lot of things that you mentioned made some type of gain, but you switched off or discarded completely because it didn't meet a certain bar. I'd suggest writing those things down specifically in their own section somewhere so you can pick them back up if needed... Small gains could be useful, never know, and maybe those small gains could cover edge cases that are yet undiscovered." And 2026-12-31: "the small gains list is growing too quickly".
 
@@ -37,8 +37,7 @@ TOGETHER IN ONE MAP (all but W1, W7 and G13): made as `nj1` beside `nj0` on the 
 
 | When this comes | Rows |
 |---|---|
-| a walk going in to the walls and eaves, 6 to 12 ft, looking up, twice | W4 Roof edges from lines many photos share; W5 Photos lined up on a wall's own face; W25 A wall thinned across its own run; W26 The lidar's building drawn a little inside its walls; W28 All held wall lines moved in by one amount; W29 ARCore's flat plane preferred; W30 A wall's face by pooled depth; W46 One surface of the walks: the near looks fused into patches, 3 in a side |
-| TT 6.119: why one check said no, then the five older walks (at work now) | W48 Filled wall depth by a taught net from four photos at a time |
+| a walk going in to the walls and eaves, 6 to 12 ft, looking up, twice | W48 Filled wall depth by a taught net from four photos at a time; W4 Roof edges from lines many photos share; W5 Photos lined up on a wall's own face; W25 A wall thinned across its own run; W26 The lidar's building drawn a little inside its walls; W28 All held wall lines moved in by one amount; W29 ARCore's flat plane preferred; W30 A wall's face by pooled depth; W46 One surface of the walks: the near looks fused into patches, 3 in a side |
 | a walk along the drive's edges | G23 A drive's width by the share of paving across it |
 | the two December captures replayed, or a walk really lost | P1 A walk with no usable corner found by its photos; P2 That walk may bend; P3 A learned photo matcher (XFeat); P4 A fairer count of "somewhere else"; P5 The shape bears out a walk; P6 The same witness, softer for one stretch; P7 The same witness, a near neighbour not counted; P10 Two heavier matchers |
 | the first lot walked again | P16 The first lot laid afresh |
