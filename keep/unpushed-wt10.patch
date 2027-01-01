@@ -1,5 +1,5 @@
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
-index 64a9407a..9462659c 100644
+index 64a9407a..0d9c3430 100644
 --- a/scan/public/ground-sheet.js
 +++ b/scan/public/ground-sheet.js
 @@ -1,7 +1,7 @@
@@ -36,8 +36,8 @@ index 64a9407a..9462659c 100644
 -/** The heights (or any whole number a dot, of(i)) of the dots that make pieces, a square at a time and sorted in it: `v` from at[c] to at[c + 1] */
 -function bySquare(sq, sort, cells, runs, of, Kind) {
 -  const at = new Int32Array(cells + 1); let n = 0;
-+/** v from a to b in order, by counting: a square's dots lie within a few hundred whole centimetres, and a phone counts them in a third of the time it takes to sort them one against another */
 +const COUNT = new Int32Array(4096);
++/** v from a to b in order, by counting: a square's dots lie within a few hundred whole centimetres, and a phone counts them in a third of the time it takes to sort them one against another */
 +function inOrder(v, a, b) {
 +  let low = v[a], top = low; for (let i = a + 1; i < b; i++) { const x = v[i]; if (x < low) low = x; else if (x > top) top = x; }
 +  if (top - low >= COUNT.length) { v.subarray(a, b).sort(); return; }
@@ -340,15 +340,71 @@ index 81fea1c6..517e01ff 100644
    <div id="edges-say" class="dim" hidden></div>
    <div class="row" id="walks"></div>
    <div class="row">
+diff --git a/scan/test/together.test.js b/scan/test/together.test.js
+index f71c649c..5c8e9a32 100644
+--- a/scan/test/together.test.js
++++ b/scan/test/together.test.js
+@@ -5,6 +5,8 @@ import { gzipSync } from 'node:zlib';
+ import { readFileSync } from 'node:fs';
+ import { parseTogether, readTogether } from '../public/together-file.js';
+ import { edgeLines, along, strokes, inOrder, besides, looks, edgeFeet, edgeSays, edgeHeights, FOOT } from '../public/roof-edges.js';
++import { AS_IS, LOOSE, laid, standing, truerGround } from '../public/together-ground.js';
++import { MAKES, drawn, groundSheet, heightAt, plates, pressed, tints } from '../public/ground-sheet.js';
+ import { PART, twin, plants } from '../src/twin.js';
+ 
+ const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
+@@ -135,4 +137,42 @@ const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true,
+   for (const r of [no, np]) { assert.equal(r.status, 404); assert.match(r.headers.get('Cache-Control'), /no-store/); }
+   assert.deepEqual(seen, []); assert.ok(!PART.test('roof-edges/-90,40.json'));
+ }
++
++// THE GROUND AS ONE SURFACE, ON THE PAGE (public/together-ground.js; docs/TWIN-TUNING.md 6.122 (5), (13), (14)). A made-up yard of 20 x 20 ft, two walks
++{
++  // the file's own two words, both of them, and no other: the bench's nulls and a file of today's ground get no choice
++  assert.ok(truerGround({ under: 'sheet', heights: 'own-heights' })); for (const h of [null, {}, { under: 'sheet' }, { heights: 'own-heights' }, { under: 'half', heights: 'own-heights' }, { under: 'at44', heights: 'own-heights' }, { under: 'sheet', heights: 'own-heights=against' }]) assert.ok(!truerGround(h), JSON.stringify(h));
++  // ...as the maker of the file writes them, and the bench's pair is the map's own file, byte for byte
++  const py = (f) => readFileSync(new URL(`../tools/${f}`, import.meta.url), 'utf8'); assert.match(py('surfaces.py'), /hdr\["heights"\] = sorted\(HEIGHT_WORDS\)\[0\]/); assert.match(py('surfaces.py'), /hdr\["under"\] = u_\[0\]/); assert.match(py('eyes_pair.py'), /shutil\.copyfile\(f, os\.path\.join\(out, J\[k\]\["file"\]\)\)/);
++}
++{
++  const N = 20, F = 0.3048, D = [], walks = []; let s = 7; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647, dot = (x, y, inch, kind = 1, used = 1, asked = 180, seen = 5) => D.push([x, y, inch, kind, used, asked, seen]);
++  const walk = (id, f) => { const a = D.length; f(); walks.push({ id, start: a, n: D.length - a }); };
++  walk('1', () => { for (let i = 0; i < 9000; i++) dot(0.05 + rnd() * 9.9, rnd() * N, rnd() * 10 - 5, 1, 1, i % 3 ? 180 : 40); for (let k = 0; k < 3; k++) dot(3.5, 3.5, 30, [1, 3, 4][k], 0); dot(3.5, 3.5, 30, 2, 0); dot(3.5, 3.5, 2, 6); dot(3.5, 3.5, -6, 4, 0); dot(3.5, 3.5, 40, 1, 1); for (let k = 0; k < 5; k++) dot(6.5, 6.5, -20, 1, 0); });      // named ground 30 in up; a low plant there; a trunk's foot; paving not used 6 in under; ground used and far off; a lower floor under one square
++  walk('2', () => { for (let i = 0; i < 3000; i++) dot(6.05 + rnd() * 7.9, rnd() * N, rnd() * 10 - 5, 1, 1, 255, 2); });      // (its own side: nobody else looked)
++  const n = D.length, grid = { i0: 3, j0: -4, w: N, h: N, cellM: F }, middle = [0.21, -0.37], T = { hdr: { n, grid, middle }, walks, pos: new Int16Array(n * 3), col: new Uint8Array(n * 4), used: new Uint8Array(n), seen: new Uint8Array(n), asked: new Uint8Array(n) };
++  D.forEach(([x, y, z, k, u, a, e], i) => { T.pos.set([Math.round(100 * ((x + 3) * F - 0.21)), Math.round(100 * ((y - 4) * F + 0.37)), Math.round(z * 2.54)], i * 3); T.col.set([80 + (i % 9), 110 + (i % 4), i % 2 ? 50 : 61, k], i * 4); T.used[i] = u; T.asked[i] = a; T.seen[i] = e; });
++  const G = groundSheet(T), P = plates(T, G), R = laid(T), m = R.tint.length / 3, a1 = walks[0].start + 9000;
++  // P4: what the page draws is what the module says, and that is what the bench judged (its two steps, now taken in one going over the dots)
++  const on = pressed(T, G, G.corner); assert.deepEqual([...G.on], [...on]); assert.deepEqual([...G.z], [...drawn(T, G, on, G.corner)]); for (let i = 0; i < n; i++) assert.ok(G.on[i] ? R.lay[i] === G.z[i] : R.lay[i] >= LOOSE);
++  assert.deepEqual([0, 1, 2, 3, 4, 6].map((k) => R.lay[a1 + k]), [LOOSE, LOOSE, LOOSE, AS_IS, AS_IS, LOOSE], 'ground off the surface is loose; a plant and a trunk stay as they were'); assert.ok(G.on[a1 + 5], 'not used, named paving and near: pressed'); assert.deepEqual([...R.loose], [...R.lay.keys()].filter((i) => R.lay[i] === LOOSE));
++  // the plates: one a piece but over the lower floor, half an inch under it, five corners each, in the middle colour of the dots that made it
++  const has = [...P.keys()].filter((c) => P[c]), at = (k, j) => [...R.at.subarray(k * 15 + j * 3, k * 15 + j * 3 + 3)]; assert.equal(m, has.length); assert.ok(!P[6 * N + 6] && !Number.isNaN(G.mid[6 * N + 6]) && m > 250);
++  has.forEach((c, k) => { const u = (c % N) + 3, v = Math.floor(c / N) - 4; for (const [j, du, dv] of [[0, 0, 0], [1, 1, 0], [2, 0, 1], [3, 1, 1], [4, 0.5, 0.5]]) { const [x, y, z] = at(k, j); assert.ok(Math.abs(x - ((u + du) * F - 0.21)) < 1e-5 && Math.abs(z + (v + dv) * F + 0.37) < 1e-5 && Math.abs(y * 100 + 1.27 - heightAt(G.corner, c, du, dv)) < 1e-3, `${c} ${j}`); } });
++  const C = tints(T, G), only = tints(T, G, P), mid = (v) => { v.sort((a, b) => a - b); return Math.floor((v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2); };
++  for (const c of [0, 25, 6 * N + 6, 130, 218, 399]) { const d = [...Array(n).keys()].filter((i) => G.sort[i] === MAKES && G.sq[i] === c); for (let k = 0; k < 3; k++) { assert.equal(C[c * 3 + k], Number.isNaN(G.mid[c]) ? 0 : mid(d.map((i) => T.col[i * 4 + k])), `${c}`); assert.equal(only[c * 3 + k], P[c] ? C[c * 3 + k] : 0); } } has.forEach((c, k) => assert.deepEqual([...R.tint.subarray(k * 3, k * 3 + 3)], [...C.subarray(c * 3, c * 3 + 3)]));
++  // a plate stands while a dot on it is drawn: with its walks ticked, its dots seen often enough, and for "only confirmed dots" one of them looked at by somebody else
++  const count = (ticked, least = 0, sure = false) => standing(R, ticked, least, sure).length / 12, cols = (lo, hi) => has.filter((c) => c % N >= lo && c % N < hi).length;
++  assert.equal(count([true, true]), m); assert.equal(count([false, false]), 0); assert.equal(count([true, false]), cols(0, 10)); assert.equal(count([false, true]), cols(6, 14)); assert.equal(count([true, true], 3), cols(0, 10)); assert.equal(count([true, true], 9), 0); assert.equal(count([true, true], 0, true), cols(0, 10), 'the other side was seen by one look alone');
++  assert.deepEqual([...standing(R, [true, true], 0, false).subarray(0, 12)], [0, 1, 4, 1, 3, 4, 3, 2, 4, 2, 0, 4]);
++}
++{
++  // off by default, and then nothing of it is there: the box is hidden until a file of that kind is on the stage, and the shader asks `lay` only when it is picked
++  const src = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8'), html = src('together.html'), view = src('together-view.js'), trial = src('together-trial.js'), g = src('together-ground.js');
++  assert.match(html, /<div class="row" id="ground-row" hidden>/); assert.match(html, /<select id="ground">\s*<option value="dots">every dot<\/option>/); assert.match(view, /sheet: \{ value: 0 \}/); for (const l of view.split('\n')) if (/\blay\b/.test(l.replace(/\/\/.*$/, '').replace(/attribute float lay;/, ''))) assert.match(l, /sheet > 0\.5|onIt \? lay/, l);
++  // of two maps the new one alone is offered it; a word given while it is on says so; and its file is read again by the very address it had
++  assert.match(trial, /if \(k === 'b'\) ground\.offer\(/); assert.equal(trial.match(/ground\.offer\(/g).length, 1); assert.match(trial, /ground\.on\(\) \? \{ ground: 'surface' \}/); assert.equal(trial.match(/\/api\/scan\/eyes\?/g).length, 1);
++  // only the page's own two files know of it, and the worker's files are there
++  for (const m of src('ground-worker.js').matchAll(/from '\/([a-z-]+\.js)'/g)) assert.ok(src(m[1]).length); assert.match(g, /from '\.\/ground-sheet\.js'/); assert.ok(g.includes("new Worker('/ground-worker.js', { type: 'module' })"));
++}
+ console.log('together.test.js: ok');
 diff --git a/scan/public/ground-worker.js b/scan/public/ground-worker.js
 new file mode 100644
-index 00000000..4922bea3
+index 00000000..099846d6
 --- /dev/null
 +++ b/scan/public/ground-worker.js
 @@ -0,0 +1,20 @@
 +/**
-+ * The ground as one surface, worked out off the page's thread (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (14)): some 90 MB of
-+ * working arrays for a second or two, beside the file's own, all of them gone with the worker.
++ * The ground as one surface, worked out off the page's thread (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (14)): some 75 MB of
++ * working arrays and the file's own 54 for a second or two, all of them gone with the worker.
 + * In: what the file holds, as together-file.js reads it; or { url }, where it is to be read again (the trial's two maps are on the graphics
 + * card and nowhere else; the phone kept the file by its name, so this costs no download as a rule). Out: together-ground.js `laid`, or { error }.
 + */
@@ -368,7 +424,7 @@ index 00000000..4922bea3
 +};
 diff --git a/scan/public/together-ground.js b/scan/public/together-ground.js
 new file mode 100644
-index 00000000..96eb9ef4
+index 00000000..caca3ca1
 --- /dev/null
 +++ b/scan/public/together-ground.js
 @@ -0,0 +1,129 @@
@@ -396,7 +452,7 @@ index 00000000..96eb9ef4
 +/**
 + * What the page draws, from the file's arrays. Pure.
 + * lay: a dot's height on the surface (cm), LOOSE or AS_IS. loose: the numbers of the loose ones, walk by walk.
-+ * The plates, k of them: at (5 corners of 3, m, as the page has them: east, up, south; the fifth in the middle), tint (3 bytes), and by walk and
++ * The plates, many of them: at (5 corners of 3, m, as the page has them: east, up, south; the fifth in the middle), tint (3 bytes), and by walk and
 + * plate (q * k + i) seen and sure: one more than the most pictures behind any dot of that walk pressed there (0: none there), of every such dot
 + * and of those somebody else looked at too. So a plate goes when the last dot on it does.
 + */
@@ -421,7 +477,7 @@ index 00000000..96eb9ef4
 +    if (s > sure[a] && asked[i] <= 200) sure[a] = s;
 +  }
 +  const loose = new Uint32Array(l); for (let i = 0, k = 0; k < l; i++) if (lay[i] === LOOSE) loose[k++] = i;
-+  return { lay, loose, at, tint, seen, sure, walks: T.walks.map((w) => ({ start: w.start, n: w.n })) };
++  return { lay, loose, at, tint, seen, sure, many: m, walks: T.walks.map((w) => ({ start: w.start, n: w.n })) };
 +}
 +
 +/** Which plates stand: those with a dot on them still drawn, of a walk that is ticked, seen by `least` pictures, and with `sure` one somebody else looked at too. -> their triangles, four a plate */
@@ -431,7 +487,7 @@ index 00000000..96eb9ef4
 +}
 +
 +const WORDS = {
-+  what: 'One surface: each square foot of ground at the middle height of its dots, from every walk, ticked or not. It hides how far they scatter; loose ones, a foot or more off, stay where they are, small and faint.',
++  what: 'One surface: each square foot of ground at the middle height of its dots, from every walk, ticked or not. It hides how far they scatter. Loose ones, a foot or more off, stay as small, faint dots.',
 +  other: 'One surface is for the map on trial only. Today\'s map is drawn dot by dot, as always.',
 +  work: 'Working out the surface…',
 +};
@@ -462,7 +518,7 @@ index 00000000..96eb9ef4
 +   */
 +  const looseMaterial = (of) => Object.assign(of.clone(), { uniforms: { ...of.uniforms, sheet: { value: 2 } }, transparent: true, fragmentShader: 'uniform float doubt; varying vec3 vC; void main() { gl_FragColor = vec4(vC, abs(doubt - 1.0) > 0.5 ? 0.28 : 1.0); }' });
 +  function put(A, r, walks) {
-+    const { L, free } = A, kept = (a, n, norm) => { const b = new THREE.BufferAttribute(a, n, norm); b.onUpload(free); return b; }, lay = kept(r.lay, 1), index = kept(r.loose, 1), geo = new THREE.BufferGeometry(), m = r.tint.length / 3, tint = new Uint8Array(m * 15), at = (v) => { let a = 0, b = r.loose.length; while (a < b) { const c = (a + b) >> 1; if (r.loose[c] < v) a = c + 1; else b = c; } return a; };
++    const { L, free } = A, kept = (a, n, norm) => { const b = new THREE.BufferAttribute(a, n, norm); b.onUpload(free); return b; }, lay = kept(r.lay, 1), index = kept(r.loose, 1), geo = new THREE.BufferGeometry(), m = r.many, tint = new Uint8Array(m * 15), at = (v) => { let a = 0, b = r.loose.length; while (a < b) { const c = (a + b) >> 1; if (r.loose[c] < v) a = c + 1; else b = c; } return a; };
 +    L.walks.forEach((w, q) => {
 +      if (!w.pts) return;
 +      const { start, n } = walks[q], g = new THREE.BufferGeometry(), from = at(start); w.pts.geometry.setAttribute('lay', lay); for (const [k, v] of Object.entries(w.pts.geometry.attributes)) g.setAttribute(k, v);
