@@ -1,3 +1,6 @@
+## 2027-01-01 21:00 UTC
+- 6.122 gs2/gs1: HOLDS for the bundle on both lots (ground 5.74 -> 2.37 in at 80), not for live maps. NEXT: the page choice (workflow, wt10), on trial page too for the new map, default off; then scan deploy; tell the owner with the link.
+
 ## 2027-01-01 20:05 UTC
 - 6.121 (W7 live-line questions) built+reviewed in wt6, npm test running (npm-621.log), then push + scan deploy. lq2/lq1 ONLY after the owner answered the 12.
 - NEXT JOB 6.122 = ground drawn as ONE SURFACE in the 3D view: rule in rule-6122.md; build in wt10; bench first (gs2, gs1). Reserve: pines print; note on fences before go-live in reserve-pines.md.
