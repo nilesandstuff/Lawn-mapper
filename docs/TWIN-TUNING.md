@@ -7267,3 +7267,15 @@ THE BARS, on the five together. No walk is judged by itself, and each one's own 
 - HALF A WALK IS NOT GONE ON WITH: where the store refuses some of a walk's parts, or the pack or the raw walk comes short, the job stops before the net, or before the one print has begun. (Before this a walk with a quarter of its photos gone would have been judged as in order.) The same words sent again go on.
 - A print that broke off without a word leaves a mark (five-began.json): the next says that there was one before it, and which judge it was. Which numbers were seen then belongs beside the word.
 - THE FIVE'S YARDS, MADE-UP, planted by numbers: all six hold; the trial view; CLOSED by K2 with the net at fault, by a net that leans one way in three walks and the other in two (which was a trial view before the change in (6)), by a net 8% off, by nothing trusted, by a rival not written; the net not needed; a row by K6 alone; one walk twice VOID; two such, THE END; a walk with its own poor net left out of the maps and kept in the bars. Each came to its line of (6)'s table.
+
+(13) (A) HAS RUN, wy1 (S12 53162526126), 2027-01-01, 7 min, $0. THE WORD: THE GATE. HARD, one walk
+- lt1's numbers came out again (14.2, 12.6, 177; 11.7, 194, 16 walls; 7.8 in, 141), and the yards were met. So not VOID.
+| | pairs | as they are -> by the net, in | R | F1 | F2 |
+|---|---|---|---|---|---|
+| all | 177 (139 with sure depth, 15 walls) | 14.2 -> 12.6 | .89 | .74 (.58 to .94) | .39 (.15 to .59) |
+| THE REST, no near photo bears them out | 36 | 29.5 -> 33.8 | 1.15 | .81 | .41 of 17 |
+| the others, in no rule | 141 | 10.3 -> 7.2 | .70 | .66 | .36 of 122 |
+- The net's lean .20 in a foot. K2 with no error of the net's own, by F1: .76.
+- WHAT IT SAYS: a fifth of the pairs hold 55% of all the net's inches, and there the net makes things worse, not better. K2 was right to fail. The cure is in the five's rule already (near-borne cells only), and was before this ran.
+- HOW NEAR IT WAS TO ANOTHER WORD, said so that nobody leans on it: R 1.15 where over 1.1 gives this word, and F2 .39 where MOSTLY SHARED wants .40. In THE REST the filled depth puts .81 of every inch there too, so those looks are far apart by the phone's own depth as well: some may be badly PLACED and not only misread, and (12)'s yards call one such walk in nine THE GATE. Either way the looks are the ones that no near photo bears out, and the five are asked without them.
+- The five's bars are the same whichever word it was. Next: five=net, run fn1.
