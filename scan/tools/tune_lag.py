@@ -752,12 +752,12 @@ def into_picture(P, V0, P0, V1, P1, conf=None, label=None, lconf=None, nx=NX, ny
     return out
 
 
-def tries(raw, grids, rows, out):
-    """For the marks alone (docs/TWIN-TUNING.md 6.117 (7)): each grid's way written beside the mended keys (ways.json), and a left grid laid by its likeliest moment all the same (key-NNNN.<kind>.try). No map reads either"""
+def tries(raw, grids, rows, out, beside=False):
+    """Each grid's way written beside the mended keys (ways.json; "unlike every moment": it does not lie on the walk's own sure points from any moment near its own). beside, for the marks alone (docs/TWIN-TUNING.md 6.117 (7)): and a left grid laid by its likeliest moment all the same (key-NNNN.<kind>.try). No map reads either"""
     by = {k["name"]: k for k in read_keys(raw)[0]}; W = {}
     for r in rows:
         k = by[r["name"]]; stem = r["name"].rsplit(".", 1)[0]; W.setdefault(r["name"], {})[r["kind"]] = r.get("why", "left") if not r["ok"] else {1: "its snapshot's points", 2: "likeness", 3: "there already, by points", 4: "there already, by the key or points", 5: "moved by its moment", 6: "no moment better than its own"}[r["how"]]
-        if "try5" in r:
+        if beside and "try5" in r:
             g, L, page = r["try5"]; d, conf = read_grid(os.path.join(grids, f"{stem}.{r['kind']}")); zz = z_of(g, L, page, d); P = g[:3, 3] + (rays(CELL_UV, L) * zz[:, None]) @ g[:3, :3].T
             o = into_picture(P, view_of(g), proj_of(L), view_of(four(k["_R"], k["_C"])), proj_of(k["_L"]), conf=conf if r["kind"] == "rdepth" else None)
             np.concatenate([[NX, NY], np.floor(o[0].astype(float) * 1000 + .5)] + ([np.floor(255 * o[1].astype(float) + .5)] if r["kind"] == "rdepth" else [])).astype("<u2").tofile(os.path.join(out, f"{stem}.{r['kind']}.try"))
@@ -896,8 +896,7 @@ def run(raw, grids, out, mended=None, workers=None, say=print, beside=False):
     write(B, rows, out); report(B, rows, S, raw, say)
     if mended:
         N = mend(raw, grids, load(out), mended)
-        if beside:
-            tries(raw, grids, rows, mended)
+        tries(raw, grids, rows, mended, beside)
         say(f"  grids written again in their picture's frame: {N['moved']:,}; left the old way {N['left']:,}, already so {N['asis']:,}, nothing left in the picture {N['empty']:,}; keys that now say so {N['keys']:,} of {N['pictures']:,}")
     say(f"  kept: {os.path.getsize(out) / 1e6:.1f} MB, {time.time() - t0:.0f} s"); return B, rows, S
 

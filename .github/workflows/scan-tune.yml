@@ -230,6 +230,15 @@ jobs:
         run: |
           set -o pipefail
           pip install --quiet numpy scipy
+          # (words new=yes, docs/TWIN-TUNING.md 6.117: each walk's grids as the phone sent them put back by tune_lag.py as it is now, kept beside the old as mend2-<walk>.tar; the map's own are not touched)
+          if [[ " $WORDS " == *" new=yes "* ]]; then
+            python -I scan/tools/tune_lag.py --selftest 2>&1 | tail -1
+            one() { W="$1"; { echo "=============================================================="; echo "walk $W"
+              node scan/tools/twin-r2.mjs parts "$W" "sent-$W" meta.json live.json start.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.sem' 2>&1 | tail -1
+              if [ -f "sent-$W/refused.txt" ]; then echo "$W: the store did not answer for all of it: not kept"; rm -rf "sent-$W"; exit 0; fi
+              python -I scan/tools/tune_lag.py "sent-$W" "sent-$W" "lag2-$W.npz" --mend "mend2-$W"; [ -f "mend2-$W/ways.json" ] && tar -cf "mend2-$W.tar" "mend2-$W" && node scan/tools/tune-r2.mjs put "lag2-$W.npz" "mend2-$W.tar"; rm -rf "sent-$W" "mend2-$W"; } 2>&1 | cut -c1-890 > "said2-$W.txt"; }
+            export -f one; printf '%s\n' ${WALKS//,/ } | xargs -P 3 -I{} bash -c 'one {}'; cat said2-*.txt; for W in ${WALKS//,/ }; do [ -f "mend2-$W.tar" ] || { echo "NOT KEPT: $W"; exit 1; }; done; exit 0
+          fi
           if [ "$WALKS" != "$REPLAY" ]; then
             node scan/tools/study-r2.mjs get "$PACK" pack
             cat pack/study-pack-* | tar -xf - --wildcards '*/key-*.rdepth' '*/key-*.sdepth' '*/key-*.sem' '*/grids-mended.json' 2> /dev/null || true; rm -rf pack
@@ -296,6 +305,7 @@ jobs:
           for W in $(sed 's/m1-//g' base/m1-dirs.txt); do
             node scan/tools/tune-r2.mjs get got "raw-$W.tar.*" > /dev/null; cat got/raw-$W.tar.* | tar -xf - -C base && rm -rf got
             if [[ "$WORDS" == *mend=yes* || "$WORDS" == *mend=drop* ]]; then node scan/tools/tune-r2.mjs get got "mend-$W.tar" && tar -xf "got/mend-$W.tar" -C base && rm -rf got; fi
+            if [[ "$WORDS" == *mend=new* ]]; then node scan/tools/tune-r2.mjs get got "mend2-$W.tar" > /dev/null && tar -xf "got/mend2-$W.tar" -C base && rm -rf got || { echo "no mend2-$W: task lag new=yes first"; exit 1; }; fi
           done
           for S in $WORDS; do case "$S" in graph=*) bash scan/tools/tune-graph-in.sh "${S#graph=}" base || exit 1 ;; esac; done
           for S in $WORDS; do

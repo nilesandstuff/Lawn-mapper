@@ -3,10 +3,11 @@
 # lot's packed walks with one thing changed, and nothing sent to the maps. The steps and their order are S4's
 # (scan-after-walk.yml); the labels are the pack's. Run in a folder holding the pack (m1-*, m1-dirs.txt...), raw-<walk>
 # folders, and mend-<walk> folders when asked for.
-#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30] [far=<m>:<feet>] [lidar=judged|none|nohouses]
+#   tune-make.sh <map's first walk> <out folder> [old=words+joined+so] [new=words+joined] [mend=no|yes|drop|new|newall] [study=words+joined] [only=walk+walk] [frozen=yes] [sky=2:15:30] [far=<m>:<feet>] [lidar=judged|none|nohouses]
 # far=12:1: each walk's plants read once more with the photos' depth taken to 12 m; a run of them is kept only when two walks have plant there or within 1 ft (plants-pool.mjs --far). The far reading leaves out no far point (a word given first wins), so new=plantfar=33,far=4:-1:never is: the plant seen from within 33 ft as ever, what was seen from farther only where no photo ever sees clear sky
 # new=<words>, what the lidar may not decide alone (docs/LIDAR-GATES.md; the same words in S4's `new` input): neverasked (far plant and sky where the lidar has no ground or no file; wants sky= and far=, and goes on with no lidar file at all), skyroofs (the sky two walks saw through a lidar roof; wants sky=, and
 #   fuse.js SKY_OPENS_ROOFS to be read), terrace (raised ground is asked whether it is a deck), groundalone (the walks' ground where the lidar has none), bytime (the walks held by their own crossings; wants surfaces.py's `ss`). As new=neverasked+terrace
+# mend=new: the grids as tune_lag.py puts them back now (mend2-<walk>, task lag new=yes; docs/TWIN-TUNING.md 6.117), those that lie on the walk's own sure points from no moment near their own left out (a raw one with its picture, a filled one alone); newall: none left out
 # study: surfaces.py's words. The live rules (default) unless said, and words beside them; study=none for none of them.
 # (study=default+tops: the same maps, and beside them how each solid square was made, square-tops.npz, for tune_tops.py)
 # (study=default+asked-share+tops+ceil-agree, +ceil-asked, or both: ARCore's ceilings asked of the walks themselves, square_looks.py; docs/TWIN-TUNING.md 6.101. ceil-asked wants asked-share's grids; tops keeps which word let go of what)
@@ -52,8 +53,11 @@ echo "MADE WITH: turned back [${TUNE_OLD:-nothing}], on trial [${TUNE_NEW:-nothi
 if [ "$FROZEN" != yes ]; then
   for D in $DIRS; do
     W="${D#m1-}"; M=""
-    if [ "$MEND" != no ]; then [ -d "mend-$W" ] && M="--mend mend-$W" || echo "  $W: no mended grids here"; [ "$MEND" = drop ] && M="$M --drop"; fi
+    if [[ "$MEND" == new* ]]; then
+      [ -d "mend2-$W" ] && M="--mend mend2-$W" || { echo "  $W: no mend2 here"; exit 1; }
+    elif [ "$MEND" != no ]; then [ -d "mend-$W" ] && M="--mend mend-$W" || echo "  $W: no mended grids here"; [ "$MEND" = drop ] && M="$M --drop"; fi
     echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" $M || echo "  $W: left as the pack has it"
+    [ "$MEND" != new ] || node -e 'const f = require("fs"), [d, w] = process.argv.slice(1), W = JSON.parse(f.readFileSync(`${w}/ways.json`)), NO = "unlike every moment"; let a = 0, b = 0; for (const [n, k] of Object.entries(W)) { const s = `${d}/${n.replace(/\.[^.]+$/, "")}`, raw = k.rdepth === NO; if (raw) a++; else if (k.sdepth === NO) b++; for (const e of raw ? ["rdepth", "sdepth", "sem", "depth"] : k.sdepth === NO ? ["sdepth"] : []) f.rmSync(`${s}.${e}`, { force: true }); } console.log(`    unlike every moment: ${a} pictures whose raw depth is left out, ${b} more without their filled depth, of ${Object.keys(W).length}`);' "$D" "mend2-$W"
   done
 fi
 # (the lidar's built things as the PACK has them. This line had asked for them afresh, and until 2026-12-25 that call did nothing, being run through a linked folder: every map of this bench was made on the pack's own file, the same for all it is held against. Said now, and kept so)
