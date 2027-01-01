@@ -52,6 +52,9 @@ button { font: inherit; padding: 5px 12px; }
 .more { margin-top: 24px; }
 .item .more { margin-top: 10px; }
 
+.tabs { border-bottom: 1px solid #aaa; }
+.tabs a { display: inline-block; padding: 6px 10px; }
+.tabs a.here { background: #e8e8e8; color: #222; text-decoration: none; }
 .filter { margin-bottom: 12px; }
 .filter select { margin-bottom: 4px; }
 .vote form { margin: 6px 0; }

@@ -6,7 +6,8 @@ document.addEventListener('submit', function (e) {
     vote(e.target, b && b.name === 'place' ? b.value : null);
     return;
   }
-  var ask = e.target.getAttribute('data-ask');
+  var ticked = e.target.querySelector('input[data-ask]:checked');
+  var ask = e.target.getAttribute('data-ask') || (ticked && ticked.getAttribute('data-ask'));
   if (ask && !confirm(ask)) { e.preventDefault(); return; }
   // no double posts from tapping twice
   if (e.target.sent) { e.preventDefault(); return; }

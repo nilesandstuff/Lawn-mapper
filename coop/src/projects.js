@@ -1,17 +1,18 @@
 // The projects people want, and everyone's ranked list of them.
 //
 // A person's list can be as long as they like and has no gaps: when a project
-// leaves it (approved, rejected, revised), the ones below move up.
+// leaves it (approved, rejected, votes reset), the ones below move up.
 
-import { html, field, area, button, errorLine, text, when, about, toCents } from './html.js';
+import { html, field, area, button, errorLine, text, day, when, today, isDay, about, toCents } from './html.js';
 import { str, houseName, page, formPage, scope } from './posts.js';
 
 const applies = (user, p) => p.house_id === null || p.house_id === user.house_id;
 const mayRank = (user, p) => p.status === 'open' && applies(user, p);
 
 const RESET = {
-  price: 'Votes reset due to >20% price estimate increase',
-  revised: 'Votes reset because it was revised',
+  price: 'votes reset due to >20% price estimate increase', // the co-op's own wording, kept as it is
+  officer: 'votes reset by an officer',
+  revised: 'votes reset because it was revised', // from before 2027, when any revision did that
 };
 
 /* ---- the list ---- */
@@ -23,7 +24,7 @@ function viewOf(ctx) {
   return {
     house: pick('house', ['mine', 'all', 'both', ...ctx.houses.map((h) => String(h.id))]),
     sort: pick('sort', ['default', 'newest', 'oldest', 'popular']),
-    show: pick('show', ['current', 'rejected']),
+    show: pick('show', ['current', 'completed', 'rejected']),
   };
 }
 const query = (v) => `?house=${v.house}&show=${v.show}&sort=${v.sort}`;
@@ -43,6 +44,17 @@ async function ranks(ctx) {
   return { mine: lists.get(ctx.user.id) || [], tally };
 }
 
+function officerButtons(p, go) {
+  const no = html`<a href="/projects/${p.id}/reject">Reject</a>`;
+  if (p.status === 'open') return html`${button(go('approve'), 'Approve', "Approve this? It comes off everyone's list of votes.")} ${no}`;
+  if (p.status === 'approved') return html`<form method="get" action="/projects/${p.id}/complete" class="inline"><button>Mark completed</button></form> ${button(go('reopen'), 'Undo approval')} ${no}`;
+  if (p.status === 'done') return button(go('uncomplete'), 'Undo completed');
+  return button(go('reopen'), 'Undo rejection');
+}
+
+const SHOWN = { current: "p.status IN ('open', 'approved')", completed: "p.status = 'done'", rejected: "p.status = 'rejected'" };
+const EMPTY = { current: 'No projects.', completed: 'Nothing completed yet.', rejected: 'Nothing rejected.' };
+
 function item(ctx, p, v, r, notes) {
   const t = r.tally.get(p.id) || { votes: 0, firsts: 0, points: 0 };
   const place = r.mine.indexOf(p.id) + 1;
@@ -58,6 +70,7 @@ function item(ctx, p, v, r, notes) {
 <h3>${p.title}, ${about(p.cents)}</h3>
 <p class="small">${facts} ${officer && html`<a href="/projects/${p.id}/edit">Edit</a>`}</p>
 ${p.status === 'approved' && html`<p><b class="saved">Approved</b> ${when(p.decided)} by ${p.decider}</p>`}
+${p.status === 'done' && html`<p><b class="saved">Completed</b> ${day(p.done_on)} by ${p.done_by}</p>`}
 ${p.status === 'rejected' && html`<p><b class="error">Rejected</b> ${when(p.decided)} by ${p.decider}</p><div class="text">${text(p.reason)}</div>`}
 ${p.status === 'open' && p.reset && html`<p><b>${RESET[p.reset]}</b></p>`}
 ${p.details && html`<div class="text">${text(p.details)}</div>`}
@@ -68,9 +81,7 @@ ${place > 0 && html`<div class="place"><b>Your number ${place} choice</b> ${butt
 </div>`}
 ${p.status === 'rejected' && html`<form method="get" action="/projects/${p.id}/reconsider"><p><button>I think this should be reconsidered</button></p></form>`}
 ${notes.map((n) => html`<div class="text small"><b>${n.name}</b> wants this reconsidered (${when(n.created)})${n.note && html`: ${text(n.note)}`}</div>`)}
-${officer && html`<div class="more">${p.status === 'open'
-    ? button(go('approve'), 'Approve', 'Approve this? It comes off everyone\'s list of votes.')
-    : button(go('reopen'), p.status === 'approved' ? 'Undo approval' : 'Undo rejection')} ${p.status !== 'rejected' && html`<a href="/projects/${p.id}/reject">Reject</a>`}</div>`}
+${officer && html`<div class="more">${officerButtons(p, go)}</div>`}
 </div>`;
 }
 
@@ -82,12 +93,12 @@ export async function projectList(ctx) {
     : v.house === 'mine' ? scope(ctx.user, false, 'p.house_id')
       : v.house === 'both' ? { sql: 'p.house_id IS NULL', args: [] } : { sql: 'p.house_id = ?', args: [Number(v.house)] };
   const { results: list } = await db.prepare(`SELECT p.*, u.name AS author, d.name AS decider FROM projects p JOIN users u ON u.id = p.user_id LEFT JOIN users d ON d.id = p.decided_by
-    WHERE ${s.sql} AND p.status ${v.show === 'rejected' ? '=' : '!='} 'rejected' ORDER BY p.id DESC`).bind(...s.args).all();
+    WHERE ${s.sql} AND ${SHOWN[v.show]} ORDER BY ${v.show === 'completed' ? 'p.done_on DESC, ' : v.show === 'rejected' ? 'p.decided DESC, ' : ''}p.id DESC`).bind(...s.args).all();
   const { results: notes } = ctx.user.officer && v.show === 'rejected'
     ? await db.prepare('SELECT r.*, u.name FROM reconsiders r JOIN users u ON u.id = r.user_id ORDER BY r.created').all() : { results: [] };
   const r = await ranks(ctx);
   const draw = (some) => some.map((p) => item(ctx, p, v, r, notes.filter((n) => n.project_id === p.id)));
-  if (!list.length) return html`<p>${v.show === 'rejected' ? 'Nothing rejected.' : 'No projects.'}</p>`;
+  if (!list.length) return html`<p>${EMPTY[v.show]}</p>`;
 
   if (v.sort === 'default' && v.show === 'current') {
     const approved = list.filter((p) => p.status === 'approved').sort((a, b) => b.decided - a.decided);
@@ -97,8 +108,9 @@ export async function projectList(ctx) {
     return html`${part('Approved', approved)}${part('Your votes', mine)}${part(mine.length ? 'Not on your list' : 'Up for a vote', rest)}`;
   }
   if (v.sort === 'oldest') list.reverse();
-  if (v.sort === 'popular') list.sort((a, b) => (r.tally.get(b.id)?.points || 0) - (r.tally.get(a.id)?.points || 0) || b.id - a.id);
-  return html`${v.sort === 'popular' && html`<p class="small">A first choice is 1 point, a second is 1/2, a third is 1/3, and so on.</p>`}${draw(list)}`;
+  const popular = v.sort === 'popular' && v.show === 'current';
+  if (popular) list.sort((a, b) => (r.tally.get(b.id)?.points || 0) - (r.tally.get(a.id)?.points || 0) || b.id - a.id);
+  return html`${popular && html`<p class="small">A first choice is 1 point, a second is 1/2, a third is 1/3, and so on.</p>`}${draw(list)}`;
 }
 
 export async function projectsPage(ctx) {
@@ -107,10 +119,11 @@ export async function projectsPage(ctx) {
   const pick = (name, options) => html`<select name="${name}" aria-label="${name}" data-go>${options.map(([k, l]) => html`<option value="${k}"${v[name] === String(k) ? html` selected` : ''}>${l}</option>`)}</select> `;
   return page(ctx, 'Projects', '/projects', html`<h1>Projects</h1>
 <p class="tools"><a href="/projects/new">Add a project</a>${waiting > 0 && html` | <a href="/projects?house=all&show=rejected">${waiting} to reconsider</a>`}</p>
+<p class="tabs">${[['current', 'Current'], ['completed', 'Completed'], ['rejected', 'Rejected']].map(([k, l]) => html`<a href="/projects${query({ house: v.house, show: k, sort: 'default' })}"${v.show === k ? html` class="here"` : ''}>${l}</a>`)}</p>
 <form method="get" action="/projects" class="filter">
+<input type="hidden" name="show" value="${v.show}">
 ${pick('house', [['mine', 'For my house'], ...ctx.houses.map((h) => [h.id, `${h.name} only`]), ['both', 'Both / outside only'], ['all', 'All']])}
-${pick('show', [['current', 'Current'], ['rejected', 'Rejected']])}
-${pick('sort', [['default', 'My votes first'], ['newest', 'Newest'], ['oldest', 'Oldest'], ['popular', 'Popular']])}
+${pick('sort', v.show === 'current' ? [['default', 'My votes first'], ['newest', 'Newest'], ['oldest', 'Oldest'], ['popular', 'Popular']] : [['default', 'Newest'], ['oldest', 'Oldest']])}
 <noscript><button>Show</button></noscript>
 </form>
 ${ctx.url.searchParams.has('sent') && html`<p class="saved">Sent to the officers.</p>`}
@@ -157,13 +170,14 @@ ${field('Estimated cost', 'cost', v.cost ?? (v.cents === undefined ? '' : (v.cen
 <select id="house" name="house" required>${[['', 'Pick one'], ...ctx.houses.map((h) => [h.id, h.name]), ['both', 'Both / outside']]
     .map(([k, l]) => html`<option value="${k}"${String(k) === String(v.house ?? (v.house_id === null ? 'both' : v.house_id ?? '')) ? html` selected` : ''}>${l}</option>`)}</select></p>
 ${area('Details', 'details', v.details, 5)}
-${id && html`<p class="small">Changing the name, house or details clears its votes. So does raising the cost by more than 20%.</p>`}` });
+${id && v.status === 'open' && html`<p class="small">Raising the cost by more than 20% resets the votes.</p>
+<p><label><input type="checkbox" name="reset" value="1" data-ask="Are you sure you want to reset the votes?"> Reset the votes</label></p>`}` });
 
 export async function saveProject(ctx, form, old) {
   const db = ctx.env.DB;
   const house = form.get('house');
   const row = { title: str(form, 'title', 150), details: str(form, 'details', 5000), cents: toCents(form.get('cost')), house_id: house === 'both' ? null : ctx.houses.find((h) => h.id === Number(house))?.id };
-  const again = (e) => projectForm(ctx, { ...row, house, cost: str(form, 'cost', 20) }, old?.id, e);
+  const again = (e) => projectForm(ctx, { ...row, house, cost: str(form, 'cost', 20), status: old?.status }, old?.id, e);
   if (!row.title) return again('What is the project?');
   if (!row.cents) return again('Estimated cost has to be a number, like 250.');
   if (row.house_id === undefined) return again('Pick which house it is for.');
@@ -175,19 +189,18 @@ export async function saveProject(ctx, form, old) {
 
   // Against the lowest price since the votes began, so several small raises count as one.
   const dearer = row.cents > old.cents && row.cents * 5 > old.low_cents * 6;
-  const revised = row.title !== old.title || row.details !== old.details || row.house_id !== old.house_id;
-  const { n } = await db.prepare('SELECT COUNT(*) AS n FROM project_votes WHERE project_id = ?').bind(old.id).first();
-  const reset = old.status === 'open' && (dearer ? 'price' : revised ? 'revised' : '');
-  const note = reset === 'price' || (reset && n) ? reset : old.reset;
+  const reset = old.status === 'open' && (dearer ? 'price' : form.get('reset') ? 'officer' : '');
   await db.batch([
     db.prepare('UPDATE projects SET title = ?, details = ?, cents = ?, low_cents = ?, house_id = ?, reset = ? WHERE id = ?')
-      .bind(row.title, row.details, row.cents, reset ? row.cents : Math.min(old.low_cents, row.cents), row.house_id, note, old.id),
+      .bind(row.title, row.details, row.cents, reset ? row.cents : Math.min(old.low_cents, row.cents), row.house_id, reset || old.reset, old.id),
     ...(reset ? [clearVotes(db, old)] : []),
+    // Given to one house: the other one can't vote on it anymore.
+    db.prepare('DELETE FROM project_votes WHERE project_id = ?1 AND ?2 IS NOT NULL AND user_id IN (SELECT id FROM users WHERE house_id != ?2)').bind(old.id, row.house_id),
   ]);
   return { saved: true };
 }
 
-/* ---- approving and rejecting ---- */
+/* ---- approving, rejecting, completing ---- */
 
 export async function decide(ctx, p, status, reason = '') {
   const db = ctx.env.DB;
@@ -197,6 +210,30 @@ export async function decide(ctx, p, status, reason = '') {
     clearVotes(db, p),
     db.prepare('DELETE FROM reconsiders WHERE project_id = ?').bind(p.id),
   ]);
+}
+
+export async function completePage(ctx, p, v = {}, error = '') {
+  const { results: folks } = await ctx.env.DB.prepare('SELECT id, name FROM users WHERE active = 1 ORDER BY name COLLATE NOCASE').all();
+  return page(ctx, 'Mark completed', '/projects', html`<h1>Mark completed</h1>
+<p>${p.title}</p>
+${errorLine(error)}
+<form method="post">
+<p><label for="who">Who completed it</label><br>
+<select id="who" name="who"><option value="">Pick one</option>${folks.map((u) => html`<option value="${u.id}"${String(u.id) === v.who ? html` selected` : ''}>${u.name}</option>`)}</select></p>
+${field('Anyone else, or someone not listed', 'others', v.others, 'maxlength="150"')}
+${field('Date completed', 'on', v.on ?? today(), 'type="date" class="short" required')}
+<p><button>Save</button> <a href="/projects">Cancel</a></p>
+</form>`);
+}
+
+async function complete(ctx, p, form) {
+  const v = { who: str(form, 'who', 20), others: str(form, 'others', 150), on: str(form, 'on', 10) };
+  const person = v.who && await ctx.env.DB.prepare('SELECT name FROM users WHERE id = ? AND active = 1').bind(Number(v.who)).first();
+  const names = [person?.name, v.others].filter(Boolean).join(', ');
+  if (!names) return completePage(ctx, p, v, 'Who completed it?');
+  if (!isDay(v.on) || v.on > today()) return completePage(ctx, p, v, "That date doesn't look right.");
+  await ctx.env.DB.prepare("UPDATE projects SET status = 'done', done_at = ?, done_on = ?, done_by = ? WHERE id = ? AND status = 'approved'").bind(Date.now(), v.on, names, p.id).run();
+  return null;
 }
 
 const askPage = (ctx, p, title, label, name, submit, error) => page(ctx, title, '/projects', html`<h1>${title}</h1>
@@ -233,9 +270,17 @@ export async function projectAction(ctx, p, what, post, form) {
     return { to: '/projects?house=all&show=rejected&sent=1' };
   }
   if (!officer) return null;
-  if (post && what === 'approve') { await decide(ctx, p, 'approved'); return list(); }
-  if (post && what === 'reopen') { await decide(ctx, p, 'open'); return list(); }
-  if (what === 'reject' && p.status !== 'rejected') {
+  if (post && what === 'approve' && p.status === 'open') { await decide(ctx, p, 'approved'); return list(); }
+  if (post && what === 'reopen' && ['approved', 'rejected'].includes(p.status)) { await decide(ctx, p, 'open'); return list(); }
+  if (post && what === 'uncomplete' && p.status === 'done') {
+    await ctx.env.DB.prepare("UPDATE projects SET status = 'approved', done_at = NULL, done_on = NULL, done_by = '' WHERE id = ?").bind(p.id).run();
+    return { to: '/projects' };
+  }
+  if (what === 'complete' && p.status === 'approved') {
+    const again = post ? await complete(ctx, p, form) : await completePage(ctx, p);
+    return again ? { page: again, status: post ? 400 : 200 } : { to: '/projects?show=completed' };
+  }
+  if (what === 'reject' && ['open', 'approved'].includes(p.status)) {
     const again = post ? await reject(ctx, p, form) : rejectPage(ctx, p);
     return again ? { page: again, status: post ? 400 : 200 } : { to: '/projects' };
   }

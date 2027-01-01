@@ -22,7 +22,7 @@ const st = (q, args = []) => ({
 });
 // The ALTERs make the same columns the schema does.
 {
-  const cols = (db) => Object.fromEntries(['users', 'notices', 'chores', 'polls'].map((n) => [n, db.prepare(`SELECT name, type, "notnull", dflt_value FROM pragma_table_info('${n}') ORDER BY name`).all().map((r) => Object.values(r).join(' '))]));
+  const cols = (db) => Object.fromEntries(['users', 'notices', 'chores', 'polls', 'projects'].map((n) => [n, db.prepare(`SELECT name, type, "notnull", dflt_value FROM pragma_table_info('${n}') ORDER BY name`).all().map((r) => Object.values(r).join(' '))]));
   const old = new DatabaseSync(':memory:');
   const alters = statements(readFileSync(new URL('../migrations.sql', import.meta.url), 'utf8'));
   let schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
@@ -318,11 +318,18 @@ await test('projects: ranked lists, and what makes a project leave them', async 
   assert.equal(one('SELECT title FROM projects WHERE id = ?', a).title, 'Fence');
   await cost('1200'); assert.deepEqual(list(2), [c, b, a], '20% exactly keeps them');
   await cost('1190'); await cost('1201'); assert.deepEqual(list(2), [c, b], 'small raises add up'); assert.deepEqual(list(3), []);
-  assert.match((await res.get('/projects')).body, /Votes reset due to &gt;20% price estimate increase|Votes reset due to >20% price estimate increase/);
+  assert.match((await res.get('/projects')).body, /<b>votes reset due to &gt;20% price estimate increase<\/b>/);
   await vote(res, a, 'first'); await cost('600'); await cost('700'); assert.deepEqual(list(2), [a, c, b]);
   await cost('600'); await cost('721'); assert.deepEqual(list(2), [c, b]);
   await boss.post(`/projects/${c}`, { title: 'Bike shed', cost: '300', house: 1 });
-  assert.deepEqual(list(2), [b], 'revised'); assert.match((await res.get('/projects')).body, /because it was revised/);
+  assert.deepEqual(list(2), [c, b], 'a revision keeps them'); assert.doesNotMatch((await res.get('/projects')).body, /reset by/);
+  assert.match((await boss.get(`/projects/${c}/edit`)).body, /name="reset"[^>]*data-ask="Are you sure/);
+  await boss.post(`/projects/${c}`, { title: 'Bike shed', cost: '300', house: 1, reset: 1 });
+  assert.deepEqual(list(2), [b]); assert.match((await res.get('/projects')).body, /votes reset by an officer/);
+  await vote(other, a, 'first'); await vote(res, a, 'last');
+  await boss.post(`/projects/${a}`, { title: 'Fence', cost: '721', house: 1 });
+  assert.deepEqual([list(2), list(3)], [[b, a], []], "one house's now, so the other's votes go");
+  await boss.post(`/projects/${a}`, { title: 'Fence', cost: '721', house: 'both' });
 
   // approve, reject, reconsider
   await vote(res, c, 'last'); await vote(res, a, 'last');
@@ -342,6 +349,18 @@ await test('projects: ranked lists, and what makes a project leave them', async 
   assert.match((await boss.get('/')).body, /1 rejected project to reconsider/);
   for (const w of [res, other]) assert.doesNotMatch((await w.get('/projects?show=rejected&house=all')).body, /by the shed/, 'officers only');
   assert.equal((await other.post(`/projects/${a}/reconsider`, { note: 'x' })).status, 404, 'only when rejected');
+  // completed
+  assert.equal((await boss.get(`/projects/${a}/complete`)).status, 404, 'approved ones only');
+  for (const w of ['complete', 'uncomplete']) assert.equal((await res.post(`/projects/${b}/${w}`, { who: 2, on: '2026-12-01' })).status, 404);
+  assert.equal((await boss.post(`/projects/${b}/complete`, { who: '', on: '2026-12-01' })).status, 400);
+  assert.equal((await boss.post(`/projects/${b}/complete`, { who: 2, on: '2999-12-01' })).status, 400);
+  assert.equal((await boss.post(`/projects/${b}/complete`, { who: 3, others: 'Joe', on: '2020-12-01' })).to, '/projects?show=completed');
+  assert.match((await res.get('/projects?show=completed')).body, /Shelves[^]*Completed<\/b> Dec 1, 2020 by Cat, Joe/);
+  assert.doesNotMatch((await res.get('/projects')).body, /Shelves/);
+  for (const w of ['approve', 'reopen', 'reject']) await boss.post(`/projects/${b}/${w}`, { reason: 'x' });
+  assert.equal(one('SELECT status FROM projects WHERE id = ?', b).status, 'done');
+  await boss.post(`/projects/${b}/uncomplete`); assert.match((await res.get('/projects')).body, /Approved[^]*Shelves/);
+  await boss.post(`/projects/${b}/complete`, { who: 2, others: '', on: '2026-12-01' });
   await boss.post(`/projects/${a}/delete`); assert.deepEqual(list(2), []);
 
   // moving house
@@ -360,7 +379,7 @@ await test('the daily summary: 7 am, once, only what is new, only your house', a
   assert.equal(await daily(env, at(8)), 3, 'the next hour makes up for a failure');
   assert.equal(await daily(env, at(9)), 0);
   const bob = mails.find((m) => m.to[0] === 'bob@example.com'), cat = mails.find((m) => m.to[0] === 'cat@example.com');
-  assert.match(bob.text, /^Notices\n- Gas smell\n- No heat\n\nPolls\n- Plumber\?\n\nChores\n[^]*- Shut the valve \(you\)[^]*- Done: Take out bins\n\nProjects\n- Bike shed, about \$300\n- Approved: Shelves\n\nProblems\n- Leaky faucet, upstairs\n- Fixed: Leaky faucet, upstairs\n\nPurchases\n- Valve, \$12\.00\n\nhttps/);
+  assert.match(bob.text, /^Notices\n- Gas smell\n- No heat\n\nPolls\n- Plumber\?\n\nChores\n[^]*- Shut the valve \(you\)[^]*- Done: Take out bins\n\nProjects\n- Bike shed, about \$300\n- Completed: Shelves \(Bob\)\n\nProblems\n- Leaky faucet, upstairs\n- Fixed: Leaky faucet, upstairs\n\nPurchases\n- Valve, \$12\.00\n\nhttps/);
   assert.doesNotMatch(cat.text, /Gas smell|Valve|Purchases/); assert.match(cat.text, /Flood/);
   assert.equal(mails.length, 3); mails.length = 0;
   assert.equal(await daily(env, at(7, 2)), 0, 'nothing new, no email');

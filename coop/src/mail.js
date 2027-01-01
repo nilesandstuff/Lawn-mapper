@@ -71,9 +71,10 @@ export async function summary(env, user, since, until, origin) {
   const done = await get(`SELECT t.* FROM chores t WHERE ${mine} AND t.done > ? AND t.done <= ? ORDER BY t.done`, user.house_id, since, until);
 
   const projects = await fresh('projects');
-  const decided = await get(`SELECT t.* FROM projects t WHERE ${mine} AND t.decided > ? AND t.decided <= ? ORDER BY t.decided`, user.house_id, since, until);
+  const decided = await get(`SELECT t.* FROM projects t WHERE ${mine} AND t.status != 'done' AND t.decided > ? AND t.decided <= ? ORDER BY t.decided`, user.house_id, since, until);
+  const finished = await get(`SELECT t.* FROM projects t WHERE ${mine} AND t.done_at > ? AND t.done_at <= ? ORDER BY t.done_at`, user.house_id, since, until);
   const again = user.officer ? await get('SELECT t.title, u.name FROM reconsiders r JOIN projects t ON t.id = r.project_id JOIN users u ON u.id = r.user_id WHERE r.created > ? AND r.created <= ? ORDER BY r.created', since, until) : [];
-  const projectCount = new Set([...projects, ...decided].map((p) => p.id)).size;
+  const projectCount = new Set([...projects.filter((p) => p.status === 'open'), ...decided, ...finished].map((p) => p.id)).size;
 
   const part = (title, lines) => (lines.length ? `${title}\n${lines.map((l) => `- ${oneLine(l)}`).join('\n')}` : null);
   const body = [
@@ -86,6 +87,7 @@ export async function summary(env, user, since, until, origin) {
     part('Projects', [
       ...projects.filter((p) => p.status === 'open').map((p) => `${p.title}, ${about(p.cents)}`),
       ...decided.map((p) => `${p.status === 'approved' ? 'Approved' : 'Rejected'}: ${p.title}`),
+      ...finished.map((p) => `Completed: ${p.title} (${p.done_by})`),
       ...again.map((r) => `${r.name} wants this reconsidered: ${r.title}`),
     ]),
     part('Problems', [...problems.map((p) => p.title), ...fixed.map((p) => `Fixed: ${p.title}`)]),

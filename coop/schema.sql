@@ -118,8 +118,8 @@ CREATE TABLE IF NOT EXISTS problems (
   user_id INTEGER NOT NULL REFERENCES users(id),
   created INTEGER NOT NULL
 );
--- status: open, approved or rejected. reset: why its votes were last cleared
--- ('price' or 'revised'). low_cents: the lowest cost since its votes began.
+-- status: open, approved, done or rejected. reset: why its votes were last
+-- cleared ('price' or 'officer'). done_by is names, as not everyone has an account. low_cents: the lowest cost since its votes began.
 CREATE TABLE IF NOT EXISTS projects (
   id INTEGER PRIMARY KEY,
   house_id INTEGER REFERENCES houses(id),
@@ -131,6 +131,9 @@ CREATE TABLE IF NOT EXISTS projects (
   reason TEXT NOT NULL DEFAULT '',
   reset TEXT NOT NULL DEFAULT '',
   decided INTEGER,
+  done_at INTEGER,
+  done_on TEXT,
+  done_by TEXT NOT NULL DEFAULT '',
   decided_by INTEGER REFERENCES users(id),
   user_id INTEGER NOT NULL REFERENCES users(id),
   created INTEGER NOT NULL
