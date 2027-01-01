@@ -1,3 +1,177 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index 5f71f708..6640eba2 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -68,13 +68,15 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
+ #   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos); ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8] (lines along a roof's edge, on the same page; docs/TWIN-TUNING.md 6.120); ask=lines lot= made=<a made map of it> [now=yes] (the roof edges the live map shows, after the others are answered; 6.121);
+ #            judge=<map>+<map>.. lot= graph= (the maps beside what the owner answered); judge=eaves lot=, judge=lines lot= (what the owner said of the roof edges, both lots together). No photo is opened, and what the owner said is read and never written
++#   pines    where the second lot's evergreens are lost between the walks' photos and the map (scan/tools/pines.sh, pine_trail.py; docs/TWIN-TUNING.md 6.123): a print, nothing live changes; leave walks and pack alone, words empty. about 50 minutes; kept, private, as pines-<run>.json.
++#            told=<that run>: the crowns the owner has told of, followed to where they were lost (a minute)
+ #   safe     the second capture's fusing (what locked2's added layers came from) copied to a name no filling writes over
+ #   list     what is kept
+ on:
+   workflow_dispatch:
+     inputs:
+       task:
+-        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | eyes | safe | list'
++        description: 'pack | locate | fetch | lag | place | tie | make | score | ground | shapes | lidar | depth | graph | photos | lot | lay | later | match | bears | refs | saves | plans | pins | sky | skyframes | skycells | hull | gap | eaves | edges | trunks | undersides | dots | onphoto | packs | live | names | replays | eyes | pines | safe | list'
+         default: 'list'
+       walks:
+         description: 'Which walks (comma separated); empty for the second lot''s five and the replay'
+@@ -417,6 +419,14 @@ jobs:
+           set -o pipefail
+           pip install --quiet numpy scipy numba "opencv-python-headless==4.10.0.84"
+           bash scan/tools/eyes.sh $WORDS
++      - name: Where the pines are lost
++        if: ${{ inputs.task == 'pines' }}
++        env:
++          ASKED: ${{ inputs.walks }}
++        run: |
++          set -o pipefail
++          pip install --quiet numpy scipy numba pillow onnxruntime "opencv-python-headless==4.10.0.84"
++          bash scan/tools/pines.sh $WORDS
+       # (locked= alone makes this file, and only when it is locked and whole; a step that failed hands on nothing, and a missing file is red)
+       - name: The locked batch, handed on
+         if: ${{ success() && inputs.task == 'undersides' && contains(inputs.words, 'locked=') }}
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index aa86d204..9f84566e 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -7678,3 +7678,120 @@ TO KNOW: nj8 and uj9 have the same two words, so the page cannot tell them from
+ #### (16) LIVE ON THE SCAN SITE (scan deploy 53209340331, 2027-01-01), and the two trial maps asked themselves
+ gs4 (S12 53209606992, nj3) and gs3 (53209825173, uj3), $0. Both files' own headers say they were made with the truer ground, so the choice shows on both trial pages. Their ground is that of nj4 and uj4 to every digit printed in (13), and every bar HOLDS: so what the owner can look at is what was measured. That closes the first item under (14)'s NOT CHECKED; the rest stands: no phone, no real file seen drawn.
+ 
++
++### 6.123 WHERE THE PINES ARE LOST (written, attacked twice and built 2027-01-01, BEFORE ANY RUN; a print, no map changes; scan/tools/pine_trail.py, pine_trail_yard.py, pines.sh, scan/test/pines.test.js; S12 `pines`; surfaces.py's study word `pines`)
++
++In short: the second lot's live map has 14,806 sq ft of "tree or shrub" and 128 of "evergreen". One bench run follows the name "evergreen" from the photos to the map and counts what is lost at each step. It ends in two words, one on the NAME and one on the POINTS, each with the one thing to do next. It cannot say whether a tree IS a pine: twelve crowns are kept for the owner for that. Nothing of it has been run on a lot.
++
++#### (1) WHY
++The owner, 2026-12-09, of this lot: "lots of pines that are as visible as they'll ever be" (the whole of it, and what was tried then for the points: docs/SCAN-PLAN.md 190). Two things can be missing, and they are not one chain:
++- THE NAME, on the map's squares: a square is evergreen where half or more of its plant cells say so (3 cells or more, inside 26 ft, over 2 ft up). What the shade and water maps read.
++- THE POINTS, in the 3D view: dots, each called evergreen by the vote of its 2 ft block. The squares do not read the dots: both are made from the same photo cells, each by its own rules.
++
++HARD (logs of the live update of 2026-12-31 and of earlier ones, docs/SCAN-PLAN.md 175 and 176; read, not run):
++- Evergreen on this lot was 252 sq ft beside 5,911 of tree or shrub after one walk (2026-12-02), 220 beside 7,132 after two, 101 beside 11,291 after four (2026-12-08), 128 beside 14,806 now. More walks, more plants, no more evergreen.
++- Between the first two and the last two the labeller changed (2026-12-05, yard-labeller-v3 to v6). When public pictures were added, evergreen found on kept-back photos fell from 72 to 13 in 100, and came back to 87 and 83 once the public set's "shrub" was taught as "shrub or evergreen". Those two numbers belong to a sister of the labeller in use: the one in use was taught on ALL named photos, so it has no kept-back photo.
++- Of the tree dots in the live 3D file under 1 in 100 are called evergreen, and of the squares as well.
++
++SPECULATION, to be held against me: the labeller calls most of these pines "tree", so the loss is before every rule of the map; of the points, the rule that wants four photos to agree on a tree past 13 ft takes most, from pines as from any tree.
++WAS WRITTEN AS KNOWN IN THE DESIGN AND IS NOT: "the name is rare before the squares vote, so there is little to outvote". The numbers it stood on are counted after a vote. The print gives the raw share first, before any vote.
++
++#### (2) WHAT IS READ, AND THE WALK THAT IS NOT
++- Six walks, written in the code: the live seven less 1798409126535, which stays unread (6.118 (8)). Every asking of the store goes through one door that stops the run where that walk is named, or where a made map or a study pack is asked for, since both may hold it. The graph is cu1m's, laid of these six alone, and its list of files is read before it is unpacked. A test holds all of it, with a stand-in for the store.
++- The photos are named again by the very file the live update names with (its sum is printed), in the update's own way: on made-up photos both its files come out the same to the byte. Beside it the labeller used before 2026-12-05 is asked of the same cells. (The first maps of this lot were made with it, by other rules; the two have not been put side by side.)
++- Each walk's mended depth, moved by cu1m, and one map made by tune-make.sh's own steps: mend=yes far=25:1:never sky=2:15:30 study=default+pines. The word looks on: on a made-up yard all files and the log are the same to the byte with it and without.
++- NOTHING IS DROPPED, RENAMED OR MOVED, and the lidar says one thing only: which squares are one crown. Where it has none, a plain 10 ft tile stands in, and every word must come out the same by plain tiles alone, or it is NOT TOLD.
++
++#### (3) WHAT VOIDS IT
++| check | bar | why this number |
++|---|---|---|
++| the made-up yards | each planted cause gives its own word | else nothing is read |
++| all six moved onto the map, with mended depth | six of six | one left where it was would vote on the wrong squares |
++| photos named | each walk's number exactly the live log's | the same photos |
++| tree and evergreen together among all cells named | within 1.5 points of the live log, each walk | the same labeller; the log rounds to 1 |
++| dots in the 3D file | each walk within 10%, all six within 5% of 3,278,855 | another trial took one of the seven out: no walk moved over 5%, the sum 1.3% |
++| the squares made again from the print's own cells | the map's, every one | else it counts something else than the map does |
++| tree dots that find their own photo cell again | 99 in 100, or the POINTS are not told | |
++The live 14,806 and 128 are of seven walks: printed beside, in no bar. A map kept from an earlier run was to be the control; the one meant holds the walk kept unread, so the live log's numbers took its place.
++
++#### (4) THE PRINT, in the log's order
++1. Each walk: of all plant cells on its photos, with a distance or not, how many are named evergreen, tree, shrub, plant. Before any vote.
++2. What becomes of them: a distance the map takes; no sure distance; past 39 ft; the phone's own label unsure. By how steeply the photo looks up, beside other plants looked at as steeply. Losing a quarter more than they do is A POINTER and no word: what has no distance cannot say how far off it stood.
++3. The squares, by the share of their cells named evergreen (none / under 10% / to 30 / to 50 / half or more); each walk alone beside all together; and two would-be counts, all plant names read to 33 and to 39 ft.
++4. The dots: every rule in the code's order, with what it takes of evergreen cells beside TREE cells seen from as far and as high. Shrubs and low plants go by other rules and are no measure. The one-dot-a-3-in-cube step is counted in cubes: dropping the twentieth cell of a cube loses nothing.
++5. In no bar: the labeller's second choice; how green the cells are in the photo; the older labeller beside today's.
++6. The crowns.
++
++#### (5) THE CROWNS, AND THE TWO WORDS
++Cells over 6 ft up vote on a crown. A photo votes with 20 of them or more, a walk with 3 such photos, each by half or more. One walk's photos are one look many times over, so walks count, not photos.
++- FIRM: two walks or more for evergreen, and at least twice as many as against. DISPUTED: one or more on each side, and not firm. ONE WALK. NOT NAMED: two walks or more against and none for. SELDOM SEEN: the rest.
++- Where a firm crown is lost goes by square feet: of its squares with 3 evergreen cells inside 39 ft, half or more REACH (fewer than 3 plant cells inside 26 ft), OUTVOTED (enough cells, and the square is not evergreen) or on the map. None of them half, or under 4 sq ft: mixed.
++
++| THE WORD ON THE NAME | when | the one thing next |
++|---|---|---|
++| REACH | 5 firm crowns or more, two thirds of the firm ones lost past 26 ft | a switch, off: past 26 ft ALL plant names are read for a square's vote, and only squares evergreen wins are written |
++| OUTVOTED | the same, two thirds outvoted in their squares | a switch, off: a firm crown gives its squares the name, but for a square with a clear vote against it (10 near cells, two walks, 9 in 10 against) |
++| THE NAME ARRIVES | the same, two thirds on the map | no rule: what is missing was never named. The twelve crowns |
++| MIXED | 5 firm, no one place with two thirds | nothing is built; the twelve crowns |
++| DISAGREE | under 5 firm, 5 or more disputed | nothing is built on the name; the twelve crowns |
++| SELDOM NAMED | under 5 of each, and 30 crowns or more voted on by two walks | the twelve crowns: pines the labeller misses and pines not in the photos look the same here |
++| NOT TOLD | anything else, or the two cuts part, or void | nothing |
++
++Five, because five of five the same way comes by luck 3 times in 100; and at least two thirds, so one small group does not speak for a wood. The would-be counts are worked out by the very rule the table would build, so the count and the switch cannot part.
++
++| THE WORD ON THE POINTS | when (2,000 evergreen cells or more, one a cube, and 200 in each of two walks) | next |
++|---|---|---|
++| LOST TO ONE RULE, with its name | one rule takes half or more. MORE THAN TREES: a quarter more than it takes of trees; else AS TREES ARE | tree-green, waiting since 2026-12-09 (docs/SMALL-GAINS.md T7), shown on named pines beside today's view |
++| LOST TO SEVERAL RULES | together over half, none half alone | the same |
++| KEPT AS OFTEN AS NOT | half or fewer lost | nothing on the points |
++| NOT TOLD | too few, or (3) | nothing |
++
++Whatever is built is a trial map before the owner's eyes, with its switch and its cost for each new walk. None goes live by this print.
++
++#### (6) THE OWNER'S TWELVE, AND `told`
++Only the owner can say which are pines. Kept privately, with the photo that shows each best and the cells that outline it there: three crowns named evergreen; three so named only by the older labeller; three that look green in two walks and are not so named; three of none of these. The best SEEN of each sort, so that no rule's result picks them; a sort with fewer gives its places to the others.
++The answers that can be taken: evergreen; both (evergreen and bare together); a bush; ivy on a bare tree; a bare tree; cannot tell; either; the outline is on the wrong thing. "Both" counts for neither side: the owner's rule of 2026-12-04 is "the evergreen label is only given when there's a segment composed of only evergreens", so a pine behind bare branches may rightly be "tree".
++`told=<run>` then follows the crowns called evergreen to where they were lost, with no walk read again. Four of them or more, two thirds lost in one place, give a word: those of (5), or NOT NAMED. That one asks for a lesson from curated public pictures of yard evergreens together with the owner's names; on Modal, so ask first.
++THE PAGE HAS NO QUESTION ABOUT A TREE YET. It is built when a word asks for it.
++
++#### (7) TWO ATTACKS ON THE DESIGN, AND WHAT CAME OF THEM
++Each fault was checked in the code or the logs; all stood.
++1. The control held the walk kept unread: (3).
++2. The design's first step asked the labeller about photos the owner had named. Those were its own lessons, so a pass would mean nothing; whether others exist is not known, and a listing would touch the walk kept unread. DROPPED. The owner's twelve do that work.
++3. The bench wants each walk twice, as sent and as moved; without the first it goes on quietly with the unmoved walk. Both are laid out, and a walk not moved stops the run.
++4. The update writes two label files for a photo, and the bare labeller only one. Both are written.
++5. "No distance" was four different things: counted apart.
++6. Photos taken from under 1 ft or over 8 ft up are in the squares and not in the dots: counted so.
++7. Thinning to one dot a cube looked like the greatest loss of all: counted in cubes.
++8. Evergreens beside ALL other plants would have blamed every rule that is for trees only. Beside trees.
++9. The classes of crowns overlapped, and a crown could be firm with as many walks against as for: now each crown is in one.
++10. Green was a bar. Ivy, moss and holly are green, and a dark pine against the sky may not be: told only.
++11. "Few pines here" and "the labeller misses them" were one word with two opposite next steps. SELDOM NAMED says it cannot tell.
++12. The change of labellers on 2026-12-05 was not looked at. The older one is asked beside.
++13. One word for name and points together hid one behind the other. Two words.
++
++#### (8) ODDS, MINE, BEFORE THE RUN
++| the name | | the points | |
++|---|---|---|---|
++| SELDOM NAMED | 40 in 100 | LOST TO ONE RULE, four photos past 13 ft, as trees are | 35 |
++| NOT TOLD (void 12 of these) | 22 | the same, more than trees | 10 |
++| DISAGREE | 12 | LOST TO ONE RULE, another | 5 |
++| REACH | 10 | LOST TO SEVERAL RULES | 15 |
++| OUTVOTED | 6 | KEPT AS OFTEN AS NOT | 15 |
++| THE NAME ARRIVES | 5 | NOT TOLD | 20 |
++| MIXED | 5 | | |
++
++That the older labeller names at least twice as many cells evergreen: 50 in 100.
++
++#### (9) WHAT WOULD MISLEAD
++- Two walks can agree and be wrong: the same labeller makes the same mistake twice. FIRM is no truth.
++- The older labeller naming more is no proof that it is right.
++- Past 26 ft a depth is poor and may land on the next crown. That looks like walks disagreeing.
++- A pine in no photo is nowhere in this print.
++- All in December, one lot, one owner's way of walking.
++- The twelve are picked: what the owner says of them is no share of the lot.
++
++#### (10) THE RUN
++task `pines`, run `pn1`, walks empty, pack as it stands, words empty. About 50 minutes by adding up other runs' logs (naming twice some 12, the map 10 to 12, the rest fetching), $0. Kept, private: study/twin-tune/pines-pn1.json. Nothing of it runs in the map's update, so a new walk costs nothing more.
++
++NOT CHECKED: a real photo, the real store or the real labellers; that the older labeller's file is still kept (if not, the run says so and goes on without it); how many crowns the cut gives, and whether five firm ones exist; the time on the runner, and its memory with all six walks' cells (by 6.9 million made-up cells the reading took 14 s and 1.9 GB).
+diff --git a/package.json b/package.json
+index 1a3fe8b7..54c88efb 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "dev": "wrangler dev",
+     "deploy": "wrangler deploy",
+-    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/together.test.js && node scan/test/eyes.test.js && node scan/test/ask-page.test.js && node scan/test/roof-no.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/apart.test.js && node scan/test/last-stretch.test.js && node scan/test/last-sure.test.js && node scan/test/replay-read.test.js && node scan/test/shape-witness.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/closings.test.js && node scan/test/keyframe.test.js && node scan/test/roof-over-air.test.js && node scan/test/ground-sheet.test.js",
++    "test": "node tools/area.test.js && node tools/water-push.test.js && node tools/admin-saves.test.js && node tools/lidar-model.test.js && node tools/walk-ground.test.js && node tools/home.test.js && node tools/https-only.test.js && node tools/snap.test.js && node tools/cutout.test.js && node tools/sections.test.js && node tools/file-name.test.js && node tools/yards.test.js && node tools/yard-marks.test.js && node tools/compare-imagery.test.js && node tools/county-imagery.test.js && node tools/county.test.js && node tools/water-layers.test.js && node tools/water-find.test.js && node tools/register.test.js && node tools/handles.test.js && node tools/mask.test.js && node tools/edges.test.js && node tools/segments.test.js && node tools/stitch.test.js && node tools/brush-vector.test.js && node tools/frontage.test.js && node tools/compare-runs.test.js && node tools/edge-band.test.js && node tools/align.test.js && node tools/outlines.test.js && node tools/colour-edges.test.js && node tools/gesture.test.js && node tools/markup.test.js && node tools/render.test.js && node tools/boundary.test.js && node tools/sample.test.js && node tools/audition.test.js && node tools/jobs.test.js && node --disable-warning=ExperimentalWarning tools/jobroutes.test.js && node tools/coverage.test.js && node tools/testflow.test.js && node tools/import-traces.test.js && node tools/landcover.test.js && node tools/lidar-cover.test.js && node tools/lidar-tiles.test.js && node tools/bank.test.js && node tools/tree-canopy.test.js && node tools/run-folder.test.js && node tools/probe-resolution.test.js && node tools/capture-frame.test.js && node tools/tiles.test.js && node tools/windows.test.js && node tools/grid.test.js && node tools/decoder.test.js && node tools/stage3.test.js && node tools/serve-alpha.test.js && node tools/finish.test.js && node tools/alpha.test.js && node tools/presses.test.js && node tools/usage.test.js && node tools/lawn-set.test.js && node tools/frame-for.test.js && node tools/worker.test.js && node tools/parcel-mirror.test.js && node tools/segment.test.js && node tools/feedback.test.js && node tools/corpus.test.js && node tools/score.test.js && node --disable-warning=ExperimentalWarning tools/auth.test.js && node --disable-warning=ExperimentalWarning tools/maps.test.js && node --disable-warning=ExperimentalWarning tools/unified-maps.test.js && node --disable-warning=ExperimentalWarning tools/admin.test.js && node tools/learner.test.js && node tools/ci-prepare.test.js && node tools/find-parcels.test.js && node tools/moved-service.test.js && node tools/llms.test.js && node tools/tree-maps.test.js && node tools/trees-page.test.js && node tools/tree-labels.test.js && node tools/lidar-season.test.js && node tools/lidar-trees.test.js && node tools/model-versions.test.js && node tools/sharp-tiles.test.js && node tools/milestones.test.js && node tools/lock-lawns.test.js && node tools/time-alpha.test.js && node tools/landing-coverage.test.js && node tools/modal-fingerprint.test.js && node tools/lot-hardness.test.js && node tools/flight-date.test.js && node tools/enhance.test.js && node tools/sky-open.test.js && node tools/plants-solved.test.js && node tools/roof-edges.test.js && node tools/py311.test.js && node tools/shade.test.js && node tools/overture-check.test.js && node tools/lidar-photo.test.js && node tools/photo-distortion.test.js && node tools/overture-frames.test.js && node tools/predictions-overture.test.js && node tools/lidar-roof-fit.test.js && node tools/water-link.test.js && node tools/workflows-yaml.test.js && node tools/hardened.test.js && node tools/draw-map.test.js && node scan/test/health.test.js && node scan/test/near.test.js && node scan/test/lessons.test.js && node scan/test/frames.test.js && node scan/test/walk.test.js && node scan/test/track.test.js && node scan/test/worker.test.js && node scan/test/prepare.test.js && node scan/test/together.test.js && node scan/test/eyes.test.js && node scan/test/ask-page.test.js && node scan/test/roof-no.test.js && node scan/test/align.test.js && node scan/test/locate.test.js && node scan/test/photo.test.js && node scan/test/lidar.test.js && node scan/test/twin.test.js && node scan/test/minimap.test.js && node scan/test/surface.test.js && node scan/test/outline.test.js && node scan/test/postfix.test.js && node scan/test/anchors.test.js && node scan/test/app.test.js && node scan/test/outbox.test.js && node scan/test/maps-pick.test.js && node scan/test/geo.test.js && node scan/test/semantics.test.js && node scan/test/walkfix.test.js && node scan/test/walkref.test.js && node scan/test/refkeep.test.js && node scan/test/reference-erased.test.js && node scan/test/plants-pool.test.js && node scan/test/after-walk.test.js && node scan/test/twin-onref.test.js && node scan/test/reference-laid.test.js && node scan/test/lay-pick.test.js && node scan/test/apart.test.js && node scan/test/last-stretch.test.js && node scan/test/last-sure.test.js && node scan/test/replay-read.test.js && node scan/test/shape-witness.test.js && node scan/test/live-fix.test.js && node scan/test/twin-pack.test.js && node scan/test/hold.test.js && node scan/test/after.test.js && node scan/test/look.test.js && node scan/test/lidar-marks.test.js && node scan/test/ground-picture.test.js && node scan/test/roof-corner.test.js && node scan/test/spikes.test.js && node scan/test/lidar-built.test.js && node scan/test/planes.test.js && node scan/test/feet.test.js && node scan/test/mappoints.test.js && node scan/test/recording.test.js && node scan/test/closings.test.js && node scan/test/keyframe.test.js && node scan/test/roof-over-air.test.js && node scan/test/ground-sheet.test.js && node scan/test/pines.test.js",
+     "test:area": "node tools/area.test.js",
+     "test:mask": "node tools/mask.test.js",
+     "test:edges": "node tools/edges.test.js",
 diff --git a/scan/tools/surfaces.py b/scan/tools/surfaces.py
 index 1b885853..d8a79f2a 100644
 --- a/scan/tools/surfaces.py
@@ -141,12 +315,113 @@ index 1b885853..d8a79f2a 100644
                      print("     THE GROUND'S FINER KINDS (sq ft; in brackets taken from the nearest voted square of the same piece): "
                            + ", ".join(f"{k_} {v_[0]:,.0f} ({v_[1]:,.0f})" for k_, v_ in ds_.items() if k_ != "not known")
                            + f"; paved or porous and not known {ds_['not known'][0]:,.0f}.")
+diff --git a/scan/tools/tune-make.sh b/scan/tools/tune-make.sh
+index 309a9c33..3c817d30 100644
+--- a/scan/tools/tune-make.sh
++++ b/scan/tools/tune-make.sh
+@@ -30,6 +30,7 @@
+ #   Put it beside a map without it in one run: the last line is S0 of 6.110 and D0 of 6.111. Judged by tune-measure.sh shapes why=split; small_judge.py table <the runs' logs>. small_seen.py, deck_level.py; docs/TWIN-TUNING.md 6.110, 6.111)
+ # (study=default+asked-share+tops+own-line: the same map to the byte but for the 3D file's last part, a byte a dot, how each dot of ground or built stands on its own line of sight, and in the log a line ITS OWN LINE. The page draws it small and faint where a better place stands on that line.
+ #   Judged before anything is made, on a map made with the word surface: tune-measure.sh dots surface=yes, the lines OWN LINE. own_line.py; docs/TWIN-TUNING.md 6.115)
++# (study=default+pines: the same maps to the byte, and beside the 3D file pines.npz, what became of every cell of a plant on its way to the squares and to the dots. Only pines.sh makes and reads it; pine_trail.py; docs/TWIN-TUNING.md 6.123)
+ # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
+ # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
+ # lidar=none: the maps made as if the lot had no lidar at all (neverasked is put with the new words, or no plant and no sky could be made). lidar=nohouses: as if the flight were from before the houses
+diff --git a/scan/test/pines.test.js b/scan/test/pines.test.js
+new file mode 100644
+index 00000000..02f1a5c3
+--- /dev/null
++++ b/scan/test/pines.test.js
+@@ -0,0 +1,83 @@
++/**
++ * WHERE THE PINES ARE LOST, the way in (scan/tools/pines.sh; docs/TWIN-TUNING.md 6.123), run whole with stand-ins for the store, the labeller and the map: the walk kept unread is never asked for, whoever names it and wherever; and nothing is told
++ * of a map that is not the one asked for. The counting itself is tried by scan/tools/pine_trail_yard.py, which the bench runs before it reads anything. node scan/test/pines.test.js
++ */
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { dirname, join, resolve } from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), KEPT = '1798409126535', SIX = ['1798666624082', '1796846156385', '1796674435810', '1796506957481', '1796332044737', '1796247961444'];
++const BASH = spawnSync('sh', ['-c', 'command -v bash']).stdout.toString().trim();
++const STUBS = {
++  node: `echo "node $*" >> "$ASKED_LOG"
++case "$1 $2" in
++  *model-get.mjs*) [ "$NO_BEFORE" = 1 ] && [[ "$2" == *v3* ]] && exit 1; echo x > "$3" ;;
++  *"twin-r2.mjs parts") mkdir -p "$4"; [ "$SHORT" = "$3" ] && { echo 1 > "$4/refused.txt"; }; echo '{}' > "$4/meta.json"; for e in jpg rdepth; do echo x > "$4/key-0000.$e"; done; echo c > "$4/cloud-0000.bin" ;;
++  *"tune-r2.mjs get") mkdir -p "$3"; for f in "\${@:4}"; do case "$f" in
++      mend-*.tar) m="\${f%.tar}"; mkdir -p t/"$m"; echo x > t/"$m"/key-0000.rdepth; tar -cf "$3/$f" -C t "$m" ;;
++      graph-*.tar) rm -rf t; mkdir -p t/graph; for w in $GRAPH_OF; do echo '{"windows":[{}]}' > "t/graph/graph-$w.json"; done; tar -cf "$3/$f" -C t graph ;;
++      *) echo '{}' > "$3/$f" ;; esac; done ;;
++  *"after-walk.mjs edits") echo '{}' > "$4" ;;
++  *lidar-built.mjs*) echo '{}' > "$3" ;;
++esac`,
++  python: `echo "python $*" >> "$ASKED_LOG"
++case " $* " in
++  *" --selftest "*) echo "selftest OK"; [ "$BROKEN" != 1 ] ;;
++  *" name "*) for d in "$@"; do case "$d" in base/m1-*) echo x > "$d/key-0000.yk"; [ "$NO_ADE" = 1 ] || echo x > "$d/key-0000.ade" ;; esac; done ;;
++  *" read "*) echo "THE WORD"; echo '{}' > "$6" ;;
++esac`,
++  npm: 'true',
++  bash: `case "$1" in
++  *tune-make.sh) echo "make $*" >> "$ASKED_LOG"; n=0; for d in raw-*; do n=$((n+1)); [ "$n" = 3 ] && [ "$UNMOVED" = 1 ] && { echo "  THE RAW WALK IS NOT THE PACK'S; left as the pack has it."; continue; }; echo "\${d#raw-}  put on the map again by its 9 stretches on the reference, held together"; done; [ "$NO_MAP" = 1 ] || echo x > m1-1798666624082/pines.npz ;;
++  *) exec ${BASH} "$@" ;;
++esac`,
++};
++
++const go = (words = [], env = {}) => {
++  const d = mkdtempSync(join(tmpdir(), 'pines-')), bin = join(d, 'bin'), at = join(d, 'at'), log = join(d, 'asked.txt');
++  try {
++    mkdirSync(bin); mkdirSync(at); writeFileSync(log, '');
++    for (const f of ['scan', 'public', '.github']) symlinkSync(join(ROOT, f), join(at, f));
++    for (const [n, s] of Object.entries(STUBS)) { writeFileSync(join(bin, n), `#!${BASH}\n${s}\n`); chmodSync(join(bin, n), 0o755); }
++    const r = spawnSync(BASH, ['scan/tools/pines.sh', ...words], { cwd: at, encoding: 'utf8', input: '', env: { PATH: `${bin}:${process.env.PATH}`, ASKED_LOG: log, RUN: 'pn1', PACK: '1796674435810', GRAPH_OF: SIX.join(' '), ...env } });
++    return { code: r.status, out: r.stdout + r.stderr, asked: readFileSync(log, 'utf8'), kept: existsSync(join(at, 'pines-pn1.json')) };
++  } finally { rmSync(d, { recursive: true, force: true }); }
++};
++const store = (a) => a.split('\n').filter((l) => l.startsWith('node '));
++
++{ // as it is launched
++  const r = go(); assert.equal(r.code, 0, r.out); assert.ok(r.kept && /THE WORD/.test(r.out), r.out);
++  const s = store(r.asked); assert.ok(!r.asked.includes(KEPT), 'the walk kept unread is in no asking'); assert.ok(!/maps-\w*\.tar|study-r2/.test(s.join('\n')), 'nor a made map or a study pack, which hold it');
++  assert.deepEqual(s.filter((l) => / parts /.test(l)).map((l) => l.split(' ')[3]), SIX); assert.ok(s.some((l) => l.includes('graph-cu1m.tar')) && /put pines-pn1\.json/.test(s.at(-1)));
++  assert.match(r.asked, /name yard\.onnx yard\.json --before before\.onnx before\.json base\/m1-1798666624082/); assert.match(r.asked, /make .*mend=yes far=25:1:never sky=2:15:30 study=default\+pines/); assert.match(r.asked, /read .* --live/);
++  const a = r.asked.split('\n'), i = (re) => a.findIndex((l) => re.test(l)); assert.ok(i(/--selftest/) === 0 && i(/ parts /) < i(/ name /) && i(/ name /) < i(/^make/) && i(/^make/) < i(/ read /));
++}
++// the walk kept unread, in every place where a walk can be named: the store is not asked for anything
++for (const [w, e] of [[[`graph=${KEPT}`]], [[`told=${KEPT}`]], [[`before=${KEPT}`]], [[KEPT]], [[], { ASKED: KEPT }], [[], { ASKED: `${SIX[0]},${KEPT}` }], [[], { PACK: KEPT }], [[], { RUN: KEPT }]]) {
++  const r = go(w, e); assert.notEqual(r.code, 0); assert.match(r.out, /kept unread is named/); assert.equal(r.asked, '', 'nothing was asked, no list either');
++}
++{ // a graph laid with it: refused before any place of it is used
++  const r = go(['graph=lm1'], { GRAPH_OF: [...SIX, KEPT].join(' ') }); assert.notEqual(r.code, 0); assert.match(r.out, /laid with the walk kept unread/); assert.ok(!/^make| name /m.test(r.asked));
++}
++{ // and the one door itself
++  const src = readFileSync(join(ROOT, 'scan/tools/pines.sh'), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n'), door = src.match(/^ask\(\).*$/m)[0];
++  assert.equal(src.replace(door, '').match(/(^|[\s;|&(])node /g), null, 'every asking goes through ask()');
++  for (const a of [`scan/tools/twin-r2.mjs parts ${KEPT} x`, 'scan/tools/tune-r2.mjs get got maps-nm1o.tar', 'scan/tools/study-r2.mjs get 1796674435810 pack', `scan/tools/tune-r2.mjs get got raw-${KEPT}.tar.*`]) {
++    const r = spawnSync(BASH, ['-c', `set -f; stop() { echo "$1"; exit 1; }; KEPT=${KEPT}; node() { echo ASKED; }; ${door}; ask ${a}`], { encoding: 'utf8' }); assert.equal(r.status, 1); assert.ok(!r.stdout.includes('ASKED'), a);
++  }
++}
++// what is not the map asked for gives no word
++for (const [e, why] of [[{ BROKEN: '1' }, /SELF-TEST FAILED/], [{ SHORT: SIX[2] }, /did not give all of it/], [{ GRAPH_OF: SIX.slice(1).join(' ') }, /no place in the graph/], [{ NO_ADE: '1' }, /photos without names/], [{ UNMOVED: '1' }, /NOT EVERY WALK WAS MOVED/], [{ NO_MAP: '1' }, /THE MAP WAS NOT MADE/]]) {
++  const r = go([], e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.ok(!r.kept && !/ read /.test(r.asked), 'nothing told, nothing kept');
++}
++{ const r = go([], { NO_BEFORE: '1' }); assert.equal(r.code, 0, r.out); assert.match(r.out, /today's alone/); assert.ok(!r.asked.includes('--before')); }
++{ const r = go(['before=no', 'live=no']); assert.equal(r.code, 0); assert.ok(!/--before|--live|v3/.test(r.asked)); }
++{ const r = go(['told=pn1']); assert.equal(r.code, 0, r.out); assert.deepEqual(store(r.asked), ['node scan/tools/tune-r2.mjs get got pines-pn1.json pines-told-pn1.json'], 'no walk is read again'); }
++assert.match(go(['grpah=x']).out, /not a word it knows/); assert.match(go([], { ASKED: SIX[0] }).out, /leave walks empty/);
++{ // the bench's own file knows the task
++  const y = readFileSync(join(ROOT, '.github/workflows/scan-tune.yml'), 'utf8'); assert.match(y, /inputs\.task == 'pines'/); assert.match(y, /bash scan\/tools\/pines\.sh \$WORDS/); assert.ok(!y.includes(KEPT));
++}
++console.log('pines: ok');
 diff --git a/scan/tools/pine_trail.py b/scan/tools/pine_trail.py
 new file mode 100644
-index 00000000..aeb1e39c
+index 00000000..f3e45e3e
 --- /dev/null
 +++ b/scan/tools/pine_trail.py
-@@ -0,0 +1,403 @@
+@@ -0,0 +1,430 @@
 +#!/usr/bin/env python3
 +"""
 +WHERE THE PINES ARE LOST (core session, 2027-01-01; the rule, written before any run: docs/TWIN-TUNING.md 6.123). Bench only: S12 task `pines` (pines.sh). It follows the name "evergreen" from the photos to the map's squares and to the 3D view's dots, and changes nothing.
@@ -154,7 +429,8 @@ index 00000000..aeb1e39c
 +The owner, 2026-12-09, of the second lot: "lots of pines that are as visible as they'll ever be. I'm not sure if we're being too restrictive with depth points or what... But something is definitely missing". Two things can be missing, and each has a word of its own here: the pines' NAME (the
 +map's squares) and the pines' POINTS (the 3D view). Both are made of the same photo cells by rules of their own: the squares do not read the dots.
 +
-+    python -I scan/tools/pine_trail.py name <labeller.onnx> <labeller.json> <walk's folder> [more]     each photo with raw depth named as the map's update names it (key-NNNN.yk, .ade), and the labeller's second choice beside (.y2)
++    python -I scan/tools/pine_trail.py name <labeller.onnx> <labeller.json> [--before <older.onnx> <older.json>] <walk's folder> [more]
++                                                                                                      each photo with raw depth named as the map's update names it (key-NNNN.yk, .ade); beside it the labeller's second choice (.y2), and what the labeller used before 2026-12-05 called each cell (.y3)
 +    python -I scan/tools/pine_trail.py read <pines.npz> <lidar-built.json> <out.json> [--live]         the print. --live: held to the live update's own numbers of 2026-12-31 (LIVE)
 +    python -I scan/tools/pine_trail.py told <pines-<run>.json> <pines-told-<run>.json>                 the crowns the owner has told of (WORDS_OF), each followed to where it was lost: no walk is read again
 +    python -I scan/tools/pine_trail.py --selftest [whole]                                              made-up yards, pine_trail_yard.py
@@ -180,7 +456,7 @@ index 00000000..aeb1e39c
 +LIVE_SQFT = (14806, 128)                   # tree or shrub, evergreen: of SEVEN walks, so an order of size and no bar
 +PLANTS = ("evergreen", "tree", "shrub", "plant")
 +NEAR_M, KNEE = 8.0, .6                     # surfaces.py YARD_MAX_M; cloud_study.standing_kinds: 2 ft
-+FATES = ("with a distance the map takes", "no distance at all", "a distance past 39 ft", "a distance, and the phone's own label unsure")
++FATES = ("with a distance the map takes", "no sure distance", "a distance past 39 ft", "a distance, and the phone's own label unsure")
 +UPS = ("under 10 deg up", "10 to 25", "over 25")
 +BANDS = (13 * FT, 26 * FT)                 # under 13 ft, 13 to 26, 26 to 39
 +HIGHS = (6 * FT, 12 * FT, 25 * FT)
@@ -189,7 +465,7 @@ index 00000000..aeb1e39c
 +PHOTO_CELLS, WALK_PHOTOS = 20, 3
 +FIRM_MIN, MOST, VOTED_MIN, SAME = 5, 2 / 3, 30, .5
 +POINTS_MIN, POINTS_WALK, MORE = 2000, 200, 1.25
-+CELL = np.dtype([("w", "u1"), ("pic", "u4"), ("cell", "u2"), ("x", "f4"), ("z", "f4"), ("h", "f4"), ("d", "f4"), ("yk", "u1"), ("second", "u1"), ("green", "u1"), ("high", "u1"), ("near", "u1"), ("out", "u1"), ("k12", "u1")])
++CELL = np.dtype([("w", "u1"), ("pic", "u4"), ("cell", "u2"), ("x", "f4"), ("z", "f4"), ("h", "f4"), ("d", "f4"), ("yk", "u1"), ("second", "u1"), ("green", "u1"), ("high", "u1"), ("near", "u1"), ("out", "u1"), ("k12", "u1"), ("old", "u1")])      # old: what the labeller before called it, 1 evergreen, 2 another plant, 0 none, 255 not asked
 +NEXT = {
 +    "REACH": "a switch, off: past 26 ft ALL plant names are read for a square's vote, and only the squares that evergreen wins are written; shown to the owner as a trial map",
 +    "OUTVOTED": "a switch, off: a firm crown gives its squares the name, but for a square with a clear vote against it (9 in 10, of 10 cells or more, from two walks); shown as a trial map",
@@ -238,7 +514,7 @@ index 00000000..aeb1e39c
 +        if s.names is None:
 +            s.names = list(json.load(open(os.path.join(d, "yard-kinds.json")))["kinds"]); assert all(k in s.names for k in PLANTS), "the labeller's kinds lack one of evergreen, tree, shrub, plant"
 +        assert n not in [w["id"] for w in s.W], "a walk came twice"
-+        s.W.append(dict(id=n, d=d, kinds=np.zeros(len(s.names) + 1, np.int64), fate=np.zeros((2, 4, 3), np.int64), photos=0, seen=[], ever_photos=0, plant_photos=0, check=np.zeros((2, 2), np.int64), cubes=np.zeros(3, np.int64), placed=False)); s.cells = []
++        s.W.append(dict(id=n, d=d, kinds=np.zeros(len(s.names) + 1, np.int64), fate=np.zeros((2, 4, 3), np.int64), photos=0, seen=[], ever_photos=0, plant_photos=0, check=np.zeros((2, 2), np.int64), cubes=np.zeros(3, np.int64), before=np.zeros((3, 3), np.int64), placed=False)); s.cells = []
 +
 +    def photo(s, d, pic, k, nx, ny, raw, conf, filled, m, far, far_filled):
 +        """One photo, before its cells are laid: m the cells the map takes"""
@@ -248,18 +524,21 @@ index 00000000..aeb1e39c
 +        if y is None:
 +            return
 +        w["seen"].append(k["name"]); w["photos"] += 1; w["kinds"] += np.bincount(np.minimum(y, len(s.names)), minlength=len(s.names) + 1); ev = y == s.names.index("evergreen"); pl = np.isin(y, [s.names.index(a) for a in PLANTS]); w["ever_photos"] += int(ev.sum() >= PHOTO_CELLS); w["plant_photos"] += int(pl.sum() >= PHOTO_CELLS)
++        y3 = _grid(stem + ".y3", nx, ny)
++        if y3 is not None:      # (the labeller before down, this one across: evergreen, another plant, no plant)
++            np.add.at(w["before"], (np.where(y3 == 1, 0, np.where(y3 == 2, 1, 2)), np.where(ev, 0, np.where(pl, 1, 2))), 1)
 +        ok = (raw > .4) & (conf >= .3); fl = np.zeros(nx * ny, bool) if filled is None else filled > .4; past = np.where(ok, raw > far, fl & ((filled if filled is not None else 0) > far_filled))
 +        fate = np.where(m, 0, np.where(~(ok | fl), 1, np.where(past, 2, 3))); jj, ii = np.divmod(np.arange(nx * ny), nx); P = np.linalg.inv(np.asarray(k["proj"], float).reshape(4, 4).T); a = np.stack([2 * (ii + .5) / nx - 1, 1 - 2 * (jj + .5) / ny, np.ones(nx * ny), np.ones(nx * ny)], 1) @ P.T; r = a[:, :3] / a[:, 3:4] @ np.asarray(k["c2w"], float)[:3, :3].T
 +        up = np.digitize(np.degrees(np.arcsin(r[:, 1] / np.linalg.norm(r, axis=1))), (10, 25))
 +        for g, on in enumerate((ev, pl & ~ev)):
 +            np.add.at(w["fate"][g], (fate[on], up[on]), 1)
-+        s.now = (pic, y, pl, _grid(stem + ".y2", nx, ny, 2), nx * ny)
++        s.now = (pic, y, pl, _grid(stem + ".y2", nx, ny, 2), nx * ny, y3)
 +
 +    def placed(s, m, P, hgt, dist, rgb, high):
 +        if s.now is None:
 +            return
-+        pic, y, pl, y2, n = s.now; i = np.flatnonzero(m); w = s.W[-1]; c = rgb.astype(float); gr = (2 * c[:, 1] - c[:, 0] - c[:, 2]) / (c.sum(1) + 1) >= GREEN; yi = y[i]; hard = np.isin(yi, [q for q, a in enumerate(s.names) if a in ("building", "pavers", "concrete", "blacktop")]); w["check"] += np.array([[hard.sum(), (hard & gr).sum()], [pl[i].sum(), (pl[i] & gr).sum()]]); j = pl[i]; i = i[j]
-+        R = np.zeros(len(i), CELL); R["w"], R["pic"], R["cell"] = len(s.W) - 1, pic, i; R["x"], R["z"], R["h"], R["d"] = P[j, 0], P[j, 2], hgt[j], dist[j]; R["yk"] = yi[j]; R["green"] = gr[j]; R["high"] = high; R["second"] = 255
++        pic, y, pl, y2, n, y3 = s.now; i = np.flatnonzero(m); w = s.W[-1]; c = rgb.astype(float); gr = (2 * c[:, 1] - c[:, 0] - c[:, 2]) / (c.sum(1) + 1) >= GREEN; yi = y[i]; hard = np.isin(yi, [q for q, a in enumerate(s.names) if a in ("building", "pavers", "concrete", "blacktop")]); w["check"] += np.array([[hard.sum(), (hard & gr).sum()], [pl[i].sum(), (pl[i] & gr).sum()]]); j = pl[i]; i = i[j]
++        R = np.zeros(len(i), CELL); R["w"], R["pic"], R["cell"] = len(s.W) - 1, pic, i; R["x"], R["z"], R["h"], R["d"] = P[j, 0], P[j, 2], hgt[j], dist[j]; R["yk"] = yi[j]; R["green"] = gr[j]; R["high"] = high; R["second"] = 255; R["old"] = 255 if y3 is None else y3[i]
 +        if y2 is not None:
 +            R["second"] = np.where(y2[n:][i] <= 25, y2[:n][i], np.where(y2[:n][i] == s.names.index("evergreen"), 254, 255))      # (the second choice, when within 10 points of the first; 254: evergreen second and farther off)
 +        woody = np.isin(R["yk"], [s.names.index(a) for a in ("tree", "evergreen")]); hg = hgt[j]; R["near"] = (dist[j] <= NEAR_M) & np.where(woody, hg > KNEE, hg > .15); s.cells.append(R)
@@ -356,7 +635,15 @@ index 00000000..aeb1e39c
 +
 +def tally(ids, *by):
 +    """Cells by these numbers together -> (the different ones, a row each; how many; which one each cell is)"""
-+    K = np.stack([np.asarray(a).astype(np.int64) for a in (ids, *by)], 1); U, i, n = np.unique(K, axis=0, return_inverse=True, return_counts=True); return U, n, i.ravel()
++    K = [np.asarray(a).astype(np.int64) for a in (ids, *by)]
++    if not len(K[0]):
++        return np.zeros((0, len(K)), np.int64), np.zeros(0, np.int64), np.zeros(0, np.int64)
++    lo = [int(a.min()) for a in K]; wide = [int(a.max()) - b + 1 for a, b in zip(K, lo)]; one = np.zeros(len(K[0]), np.int64)
++    if np.prod([float(v) for v in wide]) > 2. ** 62:
++        raise SystemExit("too wide to count: nothing is told")
++    for a, b, v in zip(K, lo, wide):
++        one = one * v + (a - b)
++    u, first, i, n = np.unique(one, return_index=True, return_inverse=True, return_counts=True); return np.stack([a[first] for a in K], 1), n, i.ravel()
 +
 +
 +def clear_against(ev, sq, w):
@@ -402,7 +689,7 @@ index 00000000..aeb1e39c
 +    say(f"   ALL: evergreen {_share(T[:, 0].sum(), T.sum())} of the plant cells."); out["raw"] = float(T[:, 0].sum() / max(1, T.sum()))
 +    # 2. what becomes of them before the map
 +    F = np.sum([w["fate"] for w in walks], 0); say("2. WHAT BECOMES OF THEM BEFORE ANY RULE OF THE MAP, evergreen / the other plants: " + "; ".join(f"{nm} {_share(F[0, i].sum(), F[0].sum())} / {_share(F[1, i].sum(), F[1].sum())}" for i, nm in enumerate(FATES)) + ".")
-+    a = F[0].sum(0) / max(1, F[0].sum()); like = [F[1, 1, u] / max(1, F[1, :, u].sum()) for u in range(3)]; e0, t0 = F[0, 1].sum() / max(1, F[0].sum()), float((a * like).sum()); say("   No distance, by how steeply the photo looks up, evergreen / the other plants: " + "; ".join(f"{u} {_share(F[0, 1, i], F[0, :, i].sum())} / {_share(F[1, 1, i], F[1, :, i].sum())}" for i, u in enumerate(UPS)) + f". All told {100 * e0:.0f}%, where the other plants looked at as steeply have {100 * t0:.0f}%: " + ("A POINTER: evergreens lose more to having no distance." if e0 >= MORE * t0 and F[0].sum() >= 5000 else "no more than any plant.")); out["nodist"] = (float(e0), t0)
++    a = F[0].sum(0) / max(1, F[0].sum()); like = [F[1, 1, u] / max(1, F[1, :, u].sum()) for u in range(3)]; e0, t0 = F[0, 1].sum() / max(1, F[0].sum()), float((a * like).sum()); say("   No sure distance, by how steeply the photo looks up, evergreen / the other plants: " + "; ".join(f"{u} {_share(F[0, 1, i], F[0, :, i].sum())} / {_share(F[1, 1, i], F[1, :, i].sum())}" for i, u in enumerate(UPS)) + f". All told {100 * e0:.0f}%, where the other plants looked at as steeply have {100 * t0:.0f}%: " + ("A POINTER: evergreens lose more to having no distance (because they are evergreens, or because they stand farther off: what has no distance cannot say)." if e0 >= MORE * t0 and F[0].sum() >= 5000 else "no more than any plant.")); out["nodist"] = (float(e0), t0)
 +    band = np.digitize(C["d"], BANDS); say("   With a distance, under 13 ft / 13 to 26 / 26 to 39: evergreen " + " / ".join(f"{int((ev & (band == b)).sum()):,}" for b in range(3)) + "; the other plants " + " / ".join(f"{int((~ev & (band == b)).sum()):,}" for b in range(3)) + f". In photos taken from under 1 ft or over 8 ft up (which the dots do not read and the squares do): evergreen {int((ev & (C['high'] > 0)).sum()):,}, the others {int((~ev & (C['high'] > 0)).sum()):,}.")
 +    # 3. the squares
 +    import cloud_study as CS
@@ -418,16 +705,16 @@ index 00000000..aeb1e39c
 +        m = (C["h"] > KNEE) & (C["d"] <= ft * FT); g = CS.standing_kinds(E[m], N[m], C["h"][m], C["yk"][m], names, i0, j0, W, H, cell)[0]; wb.append(f"{ft} ft {sf * (g == 2).sum():,.0f} ({sf * ((g == 2) & (std != 2)).sum():,.0f} new, {sf * ((g != 2) & (std == 2)).sum():,.0f} of today's lost)")
 +    say("   WOULD BE, all plant names read for the vote to " + "; ".join(wb) + ". A count; nobody has said that they are right.")
 +    # 4. the dots
-+    say("4. THE DOTS (the 3D view). Every rule in the code's order; of one dot a 3 in cube of its walk, evergreen / the other plants seen from as far and as high:"); cb = np.sum([w["cubes"] for w in walks], 0); say(f"   {cb[0]:,} cubes hold an evergreen cell; the one cell kept of them is evergreen in {_share(cb[1], cb[0])}, another plant in {_share(cb[2], cb[0])}, of another name in {_share(cb[0] - cb[1] - cb[2], cb[0])}.")
-+    win = (C["high"] == 0) & (C["out"] != 1); hb = np.digitize(C["h"], HIGHS); st = band * 4 + hb; ne = np.bincount(st[win & ev], minlength=12).astype(float); nt = np.bincount(st[win & ~ev], minlength=12).astype(float); use = nt >= 50; drops = {}
++    say("4. THE DOTS (the 3D view). Every rule in the code's order; of one dot a 3 in cube of its walk, evergreen / tree, seen from as far and as high (shrubs and low plants go by other rules):"); cb = np.sum([w["cubes"] for w in walks], 0); say(f"   {cb[0]:,} cubes hold an evergreen cell; the one cell kept of them is evergreen in {_share(cb[1], cb[0])}, another plant in {_share(cb[2], cb[0])}, of another name in {_share(cb[0] - cb[1] - cb[2], cb[0])}.")
++    win = (C["high"] == 0) & (C["out"] != 1); hb = np.digitize(C["h"], HIGHS); st = band * 4 + hb; ne = np.bincount(st[win & ev], minlength=12).astype(float); tree = C["yk"] == wide("tree"); nt = np.bincount(st[win & tree], minlength=12).astype(float); use = nt >= 50; drops = {}
 +    for q in [0, *range(2, len(steps))]:
-+        de = np.bincount(st[win & ev & (C["out"] == q)], minlength=12); dt = np.bincount(st[win & ~ev & (C["out"] == q)], minlength=12); drops[steps[q]] = (de.sum() / max(1, ne.sum()), float((ne * np.where(use, dt / np.maximum(nt, 1), 0)).sum() / max(1, ne[use].sum())))
++        de = np.bincount(st[win & ev & (C["out"] == q)], minlength=12); dt = np.bincount(st[win & tree & (C["out"] == q)], minlength=12); drops[steps[q]] = (de.sum() / max(1, ne.sum()), float((ne * np.where(use, dt / np.maximum(nt, 1), 0)).sum() / max(1, ne[use].sum())))
 +    say("   " + "; ".join(f"{k} {100 * a:.0f}% / {100 * b:.0f}%" for k, (a, b) in drops.items() if a >= .005 or b >= .005) + "."); inn = (C["out"] == 0) & (C["high"] == 0); say(f"   In the file: {int((inn & ev).sum()):,} dots from an evergreen cell, of them called evergreen there {_share((inn & ev & (C['k12'] > 0)).sum(), (inn & ev).sum())}; {int((inn & ~ev & (C['k12'] > 0)).sum()):,} dots from another plant's cell called evergreen.")
 +    share_by = [int((win & ev & (C["w"] == q)).sum()) for q in range(len(walks))]; rules = {k: v for k, v in drops.items() if k not in ("in the file", "another walk's dot has its 3 in cube")}; top = max(rules, key=lambda k: rules[k][0]) if rules else None
 +    if ne.sum() < POINTS_MIN or sum(v >= POINTS_WALK for v in share_by) < 2:
 +        pw = "NOT TOLD"
 +    elif rules and rules[top][0] >= SAME:
-+        pw = f"LOST TO ONE RULE: {top}" + (", MORE THAN OTHER PLANTS" if rules[top][0] >= MORE * rules[top][1] else ", AS OTHER PLANTS ARE")
++        pw = f"LOST TO ONE RULE: {top}" + (", MORE THAN TREES" if rules[top][0] >= MORE * rules[top][1] else ", AS TREES ARE")
 +    else:
 +        pw = "KEPT AS OFTEN AS NOT" if sum(a for a, _ in rules.values()) <= SAME else "LOST TO SEVERAL RULES"
 +    if doc["found"][0] and doc["found"][1] < .99 * doc["found"][0]:
@@ -435,6 +722,11 @@ index 00000000..aeb1e39c
 +    out["points"] = pw; out["drops"] = {k: [float(a), float(b)] for k, (a, b) in drops.items()}
 +    # 5. second choice and green: told, in no bar
 +    tr = ~ev & (C["h"] > CROWN_UP); sh = np.isin(C["second"], (wide("evergreen"), 254)); G = np.array([w["check"] for w in walks]).sum(0); say("5. TOLD, IN NO BAR. " + ("The labeller's second choice was not kept. " if (C["second"] == 255).all() else f"Of the other plants' cells over 6 ft up, evergreen was the second choice in {_share((tr & sh).sum(), tr.sum())}, within 10 points of the first in {_share((tr & (C['second'] == wide('evergreen'))).sum(), tr.sum())}. ") + "GREEN in the photo, under 13 ft / 13 to 26 / 26 to 39: " + "; ".join(f"{k} " + " / ".join(_share((C["green"][m & (band == z)] > 0).sum(), (m & (band == z)).sum()) for z in range(3)) for k in PLANTS for m in [C["yk"] == wide(k)]) + f"; building and paving, which are not green, {_share(G[0, 1], G[0, 0])}.")
++    B = np.sum([w["before"] for w in walks], 0); out["before"] = B.tolist()
++    if B.sum():
++        say(f"   THE LABELLER USED BEFORE 2026-12-05, on the same cells: it names evergreen {_share(B[0].sum(), B[:2].sum())} of ITS plant cells. Of its {B[0].sum():,} evergreen cells today's calls {_share(B[0, 0], B[0].sum())} evergreen, {_share(B[0, 1], B[0].sum())} another plant, {_share(B[0, 2], B[0].sum())} no plant; of today's {B[:, 0].sum():,} it called {_share(B[1, 0], B[:, 0].sum())} another plant, {_share(B[2, 0], B[:, 0].sum())} none. By walk, its evergreen and today's: " + "; ".join(f"{w['id']} {sum(w['before'][0]):,} and {sum(r[0] for r in w['before']):,}" for w in walks) + ". Which of the two is right, no count here says.")
++    else:
++        say("   The labeller used before 2026-12-05 was not asked.")
 +    hp = C["h"] > CROWN_UP; say(f"   Over 6 ft up: green and named evergreen {int((hp & ev & (C['green'] > 0)).sum()):,}, green and not so named {int((hp & ~ev & (C['green'] > 0)).sum()):,}, so named and not green {int((hp & ev & (C['green'] == 0)).sum()):,}, neither {int((hp & ~ev & (C['green'] == 0)).sum()):,}. Green is no proof of a pine: ivy, moss and holly are green, and a dark pine against the sky may not be.")
 +    # 6. the crowns, cut twice
 +    y, x = row - j0, col - i0; ins = (y >= 0) & (x >= 0) & (y < H) & (x < W); at = np.zeros(len(C), np.uint8); at[ins] = std[y[ins], x[ins]]; cuts = {"the lidar's crowns": follow(C, row, col, ev, at, lidar, steps), "plain 10 ft tiles": follow(C, row, col, ev, at, None, steps)}
@@ -468,13 +760,15 @@ index 00000000..aeb1e39c
 +    """What a later telling needs of each crown that two walks or more voted on, or one named: privately"""
 +    o = []; win = (C["high"] == 0) & (C["out"] != 1); order = np.argsort(K["ids"], kind="stable"); cutp = np.searchsorted(K["ids"][order], np.arange(K["n"] + 1))
 +    for q in np.flatnonzero(K["voted"] | (K["fo"] > 0)):
-+        i = order[cutp[q]:cutp[q + 1]]; w = i[win[i]]; o.append(dict(id=int(q), e=round(float(np.median(E[i])), 2), n=round(float(np.median(N[i])), 2), lidar=bool(K["by"][i[0]]), kind=str(K["kind"][q]), place=str(K["place"][q]), walks_for=int(K["fo"][q]), against=int(K["ag"][q]), area=K["area"][q].tolist(), cells=len(i), evergreen=int(ev[i].sum()), green=int((C["green"][i] > 0).sum()), dots={steps[k]: int((C["out"][w] == k).sum()) for k in np.unique(C["out"][w])}))
++        i = order[cutp[q]:cutp[q + 1]]; w = i[win[i]]; o.append(dict(id=int(q), e=round(float(np.median(E[i])), 2), n=round(float(np.median(N[i])), 2), lidar=bool(K["by"][i[0]]), kind=str(K["kind"][q]), place=str(K["place"][q]), walks_for=int(K["fo"][q]), against=int(K["ag"][q]), area=K["area"][q].tolist(), cells=len(i), evergreen=int(ev[i].sum()), green=int((C["green"][i] > 0).sum()), before=int((C["old"][i] == 1).sum()) if (C["old"][i] < 255).any() else None, dots={steps[k]: int((C["out"][w] == k).sum()) for k in np.unique(C["out"][w])}))
 +    return o
 +
 +
 +def pick(C, E, N, ev, K, iw, say=say, most=12):
-+    """Twelve crowns for the owner, by how well they were seen and not by what a rule makes of them: four the labeller names, four that are green and not so named, four of neither; the best photo of each and the cells that outline it there"""
-+    U, n, e = K["photos"]; hp = C["h"] > CROWN_UP; cells = np.bincount(U[:, 0], weights=n, minlength=K["n"]); best = np.argsort(-cells); g = tally(K["ids"][hp], C["w"][hp]); gs = np.bincount(g[2], weights=C["green"][hp] > 0, minlength=len(g[1])) / g[1]; many = g[0][(g[1] >= 60) & (gs >= .3), 0]; green = np.bincount(many, minlength=K["n"]) >= 2; named = K["fo"] >= 1; ok = K["voted"]; groups = (("named evergreen", named), ("green, not so named", green & ~named), ("neither", ~green & ~named)); L = [[int(q) for q in best if ok[q] and m[q]] for _, m in groups]; take = [l[:most // 3] for l in L]
++    """Twelve crowns for the owner, by how well they were seen and not by what a rule makes of them: three the labeller names, three that only the labeller before it named, three that are green and not named, three of none of these; the best photo of each and the cells that outline it there"""
++    U, n, e = K["photos"]; hp = C["h"] > CROWN_UP; cells = np.bincount(U[:, 0], weights=n, minlength=K["n"]); best = np.argsort(-cells); g = tally(K["ids"][hp], C["w"][hp]); 
++    two = lambda m, least: np.bincount(g[0][(g[1] >= 60) & (np.bincount(g[2], weights=m[hp], minlength=len(g[1])) >= least * g[1]), 0], minlength=K["n"]) >= 2  # noqa: E731      (in two walks, 60 cells each)
++    green, was, named, ok = two(C["green"] > 0, .3), two(C["old"] == 1, .5), K["fo"] >= 1, K["voted"]; groups = (("named evergreen", named), ("so named only by the labeller before", was & ~named), ("green, not so named by either", green & ~named & ~was), ("none of these", ~green & ~named & ~was)); L = [[int(q) for q in best if ok[q] and m[q]] for _, m in groups]; take = [l[:most // len(groups)] for l in L]
 +    for a, l in enumerate(L):
 +        while sum(map(len, take)) < most and len(take[a]) < len(l):
 +            take[a].append(l[len(take[a])])
@@ -503,6 +797,8 @@ index 00000000..aeb1e39c
 +    for c in P:
 +        at[where(c)] = at.get(where(c), 0) + 1
 +    say("   Of the evergreens: " + (", ".join(f"{k.lower()} {v}" for k, v in sorted(at.items(), key=lambda q: -q[1])) or "none") + f". Of the {len(no)} told to be bare or ivy, {sum(c['walks_for'] > 0 for c in no)} were named evergreen by some walk. Of {n['both']} told to be both, {sum(c['walks_for'] > 0 for k, v in A.items() if v == 'both' for c in [of[k]])}.")
++    if any(c.get("before") is not None for c in P):
++        say(f"   Of the evergreens, {sum(2 * (c.get('before') or 0) >= c['cells'] for c in P)} had half their cells or more so named by the labeller before, {sum(2 * c['evergreen'] >= c['cells'] for c in P)} by today's.")
 +    d = {}; [d.__setitem__(k, d.get(k, 0) + v) for c in P for k, v in c["dots"].items()]; t = sum(d.values()); say("   Their dots, by any plant's name, one a 3 in cube of each walk: " + (", ".join(f"{k} {_share(v, t)}" for k, v in sorted(d.items(), key=lambda q: -q[1]) if v) or "none") + ".")
 +    best = max(at, key=at.get) if at else None; word = best if len(P) >= TOLD_MIN and best != "mixed" and at[best] >= MOST * len(P) else "NOT TOLD"; nxt = {"NOT NAMED": "the labeller: a lesson from curated public pictures of yard evergreens together with the owner's names; on Modal, ask first", "DISAGREE": "the labeller, as for NOT NAMED: it knows them from some sides only"}
 +    say(f"THE WORD, of {len(P)} crowns the owner calls evergreens ({TOLD_MIN} wanted, two thirds of them lost in one place): {word}. Next: {nxt.get(word) or NEXT[word]}."); return dict(word=word, at=at, n=n)
@@ -510,7 +806,7 @@ index 00000000..aeb1e39c
 +
 +# ---------------------------------------------------------------- the naming, and the door
 +
-+def name(d, net, kinds):
++def name(d, net, kinds, before=None):
 +    """Every photo of the walk that has raw depth, named as ground_labels.py's yard part names it, to the byte; beside it .y2: the second choice, and how far behind (255 = the whole way) -> how many"""
 +    from PIL import Image
 +
@@ -523,6 +819,8 @@ index 00000000..aeb1e39c
 +            continue
 +        nx, ny = (int(v) for v in np.fromfile(r, "<u2", count=2)); jj, ii = np.mgrid[0:ny, 0:nx]; img = np.asarray(Image.open(f).convert("RGB").resize((GL.YARD_W, GL.YARD_H), Image.BILINEAR), np.float32) / 255.
 +        L = net.run(None, {"pixels": ((img - [.485, .456, .406]) / [.229, .224, .225]).transpose(2, 0, 1)[None].astype(np.float32)})[0][0]; h, w = L.shape[1:]; L = L[:, np.clip(((jj + .5) / ny * h).astype(int), 0, h - 1), np.clip(((ii + .5) / nx * w).astype(int), 0, w - 1)].reshape(len(L), -1); a = L.argmax(0); p = np.exp(L - L.max(0)); p /= p.sum(0); i = np.arange(len(a)); top = p[a, i].copy(); p[a, i] = -1; b = p.argmax(0)
++        if before is not None:
++            o = RN.names_of(before[0], f, r)[2]; k_ = np.array([1 if v == "evergreen" else 2 if v in PLANTS else 0 for v in before[1]], np.uint8); RN.write_names(f[:-4] + ".y3", nx, ny, k_[o])
 +        RN.write_names(f[:-4] + ".yk", nx, ny, a); RN.write_names(f[:-4] + ".ade", nx, ny, lut[a]); RN.write_names(f[:-4] + ".y2", nx, ny, np.concatenate([b, np.clip(np.round(255 * (top - p[b, i])), 0, 255)])); done += 1
 +    json.dump(dict(kinds=list(kinds)), open(os.path.join(d, "yard-kinds.json"), "w")); return done
 +
@@ -537,9 +835,13 @@ index 00000000..aeb1e39c
 +        import hashlib
 +
 +        import replay_names as RN
-+        kinds = json.load(open(a[2]))["kinds"]; assert all(k in kinds for k in PLANTS), "its kinds lack one of evergreen, tree, shrub, plant"; net = RN.session(a[1])
-+        for d in a[3:]:
-+            say(f"  {os.path.basename(os.path.normpath(d)).split('-')[-1]}: {name(d, net, kinds):,} photos named (the labeller's file {hashlib.sha256(open(a[1], 'rb').read()).hexdigest()[:12]}, {len(kinds)} kinds).")
++        kinds = json.load(open(a[2]))["kinds"]; assert all(k in kinds for k in PLANTS), "its kinds lack one of evergreen, tree, shrub, plant"; net = RN.session(a[1]); dirs, before = a[3:], None
++        if dirs[:1] == ["--before"]:
++            was = json.load(open(dirs[2]))["kinds"]; before = (RN.session(dirs[1]), was); dirs = dirs[3:]
++            if "evergreen" not in was:
++                say("  The labeller before has no kind evergreen: it is not asked."); before = None
++        for d in dirs:
++            say(f"  {os.path.basename(os.path.normpath(d)).split('-')[-1]}: {name(d, net, kinds, before):,} photos named (the labeller's file {hashlib.sha256(open(a[1], 'rb').read()).hexdigest()[:12]}, {len(kinds)} kinds).")
 +        return None
 +    if a[:1] == ["read"] and len(a) in (4, 5):
 +        R = read(dict(np.load(a[1], allow_pickle=False)), lidar_tops(a[2]), a[4:] == ["--live"]); json.dump(R, open(a[3], "w")); return None
@@ -550,3 +852,269 @@ index 00000000..aeb1e39c
 +
 +if __name__ == "__main__":
 +    main(sys.argv[1:])
+diff --git a/scan/tools/pine_trail_yard.py b/scan/tools/pine_trail_yard.py
+new file mode 100644
+index 00000000..f4fac213
+--- /dev/null
++++ b/scan/tools/pine_trail_yard.py
+@@ -0,0 +1,202 @@
++#!/usr/bin/env python3
++"""
++THE MADE-UP YARDS OF pine_trail.py (docs/TWIN-TUNING.md 6.123): they prove the code, no number of a lot.
++  selftest()          yards of cells where the name "evergreen" is lost in a place that was planted: each must give its own word, by the lidar's crowns and by plain tiles, and a broken or a wrong input none; the naming against the map's update's own code, to the byte; what the owner told, followed
++  selftest("whole")   and through surfaces.py whole: the word off and on, every file and the log the same to the byte; what the watch counted against the files themselves
++"""
++import contextlib
++import glob
++import gzip
++import io
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++
++import pine_trail as PT  # noqa: E402
++
++FT = PT.FT
++NAMES = ["other", "tree", "sky", "building", "evergreen", "shrub", "plant"]; EV, TREE, SHRUB = (NAMES.index(k) for k in ("evergreen", "tree", "shrub"))
++W, H, I0, J0 = 260, 260, 12340, 54320      # (far from nought, so that a place in the log would be seen)
++IDS = [str(1700000000001 + i) for i in range(4)]
++STEPS = ["in the file", "one dot a 3 in cube of its walk", "a tree past 13 ft that four photos do not agree on", "under the ground"]
++
++
++def spot(i):
++    """The i-th crown's middle, in squares: every second 10 ft tile"""
++    return I0 + 5 + 20 * (i % 12), J0 + 5 + 20 * (i // 12)
++
++
++def made(crowns, lost=None, seed=1, over=None):
++    """crowns: [(how many, {walk: (photos, cells a photo, feet off, the share of each photo's cells named evergreen)}, green)]. lost: {step: (share of evergreen dots, of tree dots)} -> pines.npz as a dict, and the lidar's (heights, i0, j0)"""
++    g = np.random.default_rng(seed); R, E, N = [], [], []; V = np.zeros((H, W)); i = 0
++    for many, seen, green in crowns:
++        for _ in range(many):
++            ce, cn = spot(i); y, x = np.mgrid[-4:4, -4:4]; V[cn - J0 - 4:cn - J0 + 4, ce - I0 - 4:ce - I0 + 4] = 9 - .2 * np.hypot(x + .5, y + .5)
++            for w, (photos, cells, far, share) in seen.items():
++                for p in range(photos):
++                    r = np.zeros(cells, PT.CELL); r["w"], r["pic"], r["cell"] = w, 1000 * i + p, g.permutation(6912)[:cells]; r["h"] = g.uniform(7, 24, cells) * FT; r["d"] = (far + g.uniform(-1, 1, cells)) * FT; ev = np.arange(cells) < round(share * cells); r["yk"] = np.where(ev, EV, TREE); r["green"] = g.random(cells) < green
++                    r["second"], r["old"], r["near"] = 255, np.where(ev, 1, 2), r["d"] <= PT.NEAR_M; R.append(r); E.append((ce + g.uniform(-4, 4, cells)) * FT); N.append((cn + g.uniform(-4, 4, cells)) * FT)
++            i += 1
++    C, E, N = np.concatenate(R), np.concatenate(E), np.concatenate(N); u = g.random(len(C)); a = np.zeros((len(C), 2))
++    for k, (e, t) in (lost or {}).items():      # (each rule takes its own share of them all)
++        s = np.where(C["yk"] == EV, e, t); C["out"][(u >= a[:, 0]) & (u < a[:, 0] + s)] = k; a[:, 0] += s
++    import cloud_study as CS
++    m = C["near"] > 0; std = CS.standing_kinds(E[m], N[m], C["h"][m], C["yk"][m], NAMES, I0, J0, W, H, FT)[0]; walks = []
++    for w, n in enumerate(IDS):
++        c = C[C["w"] == w]; kinds = np.bincount(c["yk"], minlength=len(NAMES) + 1); fate = np.zeros((2, 4, 3), int); fate[:, 0, 0] = [(c["yk"] == EV).sum(), (c["yk"] != EV).sum()]
++        walks.append(dict(id=n, kinds=kinds.tolist(), all=kinds.tolist(), fate=fate.tolist(), photos=5, not_used=0, ever_photos=1, plant_photos=3, check=[[100, 2], [100, 20]], cubes=[10, 8, 1], before=[[5, 3, 1], [1, 50, 2], [0, 4, 90]], placed=True))
++    doc = dict(names=NAMES, steps=STEPS, found=[1000, 1000], points={n: 1000 for n in IDS}, grid=[I0, J0, FT], walks=walks); doc.update(over or {})
++    return dict(doc=json.dumps(doc), cells=C, e=E, n=N, std=std), (V, I0, J0)
++
++
++ALL = lambda *v: {w: v for w in range(3)}  # noqa: E731
++BARE = (34, ALL(4, 60, 20, 0.), .08)
++PINES = {      # the word: who sees what of eight pines beside 34 bare trees
++    "REACH": [(8, ALL(4, 60, 33, 1.), .4), BARE],
++    "OUTVOTED": [(8, {0: (3, 30, 15, 1.), 1: (3, 30, 15, 1.), 2: (12, 120, 15, 0.)}, .4), BARE],      # two walks for it, and the third stood before it four times as long
++    "THE NAME ARRIVES": [(8, ALL(4, 60, 15, 1.), .4), BARE],
++    "MIXED": [(4, ALL(4, 60, 33, 1.), .4), (4, ALL(4, 60, 15, 1.), .4), BARE],
++    "DISAGREE": [(8, {0: (4, 60, 15, 1.), 1: (4, 60, 15, 0.), 2: (4, 60, 15, 0.)}, .4), BARE],
++    "SELDOM NAMED": [(8, ALL(4, 60, 15, .1), .4), BARE],      # (the labeller calls them trees)
++    "NOT TOLD": [(3, ALL(4, 60, 15, 1.), .4), (20, ALL(4, 60, 20, 0.), .08)],
++}
++
++
++def _refused(what, f):
++    try:
++        with contextlib.redirect_stdout(io.StringIO()):
++            f()
++    except SystemExit as x:
++        assert what in str(x), (what, str(x)); return
++    raise AssertionError(f"not refused: {what}")
++
++
++def words(say):
++    """Each planted cause gives its own word; none of them is found where another was planted"""
++    for want, crowns in PINES.items():
++        D, L = made(crowns); log = []; before = {k: D[k].tobytes() for k in ("cells", "e", "n", "std")}; R = PT.read(D, L, say=log.append); assert R["word"] == want and R["words"] == [want, want] and not R["bad"], (want, R["word"], R["words"], R["count"], R["at"], R["bad"])
++        assert all(D[k].tobytes() == v for k, v in before.items()), "the print altered what it read"; bare = PT.read(D, (L[0] * 0, *L[1:]), say=lambda *_: None); assert bare["words"] == [want, want], ("a lidar that has nothing there takes nothing away", want, bare["words"])
++        assert all(len(v) < 890 for v in log) and not any(re.search(r"nan|inf\b|123[4-6]\d|54[3-5]\d\d\b|37[6-9]\d\.|165\d\d", v) for v in log), [v for v in log if len(v) >= 890 or "nan" in v][:2] or "a place in the log"
++        A = R["ask"]; assert len(A) == 12 and len({a["id"] for a in A}) == 12 and all(a["cells"] and a["walk"] in IDS for a in A), (want, len(A)); json.dumps(R)
++        if want == "SELDOM NAMED":
++            assert sum(a["group"] == "green, not so named by either" for a in A) >= 3, "pines the labeller misses are among those the owner is asked"
++        say(f"  {want}: " + ", ".join(f"{k.lower()} {v}" for k, v in R["count"].items() if v) + f"; the raw share named evergreen {100 * R['raw']:.0f}%")
++    # a lidar that joins a pine with the bare tree beside it, seen far more: the two cuts part, and there is no word
++    D, L = made([(1, ALL(4, 60, 15, 1.), .4), (1, ALL(12, 300, 15, 0.), .1)] * 8 + [BARE]); V = L[0].copy()
++    for i in range(0, 16, 2):
++        (a, n), (b, _) = spot(i), spot(i + 1); x = np.arange(a - I0 - 4, b - I0 + 4); V[n - J0 - 4:n - J0 + 4, x] = 9 - .1 * np.abs(x - x.mean())
++    R = PT.read(D, (V, *L[1:]), say=lambda *_: None); assert R["words"][1] == "THE NAME ARRIVES" and R["words"][0] != R["words"][1] and R["word"] == "NOT TOLD", R["words"]
++    # what a rule by walks does: two for and two against is no firm crown; four for and two against is
++    for fo, ag, want in ((2, 2, "DISPUTED"), (2, 1, "FIRM"), (3, 1, "FIRM"), (1, 0, "ONE WALK"), (0, 2, "NOT NAMED"), (0, 1, "SELDOM SEEN")):
++        D, L = made([(2, {w: (3, 40, 15, float(w < fo)) for w in range(fo + ag)}, .1)]); K = PT.follow(D["cells"], np.floor(D["n"] / FT).astype(int), np.floor(D["e"] / FT).astype(int), D["cells"]["yk"] == EV, np.zeros(len(D["e"]), np.uint8), None, STEPS); assert set(K["kind"]) == {want}, (fo, ag, K["kind"])
++    # a photo taken from too high is in the squares and in no dot
++    D, L = made(PINES["THE NAME ARRIVES"]); a = PT.read(D, L, say=lambda *_: None); D["cells"]["high"] = 1; b = PT.read(D, L, say=lambda *_: None); assert b["word"] == a["word"] and a["points"] != "NOT TOLD" and b["points"] == "NOT TOLD"
++
++
++def points(say):
++    """The dots: the rule that was planted is the one named"""
++    P = [(8, ALL(4, 120, 20, 1.), .4), (34, ALL(4, 120, 20, 0.), .08)]; go = lambda lost, c=P, **o: PT.read(*made(c, lost, over=o), say=lambda *_: None)["points"]  # noqa: E731
++    far = STEPS[2]
++    for lost, want in (({2: (.7, .7)}, f"LOST TO ONE RULE: {far}, AS TREES ARE"), ({2: (.7, .3)}, f"LOST TO ONE RULE: {far}, MORE THAN TREES"), ({2: (.3, .3), 3: (.35, .1)}, "LOST TO SEVERAL RULES"), ({2: (.2, .5)}, "KEPT AS OFTEN AS NOT"), ({1: (.5, .5), 2: (.05, .4)}, "KEPT AS OFTEN AS NOT")):
++        assert go(lost) == want, (lost, go(lost), want)
++    assert go({2: (.7, .7)}, c=[(1, ALL(4, 60, 20, 1.), .4), BARE]) == "NOT TOLD", "too few"; assert go({2: (.7, .7)}, found=[1000, 980]) == "NOT TOLD", "dots that do not find their photo"; say("  the dots: one rule as trees, one rule more than trees, several, kept; too few and unknown dots give no word")
++
++
++def broken(say):
++    """A broken or a wrong input is refused, or gives no word"""
++    D, L = made(PINES["REACH"]); doc = lambda **k: {**D, "doc": json.dumps({**json.loads(D["doc"]), **k})}; W0 = json.loads(D["doc"])["walks"]; q = lambda x, l=L, live=False: PT.read(x, l, live, say=lambda *_: None)  # noqa: E731, E741
++    _refused("kept unread", lambda: q(doc(walks=[{**W0[0], "id": PT.NEVER}, *W0[1:]]))); _refused("not the six walks", lambda: q(D, live=True)); _refused("no photo with names", lambda: q(doc(grid=None))); _refused("no photo with names", lambda: q(doc(walks=[{**w, "photos": 0} for w in W0]))); _refused("belong together", lambda: q({**D, "e": D["e"][1:]})); _refused("belong together", lambda: q(doc(steps=STEPS[:0] + ["x"]) | dict(cells=_with(D, out=3))))
++    _refused("heights of plants", lambda: PT.lidar_tops(dict(w=1, h=1))); _refused("kept unread", lambda: PT.main(["name", "a", "b", f"m1-{PT.NEVER}"])); _refused("nothing is told", lambda: q({**D, "cells": D["cells"][:0], "e": D["e"][:0], "n": D["n"][:0]}))
++    s = D["std"].copy(); s[s == 1] = 2; R = q({**D, "std": s}); assert R["word"] == "NOT TOLD" and R["points"] == "NOT TOLD" and R["bad"], "squares that are not the map's"
++    # held to the live update: its own numbers pass, and each wrong one voids it
++    six = [(n, *PT.LIVE[n]) for n in PT.SIX]; kin = lambda t: [round(1000 * (100 - t) / 100), 0, 0, 0, round(10 * t), 0, 0, 0]  # noqa: E731
++    live = lambda f=lambda i, p, d, t: (p, d, t): doc(walks=[{**W0[0], "id": n, "photos": p - 3, "not_used": 3, "all": kin(t)} for i, (n, *v) in enumerate(six) for p, d, t in [f(i, *v)]], points={n: f(i, *v)[1] for i, (n, *v) in enumerate(six)})  # noqa: E731
++    assert q(live(), live=True)["word"] == "REACH", "the live update's own numbers"
++    for f in (lambda i, p, d, t: (p + (i == 2), d, t), lambda i, p, d, t: (p, d * (.85 if i == 0 else 1), t), lambda i, p, d, t: (p, d * 1.07, t), lambda i, p, d, t: (p, d, t + 3 * (i == 4))):
++        R = q(live(f), live=True); assert R["bad"] and R["word"] == "NOT TOLD" and R["points"] == "NOT TOLD", R["bad"]
++    assert PT.LIVE[PT.SIX[0]] == (793, 484918, 9) and PT.NEVER not in PT.SIX
++    say("  refused: the walk kept unread, other walks than the six, parts that do not belong together, a lidar with no plants; void: other squares, other photos, other dots, another labeller's shares")
++
++
++def _with(D, **k):
++    C = D["cells"].copy()
++    for a, v in k.items():
++        C[a] = v
++    return C
++
++
++def the_owner(say):
++    """What the owner told, followed to where those crowns were lost"""
++    R = PT.read(*made(PINES["SELDOM NAMED"]), say=lambda *_: None); miss = [c for c in R["crowns"] if c["evergreen"] and not c["walks_for"]]; rest = [c for c in R["crowns"] if not c["evergreen"]]; assert len(miss) == 8; log = []; A = {str(c["id"]): "evergreen" for c in miss[:6]} | {str(c["id"]): "bare" for c in rest[:5]}; assert PT.told(R, A, log.append)["word"] == "NOT NAMED" and "the labeller" in log[-1]
++    for want in ("REACH", "OUTVOTED"):
++        R = PT.read(*made(PINES[want]), say=lambda *_: None); A = {str(c["id"]): "evergreen" for c in R["crowns"] if c["kind"] == "FIRM"}; assert len(A) == 8 and PT.told(R, A, log.append)["word"] == want
++    assert PT.told(R, dict(list(A.items())[:3]), log.append)["word"] == "NOT TOLD", "three are too few"; assert PT.told(R, {k: "ivy" for k in A}, log.append)["word"] == "NOT TOLD"; _refused("void", lambda: PT.told({**R, "bad": ["x"]}, A)); _refused("no word of the page", lambda: PT.told(R, {"999999": "evergreen"})); _refused("no word of the page", lambda: PT.told(R, {**A, next(iter(A)): "yes"})); _refused("no answer", lambda: PT.told(R, {}))
++    say("  what the owner told: a pine the labeller calls a tree comes out as NOT NAMED, one past 26 ft as REACH, one outvoted as OUTVOTED")
++
++
++def naming(say):
++    """The photos' names are the map's update's own, both files, to the byte; the second choice is never the first"""
++    from PIL import Image
++
++    import replay_names as RN
++    g = np.random.default_rng(4); kinds = NAMES
++    with tempfile.TemporaryDirectory(prefix="pines-") as d:
++        a = f"{d}/m1-1700000000001"; os.makedirs(a); json.dump([dict(name=f"key-{i:04d}.jpg", w=480, h=1067) for i in range(4)], open(f"{a}/keys-0000.json", "w")); json.dump(dict(kinds=kinds), open(f"{d}/yard.json", "w")); open(f"{d}/yard.onnx", "w").write("x")
++        for i in range(4):
++            Image.fromarray(g.integers(0, 255, (30, 14, 3), np.uint8)).resize((480, 1067)).save(f"{a}/key-{i:04d}.jpg")
++            if i != 3:
++                np.r_[np.array([72, 128], "<u2"), np.zeros(72 * 128, "<u2")].astype("<u2").tofile(f"{a}/key-{i:04d}.rdepth")
++        b = f"{d}/up"; shutil.copytree(a, b); assert PT.name(a, RN._Net(), kinds, (RN._Net(), kinds[::-1])) == 3; RN._update(b, f"{d}/yard.onnx", f"{d}/yard.json"); raw = lambda q, e: {os.path.basename(f): open(f, "rb").read() for f in glob.glob(f"{q}/*.{e}")}; assert all(len(raw(a, e)) == 3 and raw(a, e) == raw(b, e) for e in ("yk", "ade")), "the names are not the update's"  # noqa: E731
++        y, s, o = (np.fromfile(f"{a}/key-0000.{e}", np.uint8)[4:] for e in ("yk", "y2", "y3")); n = 72 * 128; assert len(s) == 2 * n and (s[:n] != y).all() and len(np.unique(y)) > 2; want = np.array([1 if k == "evergreen" else 2 if k in PT.PLANTS else 0 for k in kinds[::-1]])[y]; assert np.array_equal(o, want), "the labeller before, by its own list of kinds"
++        assert json.load(open(f"{a}/yard-kinds.json"))["kinds"] == kinds
++    say("  the naming: .yk and .ade as the map's update writes them, to the byte")
++
++
++def whole(say):
++    """Two evergreens, one near the path and one 32 ft off it, a bare tree and a house, walked by three, one photo of them taken from 9 ft up: through surfaces.py as the bench calls it"""
++    import roof_open_yard as RO
++    import square_looks_yard as YD
++    from PIL import Image
++    t0 = time.time(); here = os.path.dirname(os.path.abspath(__file__)); d = tempfile.mkdtemp(prefix="pines-"); ids = IDS[:3]; yk = ["other", "building", "turf", "tree", "sky", "evergreen", "shrub", "plant"]; z = yk.index
++    try:
++        G = YD.shoot(5, [(22, 30, 2, 12, 0, 16, YD.BUILT), (0, 7, -2, 3, 0, 15, YD.TREE), (10, 16, 20, 26, 0, 22, YD.TREE), (16, 20, -1, 3, 0, 14, YD.TREE)], walks=3, photos=70, apart=1, east=(-3, 24), off=(6, 14), pitch=(-12, 28)); raw_ev = 0
++        for n, w in zip(ids, G):
++            at = f"{d}/m1-{n}"; YD.files(at, w, [], yk); json.dump(dict(kinds=yk), open(f"{at}/yard-kinds.json", "w"))
++            for i, (k, nm) in enumerate(zip(w["ask"], w["names"])):
++                f = f"{at}/key-{i:04d}"; r = k["r"].ravel(); x = (k["V"][0, 3] + r * (YD.RAYS @ k["V"][:3, :3].T)[:, 0]) / FT; tree = nm.ravel() == 2; ev = tree & (x < 15.5); q = np.fromfile(f + ".yk", np.uint8); q = q[:4 + YD.NX * YD.NY]; q[4:][ev], q[4:][tree & ~ev] = z("evergreen"), z("tree"); q.tofile(f + ".yk"); a = np.fromfile(f + ".ade", np.uint8); a[4:][tree] = 6; a.tofile(f + ".ade"); s = np.fromfile(f + ".sem", np.uint8); s[4:4 + YD.NX * YD.NY][tree] = 3; s.tofile(f + ".sem")
++                raw_ev += int(ev.sum()); np.concatenate([q[:4], np.where(ev, 1, np.where(tree, 2, 0)).astype(np.uint8)]).tofile(f + ".y3"); c = np.where(ev[:, None], [45, 85, 45], np.where(tree[:, None], [112, 104, 98], [120, 120, 118])); Image.fromarray(c.reshape(YD.NY, YD.NX, 3).astype(np.uint8).repeat(4, 0).repeat(4, 1)).save(f + ".jpg", quality=95)
++        K = json.load(open(f"{d}/m1-{ids[0]}/keys-0.json")); up = max(range(len(K)), key=lambda i: int((np.fromfile(f"{d}/m1-{ids[0]}/key-{i:04d}.yk", np.uint8)[4:] == z("evergreen")).sum())); K[up]["view"][13] += 5 * FT; json.dump(K, open(f"{d}/m1-{ids[0]}/keys-0.json", "w")); p = f"{d}/m1-{ids[0]}/track-0.bin"; T = np.fromfile(p, "<f4").reshape(-1, 10); T[up, 3] += 5 * FT; T.tofile(p)
++
++        def make(name, study):
++            out = f"{d}/{name}"; os.makedirs(out); p = subprocess.run([sys.executable, f"{here}/surfaces.py", *[f"{d}/m1-{n}" for n in ids], "--colour", "--reach", "12", "--smooth", "--ade", "--deck-label", "--keep", f"{out}/surfaces-map.json", "--cloud", f"{out}/mapcloud.bin"], capture_output=True, text=True, env={**os.environ, "SURF_STUDY": study, "OPENBLAS_NUM_THREADS": "1"}); assert p.returncode == 0 and os.path.exists(f"{out}/mapcloud.bin"), (p.stdout + p.stderr)[-2500:]
++            raw = lambda f: re.sub(rb'"at": "20[^"]*Z"', b"", gzip.open(f).read(), count=1) if f.endswith(".bin") else open(f, "rb").read()  # noqa: E731      (the 3D file says when it was made, to the second)
++            return {f: raw(f"{out}/{f}") for f in sorted(os.listdir(out)) if f != "pines.npz"}, RO.plain(p.stdout + p.stderr, out)
++        off, on = make("off", "default tops"), make("on", "default tops pines"); assert off == on and len(off[0]) >= 4, ("the word changed something", [k for k in off[0] if off[0][k] != on[0].get(k)], [v for v in on[1].splitlines() if v not in off[1].splitlines()][:3])
++        D = dict(np.load(f"{d}/on/pines.npz")); doc, C = json.loads(str(D["doc"])), D["cells"]; log = []; R = PT.read(D, (np.zeros((4, 4)), 0, 0), say=log.append); assert not R["bad"], R["bad"]
++        assert sum(w["kinds"][z("evergreen")] for w in doc["walks"]) == raw_ev == sum(np.sum(w["fate"][0]) for w in doc["walks"]) == np.sum([w["before"][0] for w in doc["walks"]]), "the raw count is not the files'"; f0, f1 = doc["found"]; assert f0 > 300 and f1 >= .99 * f0, ("the dots do not find their cells", f0, f1)
++        said = re.search(r"kind 12\): ([\d,]+) of ([\d,]+) tree points", on[1]); n12 = int(said[1].replace(",", "")); inn = C["out"] == 0; mine = int((C["k12"][inn] > 0).sum()); assert n12 >= mine >= .97 * n12 > 0, ("kind 12", n12, mine); assert C["high"].sum() > 20 and (C["out"][C["high"] > 0] == 1).all() and C["near"][C["high"] > 0].any(), "the photo from 9 ft up: in the squares, in no dot"
++        far = (C["yk"] == z("evergreen")) & (C["d"] > 9); assert far.sum() > 300 and not C["near"][far].any() and (D["std"] == 2).sum() > 8, (int(far.sum()), int((D["std"] == 2).sum())); assert len([k for k in R["drops"] if R["drops"][k][0] > 0]) >= 2
++        say(f"  through surfaces.py: off against on, {len(off[0])} files and the log ({len(off[1].splitlines())} lines) the same to the byte; {raw_ev:,} cells named in the files and {raw_ev:,} counted; {f1:,} of {f0:,} tree dots found again; {mine:,} of the {n12:,} dots the map calls evergreen ({time.time() - t0:.0f} s)")
++        if os.environ.get("SHOW"):
++            [say("    | " + v) for v in log]
++    finally:
++        shutil.rmtree(d, ignore_errors=True) if not os.environ.get("KEEP") else say(d)
++
++
++def selftest(*more, say=print):
++    t0 = time.time(); words(say); points(say); broken(say); the_owner(say); naming(say)
++    if "whole" in more:
++        whole(say)
++    say(f"pine_trail selftest OK ({time.time() - t0:.0f} s)")
++
++
++if __name__ == "__main__":
++    selftest(*sys.argv[1:])
+diff --git a/scan/tools/pines.sh b/scan/tools/pines.sh
+new file mode 100644
+index 00000000..443c30d1
+--- /dev/null
++++ b/scan/tools/pines.sh
+@@ -0,0 +1,52 @@
++#!/usr/bin/env bash
++# S12's task `pines` (docs/TWIN-TUNING.md 6.123): where the evergreens of the second lot are lost between the walks' photos and the map. Six walks named afresh by the labeller the map's update uses, one map made of them by the bench's own steps, and the print
++# (pine_trail.py). Leave `walks` and `pack` alone: the walks are written here. Nothing live changes; no agent or person opens a photo; no Modal. Kept, private: study/twin-tune/pines-<run>.json.
++#   pines.sh [graph=cu1m] [before=yard-labeller-v3|no] [live=no]      before: the labeller the maps used until 2026-12-05, asked beside today's. live=no: not held to the live update of 2026-12-31 (then the print is of this map and of no other)
++#   pines.sh told=<run>                                               the crowns the owner has told of (pines-told-<run>.json, kept beside), followed to where they were lost; a minute
++# THE WALK KEPT UNREAD (docs/TWIN-TUNING.md 6.118 (8)): every asking of the store goes through ask(), which stops the run where that walk is named, and where a made map or a study pack is asked for (both hold it). scan/test/pines.test.js holds it to that.
++# Log: counts, shares, distances, kinds and walk ids.
++set -euo pipefail
++stop() { echo "$1"; exit 1; }
++KEPT=1798409126535; SIX="1798666624082 1796846156385 1796674435810 1796506957481 1796332044737 1796247961444"; FIRST=1798666624082; MAP=1796674435810
++ask() { local a; for a in "$@"; do case "$a" in *"$KEPT"*) stop "the walk kept unread is asked for: NOTHING IS READ" ;; maps-* | *study-r2*) stop "made maps and study packs hold the walk kept unread: neither is fetched here" ;; esac; done; node "$@"; }
++case "${ASKED:-} ${RUN:-} ${PACK:-} $*" in *"$KEPT"*) stop "the walk kept unread is named: NOTHING IS READ" ;; esac
++[[ "${RUN:-}" =~ ^[a-z0-9]{1,20}$ ]] || stop "run= wants a name of small letters and figures"; [ -z "${ASKED:-}" ] || stop "pines: leave walks empty, they are written in pines.sh"
++GRAPH=cu1m; BEFORE=yard-labeller-v3; LIVE=--live; TOLD=""
++for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; before=*) BEFORE="${w#*=}" ;; live=no) LIVE="" ;; told=*) TOLD="${w#*=}" ;; *) stop "pines: not a word it knows: $w" ;; esac; done
++[[ "$GRAPH" =~ ^[a-z0-9]{1,20}$ && "$BEFORE" =~ ^(no|[a-z0-9.-]{1,60})$ && "$TOLD" =~ ^[a-z0-9]{0,20}$ ]] || stop "graph=<run> before=<labeller>|no told=<run>"
++run() { "$@" 2>&1 | cut -c1-890; return "${PIPESTATUS[0]}"; }
++
++run python -I scan/tools/pine_trail.py --selftest $([ -n "$TOLD" ] || echo whole) || stop "THE SELF-TEST FAILED: nothing read"
++if [ -n "$TOLD" ]; then ask scan/tools/tune-r2.mjs get got "pines-$TOLD.json" "pines-told-$TOLD.json" > /dev/null || stop "that run, or what the owner told of it, is not kept"; run python -I scan/tools/pine_trail.py told "got/pines-$TOLD.json" "got/pines-told-$TOLD.json"; exit $?; fi
++
++# (the update's own word for which labeller: read where the update has it, so that the two cannot part)
++L=$(sed -nE 's/^ *YARD_LABELLER: *([a-z0-9.-]{1,60}) *$/\1/p' .github/workflows/scan-after-walk.yml | sort -u); [ -n "$L" ] && [ "$(wc -l <<< "$L")" = 1 ] || stop "which labeller the update uses could not be read"
++ask scan/tools/model-get.mjs "$L.onnx" yard.onnx && ask scan/tools/model-get.mjs "$L.json" yard.json || stop "the labeller could not be had"; echo "THE LABELLER: $L."
++OLD=(); if [ "$BEFORE" != no ]; then if ask scan/tools/model-get.mjs "$BEFORE.onnx" before.onnx && ask scan/tools/model-get.mjs "$BEFORE.json" before.json; then OLD=(--before before.onnx before.json); echo "ASKED BESIDE IT: $BEFORE."; else echo "$BEFORE is not to be had: today's alone."; fi; fi
++
++npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true
++rm -rf base got; mkdir base; ln -s "$PWD/scan" base/scan; ln -s "$PWD/public" base/public; : > base/m1-dirs.txt
++for W in $SIX; do
++  # (the parts the map's update reads, as the phone sent them)
++  ask scan/tools/twin-r2.mjs parts "$W" "base/m1-$W" 'cloud-*' 'labels-*' view-kind.bin view-rgb.bin view.json start.json owner-trunks.json live.json meta.json 'track-*' 'keys-*' 'key-*.sem' 'key-*.rdepth' 'key-*.sdepth' 'key-*.jpg' planes.json 'feet-*' 'pts-*' 'near-*' yard-labels.npz | tail -1
++  [ ! -f "base/m1-$W/refused.txt" ] && [ -s "base/m1-$W/meta.json" ] && ls "base/m1-$W"/key-*.jpg "base/m1-$W"/key-*.rdepth > /dev/null 2>&1 || stop "$W: the store did not give all of it: run it again"
++  # (the bench wants each walk twice: as sent, and the one it moves onto the map)
++  mkdir "base/raw-$W"; find "base/m1-$W" -maxdepth 1 -type f ! -name 'key-*' -exec cp -t "base/raw-$W" {} +
++  ask scan/tools/tune-r2.mjs get got "mend-$W.tar" > /dev/null && tar -xf "got/mend-$W.tar" -C base || stop "$W: its mended depth could not be had"; rm -rf got
++  echo -n " m1-$W" >> base/m1-dirs.txt
++done
++ask scan/tools/tune-r2.mjs get got "graph-$GRAPH.tar" > /dev/null || stop "that graph is not kept"; IN=$(tar -tf "got/graph-$GRAPH.tar") || stop "that graph could not be read"; [[ "$IN" != *"$KEPT"* ]] || stop "the graph $GRAPH was laid with the walk kept unread: another is wanted"; rm -rf got
++ask scan/tools/after-walk.mjs edits "base/m1-$FIRST" base/m1-edits.json | tail -1; [ -s base/m1-edits.json ] || stop "what the owner erased on the map could not be read"
++ask scan/tools/lidar-built.mjs "base/m1-$FIRST" base/m1-lidar.json | cut -c1-300; [ -s base/m1-lidar.json ] || stop "the lidar's file could not be read"
++bash scan/tools/tune-graph-in.sh "$GRAPH" base; for W in $SIX; do [ -s "base/raw-$W/onref.json" ] || stop "$W has no place in the graph $GRAPH"; done
++
++start=$(date +%s); D=(); for W in $SIX; do D+=("base/m1-$W"); done
++run python -I scan/tools/pine_trail.py name yard.onnx yard.json ${OLD[@]+"${OLD[@]}"} "${D[@]}" || stop "NOT NAMED: no map is made"; echo "  $(( $(date +%s) - start )) s to name them"
++for W in $SIX; do [ "$(ls "base/m1-$W" | grep -c '\.ade$')" = "$(ls "base/m1-$W" | grep -c '\.yk$')" ] && ls "base/m1-$W"/key-*.ade > /dev/null 2>&1 || stop "$W: photos without names"; done
++
++start=$(date +%s); (cd base && bash scan/tools/tune-make.sh "$MAP" maps-pines mend=yes far=25:1:never sky=2:15:30 study=default+pines) 2>&1 | cut -c1-890 | tee made.txt
++echo "  $(( $(date +%s) - start )) s to make the map"
++! grep -qE "left as the pack has it|no mended grids here|NO MAP IS MADE|Traceback" made.txt && [ "$(grep -c "put on the map again by its" made.txt)" = 6 ] || stop "NOT EVERY WALK WAS MOVED ONTO THE MAP WITH ITS MENDED DEPTH: nothing is told"
++[ -s "base/m1-$FIRST/pines.npz" ] || stop "THE MAP WAS NOT MADE: nothing is told"
++start=$(date +%s); run python -I scan/tools/pine_trail.py read "base/m1-$FIRST/pines.npz" base/m1-lidar.json "pines-$RUN.json" $LIVE || stop "NOTHING IS TOLD"
++echo "  $(( $(date +%s) - start )) s to read it"; ask scan/tools/tune-r2.mjs put "pines-$RUN.json"
