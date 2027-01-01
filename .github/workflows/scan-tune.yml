@@ -236,7 +236,7 @@ jobs:
             one() { W="$1"; { echo "=============================================================="; echo "walk $W"
               node scan/tools/twin-r2.mjs parts "$W" "sent-$W" meta.json live.json start.json 'cloud-*' 'labels-*' 'weak-*' 'weaklabels-*' 'track-*' 'keys-*' 'near-*' 'key-*.rdepth' 'key-*.sdepth' 'key-*.depth' 'key-*.sem' 2>&1 | tail -1
               if [ -f "sent-$W/refused.txt" ]; then echo "$W: the store did not answer for all of it: not kept"; rm -rf "sent-$W"; exit 0; fi
-              python -I scan/tools/tune_lag.py "sent-$W" "sent-$W" "lag2-$W.npz" --mend "mend2-$W"; [ -f "mend2-$W/ways.json" ] && tar -cf "mend2-$W.tar" "mend2-$W" && node scan/tools/tune-r2.mjs put "lag2-$W.npz" "mend2-$W.tar" || rm -f "mend2-$W.tar"; rm -rf "sent-$W" "mend2-$W"; } 2>&1 | cut -c1-890 > "said2-$W.txt"; }
+              python -I scan/tools/tune_lag.py "sent-$W" "sent-$W" "lag2-$W.npz" --mend "mend2-$W" | tee "why-$W.txt"; if grep -q "NOTHING TO PUT RIGHT HERE" "why-$W.txt"; then mkdir -p "mend2-$W"; echo "{}" > "mend2-$W/ways.json"; tar -cf "mend2-$W.tar" "mend2-$W" && node scan/tools/tune-r2.mjs put "mend2-$W.tar" || rm -f "mend2-$W.tar"; rm -rf "sent-$W" "mend2-$W"; return 0; fi; [ -f "mend2-$W/ways.json" ] && tar -cf "mend2-$W.tar" "mend2-$W" && node scan/tools/tune-r2.mjs put "lag2-$W.npz" "mend2-$W.tar" || rm -f "mend2-$W.tar"; rm -rf "sent-$W" "mend2-$W"; } 2>&1 | cut -c1-890 > "said2-$W.txt"; }
             export -f one; printf '%s\n' ${WALKS//,/ } | xargs -P 3 -I{} bash -c 'one {}'; cat said2-*.txt; for W in ${WALKS//,/ }; do [ -f "mend2-$W.tar" ] || { echo "NOT KEPT: $W"; exit 1; }; done; exit 0
           fi
           if [ "$WALKS" != "$REPLAY" ]; then
