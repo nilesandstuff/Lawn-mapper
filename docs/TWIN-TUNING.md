@@ -7344,3 +7344,9 @@ THE RUNS (S12, task eyes, walks empty; the scan site deployed first):
 | ev2 | the second lot's newest | ask=eaves lot=second from=pc2:g9a:v12+pcm:lm1:nm1 most=5 |
 | ev1, after ev2 | the first lot's | ask=eaves lot=first from=pc1:ly5:u11 most=8 |
 | evj, when all are answered | either, with its lot | judge=eaves lot=second |
+
+#### (6) THE QUESTIONS ARE UP, 2027-01-01 (S12 eyes ev2 53177770054 and ev1 53178042011, 2 min each, $0; scan deploy 53177551796)
+FIVE PLACES, 24 ft, each with more than one photo: three on the second lot (5, 4, 3 ft, all by pcm; best photo from 19, 22, 9 ft), two on the first (6, 6 ft, by pc1; 18, 15 ft); the dashes 8 to 9 in. None was left out for want of a photo or for the number.
+- pc2's 5 ft ARE ON THE MAP BY NOW: all of it lies along lines the live map has had since the later walks. HARD, and in the tool's favour (two ways found the same edge), but 5 ft, and no place to ask.
+- WITH FIVE, ONE "can't tell" ENDS W1 AS NOT TOLD, and none of five may be "no roof edge" for LIVE. Both follow from (3), which is not moved.
+
