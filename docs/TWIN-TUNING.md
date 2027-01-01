@@ -7675,3 +7675,6 @@ TO KNOW: nj8 and uj9 have the same two words, so the page cannot tell them from 
 4. A LOOK SENT WITH THE SURFACE ON is no word on the map: read by `looksOf` alone. The start page goes on counting it as looked at.
 5. A MAP GOES LIVE WITH THE CHOICE ONLY IF IT WAS ASKED 6.122'S STEP 0 AND HELD. uj9 missed S1 by half a point: before the repair and the join go live on the first lot, its map is asked again, and if it fails, the file is kept from saying the two words or the page from offering it. That is a step of that go-live.
 
+#### (16) LIVE ON THE SCAN SITE (scan deploy 53209340331, 2027-01-01), and the two trial maps asked themselves
+gs4 (S12 53209606992, nj3) and gs3 (53209825173, uj3), $0. Both files' own headers say they were made with the truer ground, so the choice shows on both trial pages. Their ground is that of nj4 and uj4 to every digit printed in (13), and every bar HOLDS: so what the owner can look at is what was measured. That closes the first item under (14)'s NOT CHECKED; the rest stands: no phone, no real file seen drawn.
+
