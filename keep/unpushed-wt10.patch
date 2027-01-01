@@ -50,6 +50,22 @@ index 13352d40..ec815311 100644
 +
 +NOT CHECKED: a phone; the real files; a real graphics card; how long a phone takes; whether the patchwork is as plain on the owner's yard. If a phone stops the worker for want of memory the page says it could not and goes back to every dot (tried with the worker and with the file missing, not with memory short).
 +TO KNOW: nj8 and uj9 have the same two words, so the page cannot tell them from the bundle. uj9 missed S1 by half a point: if that map goes live the choice shows by itself, unless it is ruled otherwise first.
+diff --git a/scan/public/eyes-tools.js b/scan/public/eyes-tools.js
+index 3bcb0792..24e534c7 100644
+--- a/scan/public/eyes-tools.js
++++ b/scan/public/eyes-tools.js
+@@ -25,6 +25,11 @@ export function standing(entries) {
+ }
+ /** What stands of a list, by key: the last said and not taken back. -> Map(key -> entry) */
+ export const latest = (entries, keyOf) => new Map(standing(entries).map((e) => [keyOf(e), e]));
++/**
++ * What stands of the looks at a pair of maps, by place, for ONE WAY OF DRAWING: '' every dot, 'surface' with the ground as one surface on
++ * (docs/TWIN-TUNING.md 6.122 (14)). The ways are told apart BEFORE the latest is taken: a word on the one never hides a word on the other.
++ */
++export const looksOf = (entries, trial, way = '') => latest((entries || []).filter((e) => e && (e.undo || (e.trial === trial && (e.ground || '') === way))), (e) => e.place);
+ 
+ /**
+  * What the owner says, kept: put into the file on the site, and until then held on this phone, each entry under a name of
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
 index 64a9407a..0d9c3430 100644
 --- a/scan/public/ground-sheet.js
@@ -162,10 +178,18 @@ index 64a9407a..0d9c3430 100644
    return out;
  }
 diff --git a/scan/public/together-trial.js b/scan/public/together-trial.js
-index 55424f52..a79333d7 100644
+index 55424f52..ad33f780 100644
 --- a/scan/public/together-trial.js
 +++ b/scan/public/together-trial.js
-@@ -15,9 +15,9 @@ const SAYS = [['today', 'Today'], ['trial', 'On trial'], ['same', 'The same'], [
+@@ -8,16 +8,16 @@
+  * SLICE of the yard is shown from the side, level with the ground, because a ground a few inches off cannot be seen from
+  * above. What the owner says is kept (eyes-tools.js keeper), and is a word beside the measures, not a number in them.
+  */
+-import { keeper, latest, readTrial } from '/eyes-tools.js';
++import { keeper, looksOf, readTrial } from '/eyes-tools.js';
+ 
+ const $ = (s) => document.querySelector(s), FT = 0.3048;
+ const SAYS = [['today', 'Today'], ['trial', 'On trial'], ['same', 'The same'], ['cant', "Can't tell"]];
  const NAME = { a: "TODAY'S MAP", b: 'THE ONE ON TRIAL' };
  const other = (k) => (k === 'a' ? 'b' : 'a');
  
@@ -177,18 +201,19 @@ index 55424f52..a79333d7 100644
    const status = (t) => { $('#status').textContent = t; };
    document.body.classList.add('two'); document.title = 'Two maps of your yard'; $('strong').textContent = 'Two maps of your yard'; $('#walk-link').hidden = true; $('#walk-link').previousSibling.textContent = '';
    const res = await at('trial.json', { cache: 'no-store' }).catch(() => null);
-@@ -28,7 +28,10 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
+@@ -28,7 +28,11 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
    // everything the page had goes under "More ways to look"
    for (const el of [$('#walks'), ...document.querySelectorAll('main > .row, main > #legend, main > details')]) $('#two-more').append(el);
    $('#two').hidden = false; $('#two-what').textContent = `${T.say}${T.live ? '' : " (Today's map is made anew here and may differ a little.)"}`;
 +  // "Ground" stands on the stage, within the thumb's reach, and its line with the trial's own
 +  $('#stage').append($('#ground-box')); $('#two-what').before($('#ground-say'));
    stageUp();
-+  const ground = groundUp(status);
++  let way = '';      // how the ground is drawn: 'surface' while one surface is on, whichever map is on the stage. A word is of the one way or of the other, and each place has its own of both
++  const ground = groundUp(status, () => { noted(); way = ground.on() ? 'surface' : ''; if (on !== 'b') seen.delete('b'); words(); });      // (a note begun is kept as of the way it was begun in; and the new map, when it was off the stage, was not looked at in this way yet)
    const { scene, camera, controls, renderer } = view(), have = {};
    let seen = new Set();      // which of the two were on the stage at the place that is on now
    let on = only || 'a', place = null, sliced = true, reading = false, ready = false;
-@@ -44,12 +47,14 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
+@@ -44,12 +48,14 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
    async function read(k) {
      reading = true; label(); let over = false;      // (bytes still on their way when the reading failed must not write over what is said of it)
      try {
@@ -204,7 +229,7 @@ index 55424f52..a79333d7 100644
        if (k === 'b') L.group.position.set(T.shift[0], T.shift[2], -T.shift[1]);
        L.floor.visible = $('#floor').checked && !(place && sliced); L.lidar.visible = $('#lidar').checked && !(place && sliced);
        have[k] = L; status('');
-@@ -69,7 +74,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
+@@ -69,7 +75,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
      if (reading) return;
      if (!have[k]) { if (only) { const u = new URL(location.href); u.searchParams.set('only', k); if (place) u.searchParams.set('at', place.id); location.href = u; return; } if (!(await read(k))) { label(); return; } }
      on = k; seen.add(k); for (const [n, L] of Object.entries(have)) L.group.visible = n === k;
@@ -213,17 +238,26 @@ index 55424f52..a79333d7 100644
    }
  
    /* ---- where the camera stands: only a chip or the owner's fingers move it, never the switch ---- */
-@@ -135,7 +140,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
+@@ -116,7 +122,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
+   /* ---- what the owner says ---- */
+   const keep = keeper({ name: `eyes-looks:${lot}`, list: 'looks', fetchIt: (init) => at('looks.json', init), tell: (t, bad = false) => { $('#two-kept').textContent = t; $('#two-kept').classList.toggle('bad', bad); }, changed: () => words() });
+   const key = () => (place ? place.id : 'yard');
+-  const mine = () => latest(keep.entries().filter((e) => e.undo || e.trial === T.id), (e) => e.place);
++  const mine = () => looksOf(keep.entries(), T.id, way);
+   function chips() {
+     const box = $('#chips'), done = mine(); box.textContent = '';
+     for (const p of [null, ...T.places]) {
+@@ -135,7 +141,7 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
    /** The note in the box, when it is open: a word given, or another place looked at, before `Keep the note` loses nothing. */
    const typed = () => ($('#note-box').hidden ? null : $('#note').value.trim());
    const noted = () => { const t = typed(), e = mine().get(key()); $('#note-box').hidden = true; if (t !== null && t !== (e?.note || '')) put({ say: e?.say || '', note: t }); };
 -  const put = (o) => { keep.add({ trial: T.id, place: key(), both: only ? null : seen.size > 1, ...o }); words(); };
-+  const put = (o) => { keep.add({ trial: T.id, place: key(), both: only ? null : seen.size > 1, ...(ground.on() ? { ground: 'surface' } : {}), ...o }); words(); };
++  const put = (o) => { keep.add({ trial: T.id, place: key(), both: only ? null : seen.size > 1, ...(way ? { ground: way } : {}), ...o }); words(); };
    for (const [k, t] of SAYS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.say = k; b.textContent = t; b.addEventListener('click', () => { const e = mine().get(key()), note = typed() ?? (e?.note || ''); $('#note-box').hidden = true; if (e?.say !== k || note !== (e?.note || '')) put({ say: k, note }); }); $('#said').append(b); }
    $('#two-undo').addEventListener('click', () => { const e = mine().get(key()); if (e) { keep.add({ undo: e.id }); words(); } });
    $('#two-note').addEventListener('click', () => { const b = $('#note-box'); b.hidden = !b.hidden; if (!b.hidden) { $('#note').value = mine().get(key())?.note || ''; $('#note').focus(); b.scrollIntoView({ block: 'end' }); } });
 diff --git a/scan/public/together-view.js b/scan/public/together-view.js
-index 974f2469..768fe1fc 100644
+index 974f2469..103572d7 100644
 --- a/scan/public/together-view.js
 +++ b/scan/public/together-view.js
 @@ -17,6 +17,7 @@
@@ -266,7 +300,7 @@ index 974f2469..768fe1fc 100644
 +  $('#status').textContent = said = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
  }
  
-+const groundUp = (tell) => (ground = groundChoice({ THREE, uni, tell }));
++const groundUp = (tell, changed) => (ground = groundChoice({ THREE, uni, tell, changed }));
 +
  /** The stage: the canvas, the camera and the fingers. Once. */
  function stageUp() {
@@ -366,20 +400,22 @@ index 974f2469..768fe1fc 100644
      if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots are ones most other looks don't agree with; the ones only one look ever saw are drawn half way, and "only confirmed dots" leaves those of walls and ground out too${T.hdr.line ? '. Faint: other looks did not see it there, or a better place stands on its own line of sight' : ''}`;
    }
 diff --git a/scan/public/together.html b/scan/public/together.html
-index 81fea1c6..517e01ff 100644
+index 81fea1c6..1489c09c 100644
 --- a/scan/public/together.html
 +++ b/scan/public/together.html
-@@ -28,6 +28,9 @@
+@@ -28,6 +28,11 @@
    .two #stage { height: max(230px, 100svh - 372px); }
    #two-say { position: absolute; left: 8px; top: 8px; padding: 5px 10px; border-radius: 8px; background: #000b; border: 1px solid #64748b; font-size: .9rem; pointer-events: none; }
    #two-say b { color: #fff; }
 +  /* the switch's own place for "Ground": on the stage, by the thumb, and only while the new map is on it */
 +  #stage #ground-box { position: absolute; left: 8px; bottom: 8px; padding-left: 9px; border-radius: 8px; background: #000b; } #stage #ground { padding: 10px 6px; font-size: .88rem; background: #000; border-color: #64748b; }
-+  .two #ground-say { display: block; margin: 2px; min-height: 2.6em; font-size: .9rem; } #ground-say:not([hidden]) + #two-what { display: none; }      /* (one line of words at a time, or what is answered with is pushed off the phone) */
++  #ground-say > :not(.on) { display: none; } .two #ground-say { display: grid; margin: 2px; min-height: 2.6em; font-size: .9rem; } .two #ground-say > * { display: block; grid-area: 1 / 1; } .two #ground-say > :not(.on) { visibility: hidden; }      /* (its texts one over another: as high on either map) */
++  #ground-say:not([hidden]) + #two-what { display: none; }      /* (one line of words at a time, or what is answered with is pushed off the phone) */
++  @media (max-width: 352px) { #stage #ground-box { bottom: 56px; } }      /* (there is no room for it beside the slice's button) */
    #slice { position: absolute; right: 8px; bottom: 8px; padding: 10px 11px; font-size: .88rem; background: #000b; border-color: #64748b; }
    #again { position: absolute; inset: 0; margin: auto; width: 240px; height: 74px; }
    #two button { touch-action: manipulation; }
-@@ -66,6 +69,12 @@
+@@ -66,6 +71,12 @@
      <div id="note-box" hidden><textarea id="note" rows="3" maxlength="2000" placeholder="Anything you want to say about it"></textarea><button type="button" id="note-keep">Keep the note</button></div>
      <details id="two-more"><summary>More ways to look</summary></details>
    </div>
@@ -392,20 +428,51 @@ index 81fea1c6..517e01ff 100644
    <div id="edges-say" class="dim" hidden></div>
    <div class="row" id="walks"></div>
    <div class="row">
+@@ -99,6 +110,7 @@
+       <option value="1">drawn like the rest</option>
+     </select></label> <span class="dim" id="doubt-say"></span>
+   </div>
++  <div class="row dim" id="ground-more" hidden></div>
+   <div id="legend" class="dim"></div>
+   <details>
+     <summary>How to use this</summary>
+diff --git a/scan/test/eyes.test.js b/scan/test/eyes.test.js
+index 5cba7c2e..76dd38d8 100644
+--- a/scan/test/eyes.test.js
++++ b/scan/test/eyes.test.js
+@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'no
+ import { join } from 'node:path';
+ import { tmpdir } from 'node:os';
+ import { eyes, same, whyNot, standing, FILE, MAX_SAID } from '../src/eyes.js';
+-import { ANSWERS, answerOf, entryOf, joined, keeper, latest, readAsks, readTrial, standing as kept_ } from '../public/eyes-tools.js';
++import { ANSWERS, answerOf, entryOf, joined, keeper, latest, looksOf, readAsks, readTrial, standing as kept_ } from '../public/eyes-tools.js';
+ import { waiting } from '../public/eyes-wait.js';
+ import { run, mayPut, mayDrop } from '../tools/eyes-r2.mjs';
+ 
+@@ -63,6 +63,9 @@ const asker = (R2, admin = true) => (method, q, body, h = {}) => { const u = `ht
+   const e = entryOf({ say: 'deck' }, 5); assert.ok(e.id && e.at === '1970-01-01T00:00:00.005Z'); assert.notEqual(entryOf({}, 5).id, e.id);
+   const f = joined({ v: 1, other: 7, l: [{ id: 'a' }] }, 'l', [{ id: 'a', x: 1 }, { id: 'b' }]); assert.deepEqual(f, { v: 1, other: 7, l: [{ id: 'a' }, { id: 'b' }] }, 'what is there stays as it is'); assert.deepEqual(joined(null, 'l', []), { v: 1, l: [] });
+   const L = [{ id: '1', k: 'p', s: 1 }, { id: '2', k: 'p', s: 2 }, { id: '3', k: 'q', s: 3 }, { id: '4', undo: '2' }, null]; const m = latest(L, (x) => x.k); assert.equal(m.get('p').s, 1, 'the last taken back, the one before it stands'); assert.equal(m.get('q').s, 3); assert.equal(latest(null, String).size, 0);
++  // a look with the ground drawn as one surface is of that drawing: neither way hides or takes back the other's word, whichever was said last (docs/TWIN-TUNING.md 6.122 (14))
++  const W = [{ id: 'a', trial: 't', place: '1', say: 'today' }, { id: 'b', trial: 't', place: '1', say: 'trial', ground: 'surface' }, { id: 'c', trial: 't', place: '2', say: 'same', ground: 'surface' }, { id: 'd', trial: 'older', place: '2', say: 'same' }], of = (e, w) => [...looksOf(e, 't', w)].map(([k, v]) => k + v.say).join();
++  assert.equal(of(W), '1today'); assert.equal(of(W, 'surface'), '1trial,2same'); assert.equal(of([...W, { id: 'e', undo: 'b' }]), '1today'); assert.equal(of([...W, { id: 'e', undo: 'b' }], 'surface'), '2same'); assert.equal(of([...W, { id: 'e', trial: 't', place: '1', say: 'trial' }]), '1trial'); assert.equal(looksOf(null, 't').size, 0);
+ }
+ /* ---- held on the phone until the site has it ---- */
+ {
 diff --git a/scan/test/together.test.js b/scan/test/together.test.js
-index f71c649c..5c8e9a32 100644
+index f71c649c..f4e33f98 100644
 --- a/scan/test/together.test.js
 +++ b/scan/test/together.test.js
 @@ -5,6 +5,8 @@ import { gzipSync } from 'node:zlib';
  import { readFileSync } from 'node:fs';
  import { parseTogether, readTogether } from '../public/together-file.js';
  import { edgeLines, along, strokes, inOrder, besides, looks, edgeFeet, edgeSays, edgeHeights, FOOT } from '../public/roof-edges.js';
-+import { AS_IS, LOOSE, laid, standing, truerGround } from '../public/together-ground.js';
++import { AS_IS, LOOSE, WORDS, groundChoice, laid, standing, truerGround } from '../public/together-ground.js';
 +import { MAKES, drawn, groundSheet, heightAt, plates, pressed, tints } from '../public/ground-sheet.js';
  import { PART, twin, plants } from '../src/twin.js';
  
  const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
-@@ -135,4 +137,42 @@ const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true,
+@@ -135,4 +137,84 @@ const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true,
    for (const r of [no, np]) { assert.equal(r.status, 404); assert.match(r.headers.get('Cache-Control'), /no-store/); }
    assert.deepEqual(seen, []); assert.ok(!PART.test('roof-edges/-90,40.json'));
  }
@@ -443,22 +510,64 @@ index f71c649c..5c8e9a32 100644
 +  const src = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url), 'utf8'), html = src('together.html'), view = src('together-view.js'), trial = src('together-trial.js'), g = src('together-ground.js');
 +  assert.match(html, /<div class="row" id="ground-row" hidden>/); assert.match(html, /<select id="ground">\s*<option value="dots">every dot<\/option>/); assert.match(view, /sheet: \{ value: 0 \}/); for (const l of view.split('\n')) if (/\blay\b/.test(l.replace(/\/\/.*$/, '').replace(/attribute float lay;/, ''))) assert.match(l, /sheet > 0\.5|onIt \? lay/, l);
 +  // of two maps the new one alone is offered it; a word given while it is on says so; and its file is read again by the very address it had
-+  assert.match(trial, /if \(k === 'b'\) ground\.offer\(/); assert.equal(trial.match(/ground\.offer\(/g).length, 1); assert.match(trial, /ground\.on\(\) \? \{ ground: 'surface' \}/); assert.equal(trial.match(/\/api\/scan\/eyes\?/g).length, 1);
++  assert.match(trial, /if \(k === 'b'\) ground\.offer\(/); assert.equal(trial.match(/ground\.offer\(/g).length, 1); assert.match(trial, /way = ground\.on\(\) \? 'surface' : ''/); assert.match(trial, /\.\.\.\(way \? \{ ground: way \} : \{\}\)/); assert.equal(trial.match(/\/api\/scan\/eyes\?/g).length, 1);
 +  // only the page's own two files know of it, and the worker's files are there
 +  for (const m of src('ground-worker.js').matchAll(/from '\/([a-z-]+\.js)'/g)) assert.ok(src(m[1]).length); assert.match(g, /from '\.\/ground-sheet\.js'/); assert.ok(g.includes("new Worker('/ground-worker.js', { type: 'module' })"));
++}
++// THE CHOICE ITSELF, on a page of nothing but its own boxes: who is offered it, what stands when nothing was picked, what the worker is handed, and what is left when it fails
++{
++  const page = () => { const M = new Map(), el = () => ({ hidden: true, textContent: '', value: 'dots', kids: [], on: {}, addEventListener(t, f) { this.on[t] = f; }, replaceChildren(...k) { this.kids = k; } }); return { q: (s) => { if (!M.has(s)) M.set(s, el()); return M.get(s); } }; };
++  class Attr { constructor(a) { this.array = a; } onUpload() {} } class Geo { constructor() { this.attributes = {}; } setAttribute(k, v) { this.attributes[k] = v; } setIndex(v) { this.index = v; } setDrawRange() {} } class Thing { constructor(g, m) { this.geometry = g; this.material = m; this.kids = []; this.visible = true; } add(o) { this.kids.push(o); } }
++  const THREE = { BufferAttribute: Attr, BufferGeometry: Geo, Points: Thing, Mesh: Thing, Sphere: class {}, ShaderMaterial: class { constructor(o) { Object.assign(this, o); } clone() { return { ...this }; } } };
++  const was = { document: globalThis.document, Worker: globalThis.Worker }, truer = { n: 3, under: 'sheet', heights: 'own-heights', grid: 'the grid', middle: 'the middle' }, tick = (ms = 0) => new Promise((ok) => setTimeout(ok, ms));
++  const made = () => { const P = page(), jobs = [], said = [], ways = [], uni = { smin: { value: 0 }, doubt: { value: 0 } }; globalThis.document = { querySelector: P.q, createElement: () => ({}) }; globalThis.Worker = class { constructor(u) { assert.equal(u, '/ground-worker.js'); jobs.push(this); } postMessage(m) { this.got = m; } terminate() { this.ended = true; } };
++    const C = groundChoice({ THREE, uni, tell: (t) => { said.push(t); P.q('#status').textContent = t || 'the page\'s own words'; }, changed: () => ways.push(C.on()) }), pick = (v) => { P.q('#ground').value = v; P.q('#ground').on.change({ target: { value: v } }); };
++    const map = () => ({ sheet: { value: 0 }, plates: null, group: new Thing(), walks: [0, 1].map(() => ({ pts: new Thing(new Geo(), new THREE.ShaderMaterial({ uniforms: {} })) })) }), seen = () => P.q('#ground-say').kids.filter((k) => k.className === 'on').map((k) => k.textContent).join(); return { P, C, jobs, said, ways, pick, map, seen }; };
++  const out = () => ({ lay: new Int16Array(3), loose: new Uint32Array([0]), at: new Float32Array(30), tint: new Uint8Array(6), seen: new Uint8Array([5, 0, 0, 5]), sure: new Uint8Array([5, 0, 0, 0]), many: 2, walks: [{ start: 0, n: 2 }, { start: 2, n: 1 }] });
++  try {
++    // a file without the two words: no box, no line, nothing worked out whatever is picked
++    for (const h of [{}, { ...truer, under: 'at44' }, { ...truer, heights: undefined }]) { const { P, C, jobs, pick, map } = made(), L = map(); C.offer(L, h, { file: 'u', trial: true }); C.show(L); for (const b of ['#ground-box', '#ground-row', '#ground-say', '#ground-more']) assert.equal(P.q(b).hidden, true, b); pick('one'); assert.equal(jobs.length, 0); assert.equal(C.on(), false); assert.equal(L.sheet.value, 0); }
++    // of two maps: the box on the new one alone; off, and nothing asked of the phone, until it is picked; the worker gets that map's own address
++    const { P, C, jobs, said, ways, pick, map, seen } = made(), a = map(), b = map(); C.show(a); assert.equal(P.q('#ground-box').hidden, true); C.offer(b, truer, { file: 'the new map', free: () => {}, trial: true }); C.show(b); assert.equal(P.q('#ground-box').hidden, false); assert.equal(P.q('#ground-say').hidden, true); await tick(); assert.deepEqual([jobs.length, C.on(), b.sheet.value, ways.length], [0, false, 0, 0]);
++    // it fails before it began: the signal is named and not the phone; while it works: the phone. Either way every dot again
++    pick('one'); assert.deepEqual(jobs[0].got, { url: 'the new map' }); assert.equal(C.on(), false, 'not before it is worked out'); jobs[0].onerror({}); await tick(); assert.deepEqual([said.at(-1), P.q('#ground').value, C.on(), b.sheet.value], [WORDS.notCome, 'dots', false, 0]); assert.match(WORDS.notCome, /no signal/); assert.equal(P.q('#ground-say').hidden, true, 'not picked any more');
++    pick('one'); assert.equal(said.at(-1), '', 'what was said of the failure goes with the next try'); jobs[1].onmessage({ data: { begun: true } }); jobs[1].onerror({}); await tick(); assert.match(said.at(-1), /the phone stopped it/); assert.equal(C.on(), false); pick('one'); jobs[2].onmessage({ data: { error: 'no such thing' } }); await tick(); assert.match(said.at(-1), /\(no such thing\)/);
++    // it comes at last: nothing of the failure or the waiting is left standing
++    pick('one'); await tick(300); assert.deepEqual([said.at(-1), seen()], [WORDS.work, WORDS.work], 'it is long about it, and says so'); jobs[3].onmessage({ data: { begun: true } }); jobs[3].onmessage({ data: out() }); await tick(); assert.equal(P.q('#status').textContent, 'the page\'s own words'); assert.deepEqual([C.on(), b.sheet.value, a.sheet.value, b.plates.visible, ways.join(), jobs.every((j) => j.ended)], [true, 1, 0, true, 'true', true]);
++    // two maps: every text stands in the line on either, one of them seen, so it is as high on both; and both say what a word given now is kept as
++    const texts = () => P.q('#ground-say').kids.map((k) => k.textContent).join('|'), t = texts(); assert.equal(seen(), WORDS.whatTrial); C.show(a); assert.equal(seen(), WORDS.other); assert.equal(texts(), t); assert.equal(P.q('#ground-say').hidden, false); assert.equal(P.q('#ground-box').hidden, true); assert.ok(C.on(), 'still on while today\'s map is looked at'); for (const w of [WORDS.whatTrial, WORDS.other]) assert.match(w, /What you say now is kept as said of/); C.show(b);
++    // the plates: counted once a tap, and not at all while every dot is drawn; but right again when it is picked anew
++    const plates = () => b.plates.geometry.index.array.length / 12; assert.equal(plates(), 2); let i0 = b.plates.geometry.index, n = 0; const now = () => { if (b.plates.geometry.index !== i0) n++; i0 = b.plates.geometry.index; }; for (const w of b.walks) { w.pts.visible = false; C.refresh(); now(); } assert.equal(n, 0); await tick(); now(); assert.deepEqual([n, plates()], [1, 0]);
++    b.walks[0].pts.visible = true; C.refresh(); await tick(); assert.equal(plates(), 1); now(); pick('dots'); assert.deepEqual([C.on(), b.sheet.value, b.plates.visible, ways.join()], [false, 0, false, 'true,false']); n = 0; b.walks[1].pts.visible = true; C.refresh(); await tick(); now(); assert.equal(n, 0, 'not counted while it is not seen'); pick('one'); assert.equal(plates(), 2); assert.equal(jobs.length, 4, 'worked out once');
++    // the page's words are true of every faint dot: also of ground that got no surface
++    assert.match(WORDS.more, /too few dots or too scattered/); assert.match(WORDS.more, /whatever "Doubtful dots" says/);
++  } finally { Object.assign(globalThis, was); }
++}
++{
++  // WHICH DOTS EACH OF THE TWO DRAWINGS SHOWS, AND HOW HIGH: the shader's own lines, read out of the page and reckoned here (`sheet` 0 off, 1 the surface's drawing, 2 the loose dots')
++  const view = readFileSync(new URL('../public/together-view.js', import.meta.url), 'utf8'), one = (re) => { const m = view.match(re); assert.ok(m, String(re)); return m[1]; };
++  const on = one(/bool (onIt = [^;]+);/), at = one(/vec3 p = vec3\(position\.x, ([^;]+), -position\.y\) \* 0\.01;/), gone = one(/bool gone = ([^;]+);/), big = one(/gl_PointSize = clamp\(size \* px \* \(([^;]+)\) \/ max\(d, 0\.4\)/);
++  const f = new Function('sheet', 'lay', 'asked', 'doubt', `const ${on}; const position = { z: 777 }, usedOnly = 0, kept = true, over = 0, hmax = 1e6, seen = 5, smin = 0, d = 9, heard = 1; const weak = asked < 99.5 && !onIt, once = asked > 200.5 && heard > 0.5 && doubt < 0.5 && !onIt && !loose; return [!(${gone}), ${at}, ${big}];`), abs = Math.abs; globalThis.abs = abs;
++  try {
++    for (const lay of [-50, 120, LOOSE, AS_IS]) assert.deepEqual(f(0, lay, 180, 0), [true, 777, 3], `off: every dot, where it lies (${lay})`);
++    assert.deepEqual(f(1, 120, 180, 0), [true, 120, 3]); assert.deepEqual(f(1, 120, 20, 0), [true, 120, 3], 'pressed: whole, its doubt was of its height'); assert.deepEqual(f(1, LOOSE, 180, 0)[0], false, 'loose ground is left to the other drawing'); assert.deepEqual(f(1, AS_IS, 180, 0), [true, 777, 3], 'a tree or a wall: as ever');
++    assert.deepEqual([f(2, 120, 180, 0)[0], f(2, AS_IS, 180, 0)[0]], [false, false]); assert.deepEqual(f(2, LOOSE, 180, 0), [true, 777, 1], 'loose: where it lies, and small'); assert.deepEqual(f(2, LOOSE, 180, 1), [true, 777, 3]);
++  } finally { delete globalThis.abs; }
++  // the trial hands over the new map's own file, and keeps a word with the way the ground was drawn
++  const trial = readFileSync(new URL('../public/together-trial.js', import.meta.url), 'utf8'); assert.match(trial, /ground\.offer\(L, M\.hdr, \{ file: fileOf\(T\.b\.file\), free: gone, trial: true \}\)/); assert.match(trial, /looksOf\(keep\.entries\(\), T\.id, way\)/);
 +}
  console.log('together.test.js: ok');
 diff --git a/scan/public/ground-worker.js b/scan/public/ground-worker.js
 new file mode 100644
-index 00000000..099846d6
+index 00000000..7f9df6a1
 --- /dev/null
 +++ b/scan/public/ground-worker.js
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,21 @@
 +/**
 + * The ground as one surface, worked out off the page's thread (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (14)): some 75 MB of
 + * working arrays and the file's own 54 for a second or two, all of them gone with the worker.
 + * In: what the file holds, as together-file.js reads it; or { url }, where it is to be read again (the trial's two maps are on the graphics
-+ * card and nowhere else; the phone kept the file by its name, so this costs no download as a rule). Out: together-ground.js `laid`, or { error }.
++ * card and nowhere else; the phone kept the file by its name, so this costs no download as a rule). Out: { begun } at once, then together-ground.js `laid`, or { error }.
 + */
 +import { parseTogether, readTogether } from '/together-file.js';
 +import { laid } from '/together-ground.js';
@@ -474,12 +583,13 @@ index 00000000..099846d6
 +    const o = laid(T); self.postMessage(o, [o.lay, o.loose, o.at, o.tint, o.seen, o.sure].map((a) => a.buffer));
 +  } catch (e) { self.postMessage({ error: String(e?.message || e) }); }
 +};
++self.postMessage({ begun: true });      // (its files have come: what goes wrong from here on is not the signal's doing)
 diff --git a/scan/public/together-ground.js b/scan/public/together-ground.js
 new file mode 100644
-index 00000000..96603f43
+index 00000000..054e4270
 --- /dev/null
 +++ b/scan/public/together-ground.js
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,148 @@
 +/**
 + * THE GROUND AS ONE SURFACE, ON THE PAGE (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (5), (13), (14); together.html).
 + * What the surface IS has its one home in ground-sheet.js, and the bench judged that. This only draws it: the choice
@@ -497,7 +607,8 @@ index 00000000..96603f43
 +/**
 + * Was this file made with the truer ground? Its header says so, in the two words surfaces.py has written there since 2026-12-31: `under` the
 + * sheet of each walk's own ground, `heights` its dots at the heights it measured itself. BOTH, and these: that is the kind of file that held
-+ * (6.122 (13)); any other value of either is one of the bench's nulls. It is never guessed from the dots.
++ * (6.122 (13)); any other value of either is one of the bench's nulls. It is never guessed from the dots. MIND: `heights` is written when it was
++ * done, `under` when it was asked for; a walk whose own ground could not be told was read as today, and the header does not say so (the log does).
 + */
 +export const truerGround = (hdr) => hdr?.under === 'sheet' && hdr?.heights === 'own-heights';
 +
@@ -538,15 +649,23 @@ index 00000000..96603f43
 +  return new Uint32Array(out);
 +}
 +
-+const WORDS = {
-+  what: 'One surface: each square foot of ground at the middle height of its dots, from every walk, ticked or not. It hides how far they scatter. Loose ones, a foot or more off, stay as small, faint dots.',
-+  other: 'One surface is for the map on trial only. Today\'s map is drawn dot by dot, as always.',
++/** What the page says of it. Of two maps the line is short, for the buttons under it must stay on the phone, and it says what a word given now is kept as. */
++export const WORDS = {
++  what: 'One surface: each square foot of ground at the middle height of its dots, from every walk, ticked or not. It hides how far they scatter.',
++  whatTrial: 'Ground at the middle height of its dots; how far they scatter is hidden. What you say now is kept as said of this drawing.',
++  other: 'Today\'s map is always drawn dot by dot. What you say now is kept as said of the one surface.',
 +  work: 'Working out the surface…',
++  more: 'With one surface on: it is made from every walk, ticked or not. A ground dot on it is drawn whole whatever "Doubtful dots" says, for its doubt was of its height; "only confirmed dots" still leaves out those nobody else looked at. Ground dots a foot or more off it, and ground with too few dots or too scattered to make a surface, stay small and faint where they lie.',
++  notCome: 'The program for the surface could not be fetched (no signal?). Every dot is drawn as before; pick it again in a moment.',
 +};
 +
-+/** The choice on the page. tell(text): the page's own line at the top. */
-+export function groundChoice({ THREE, uni, tell }) {
-+  const $ = (s) => document.querySelector(s), able = []; let picked = false, shown = null;
++/** The choice on the page. tell(text): the page's own line at the top ('' gives it back). changed(): the way the ground is drawn is another one now (see `on`). */
++export function groundChoice({ THREE, uni, tell, changed = () => {} }) {
++  const $ = (s) => document.querySelector(s), able = []; let picked = false, shown = null, told = '', stale = false, was = false;
++  const on = () => picked && able.some((A) => A.R);
++  const say = (t) => { told = t; tell(t); };
++  /** Takes back what was last said here, working or failed, but never what the page has said since */
++  const quiet = () => { if (told && $('#status').textContent === told) tell(''); told = ''; };
 +  const plateMaterial = () => new THREE.ShaderMaterial({
 +    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2,      // (a dot is a small square facing the eye: without this the floor would cut off its lower half)
 +    uniforms: { mode: uni.mode, cutOn: uni.cutOn, cutAt: uni.cutAt, cutDir: uni.cutDir },
@@ -558,10 +677,12 @@ index 00000000..96603f43
 +        gl_FragColor = vec4(mode < 0.5 ? vC : mode > 2.5 && mode < 3.5 ? vec3(0.07, 0.42, 0.2) : vec3(0.17, 0.19, 0.24), 1.0);
 +      }`,
 +  });
-+  /** The plates again: a walk ticked, or another of the page's controls moved */
-+  const refresh = () => { for (const { L, R } of able) if (R && L.plates) { L.plates.geometry.setIndex(new THREE.BufferAttribute(standing(R, L.walks.map((w) => !!w.pts?.visible), uni.smin.value, uni.doubt.value > 2.5), 1)); } };
++  /** The plates counted again. Some tens of thousands by every walk: so once a tap, whatever it changed, and only while they are to be seen */
++  const recount = () => { stale = false; for (const { L, R } of able) if (R && L.plates) { L.plates.geometry.setIndex(new THREE.BufferAttribute(standing(R, L.walks.map((w) => !!w.pts?.visible), uni.smin.value, uni.doubt.value > 2.5), 1)); } };
++  /** A walk ticked, or another of the page's controls moved ("All walks" says it once for each) */
++  const refresh = () => { if (stale) return; stale = true; queueMicrotask(() => { if (stale && picked) recount(); }); };
 +  function draw(A) {
-+    const { L } = A, on = picked && !!A.R; L.sheet.value = on ? 1 : 0; if (L.plates) L.plates.visible = on; for (const w of L.walks) if (w.loose) w.loose.visible = on;
++    const { L } = A, here = picked && !!A.R; L.sheet.value = here ? 1 : 0; if (L.plates) L.plates.visible = here; for (const w of L.walks) if (w.loose) w.loose.visible = here;
 +  }
 +  /**
 +   * LOOSE GROUND IS FAINT AGAINST WHAT IS BEHIND IT. The page's faint dot is 28 parts of its colour in 100 on the stage's own near black, drawn
@@ -580,24 +701,31 @@ index 00000000..96603f43
 +    for (let k = 0; k < m; k++) for (let j = 0; j < 15; j++) tint[k * 15 + j] = r.tint[k * 3 + (j % 3)];
 +    geo.setAttribute('position', kept(r.at, 3)); geo.setAttribute('tint', kept(tint, 3, true)); geo.boundingSphere = new THREE.Sphere();
 +    L.plates = new THREE.Mesh(geo, plateMaterial()); L.plates.frustumCulled = false; L.group.add(L.plates);
-+    A.R = { seen: r.seen, sure: r.sure, many: m }; refresh();
++    A.R = { seen: r.seen, sure: r.sure, many: m }; recount();
 +  }
 +  const ask = (what) => new Promise((ok, no) => {
-+    const w = new Worker('/ground-worker.js', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); };
-+    w.onmessage = ({ data }) => (data.error ? end(no, new Error(data.error)) : end(ok, data)); w.onerror = (e) => end(no, new Error(e.message || 'the phone stopped it'));
++    // (a worker whose files do not come says only that it failed: one that never began was not stopped by the phone)
++    const w = new Worker('/ground-worker.js', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); }; let begun = false;
++    w.onmessage = ({ data }) => { if (data.begun) begun = true; else if (data.error) end(no, new Error(data.error)); else end(ok, data); };
++    w.onerror = (e) => end(no, Object.assign(new Error(e.message || 'the phone stopped it'), { notCome: !begun }));
 +    w.postMessage(what);
 +  });
 +  async function work(A) {
-+    A.busy = true; const say = setTimeout(() => { A.said = true; tell(WORDS.work); label(); }, 250);
-+    try { const r = await ask(A.file); put(A, r, r.walks); if (A.said) tell(''); } catch (e) { picked = false; $('#ground').value = 'dots'; tell(`The surface could not be worked out (${e.message}). Every dot is drawn as before.`); }
-+    clearTimeout(say); A.busy = A.said = false; able.forEach(draw); label();
++    A.busy = true; quiet(); const soon = setTimeout(() => { A.said = true; say(WORDS.work); label(); }, 250);
++    try { const r = await ask(A.file); put(A, r, r.walks); quiet(); } catch (e) { picked = false; $('#ground').value = 'dots'; say(e.notCome ? WORDS.notCome : `The surface could not be worked out (${e.message}). Every dot is drawn as before.`); }
++    clearTimeout(soon); A.busy = A.said = false; able.forEach(draw); label();
 +  }
 +  /** The choice and the line beside it, for the map that is on the stage. */
 +  function label() {
 +    const A = able.find((a) => a.L === shown), line = $('#ground-say'); $('#ground-row').hidden = $('#ground-box').hidden = !A;
-+    line.hidden = !able.length || (A ? !picked && A.trial : !picked); line.textContent = A ? (A.said ? WORDS.work : WORDS.what) : WORDS.other;
++    line.hidden = !able.length || (A ? !picked && A.trial : !picked); $('#ground-more').hidden = !able.length;
++    // ALL ITS TEXTS STAND IN THE LINE, ONE SEEN: of two maps the line is as high as the longest of them, or the answers under it would move with every tap of the big button, and "Undo" come to stand where a word stood
++    const two = able.some((a) => a.trial), now = A ? (A.said ? 'work' : 'what') : 'other';
++    line.replaceChildren(...['what', ...(two ? ['other'] : []), 'work'].map((k) => Object.assign(document.createElement('span'), { className: k === now ? 'on' : '', textContent: two && k === 'what' ? WORDS.whatTrial : WORDS[k] })));
++    $('#ground-more').textContent = WORDS.more;
++    if (was !== on()) { was = !was; changed(); }
 +  }
-+  $('#ground').addEventListener('change', (e) => { picked = e.target.value === 'one'; able.forEach(draw); label(); if (picked) for (const A of able) if (!A.R && !A.busy) work(A); });
++  $('#ground').addEventListener('change', (e) => { picked = e.target.value === 'one'; if (picked && stale) recount(); able.forEach(draw); label(); if (picked) for (const A of able) if (!A.R && !A.busy) work(A); });
 +  return {
 +    refresh,
 +    /** A map has come on the stage that can be drawn so. file: what its file holds (together-file.js), or where it is read again, a map's arrays having gone from the page. free: lets go of an array once it is on the graphics card. trial: one of two maps */
@@ -607,6 +735,6 @@ index 00000000..96603f43
 +    /** The phone took the graphics card's memory back, and what was worked out was nowhere else: every dot again, and the choice can be picked anew */
 +    lost() { picked = false; $('#ground').value = 'dots'; for (const A of able) { A.R = null; const { L } = A; if (L.plates) { L.group.remove(L.plates); L.plates = null; } for (const w of L.walks) if (w.loose) { w.pts.remove(w.loose); w.loose = null; w.pts.geometry.deleteAttribute('lay'); } draw(A); } label(); },
 +    /** Picked and worked out, whichever of the two maps is on the stage: then the two are not being compared dot against dot */
-+    on: () => picked && able.some((A) => A.R),
++    on,
 +  };
 +}
