@@ -257,3 +257,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 01:05: 6.114 pushed (0072e66e). Runs wdm1 (make nj5 = nj4 + surface) and wdd1 (dots nj0+nj4); then dots made=nj5 surface=yes
 - 01:19: wdd1 READ (log wdd1.log): cause is HAZE/STRAYS 75-77 of 100, a walk's place CLOSED (ceiling .96-.98), other things 6-8%, wall layer FULL at 80%. Agree half+ 4.9/11.7/24; 10+ pictures 15.7 at 80. Waiting wdm1 -> dots wdd2 made=nj5 surface=yes
 - 01:28: 6.114 (11) pushed: R4 DEPTH (72% of wall dots are FILLED depth; near raw 10.3 in at 80, filled ~20-26), walk's place closed. NEXT: 6.115, trust of a dot learnt from walks alone -> quiet drawing in write_cloud (workflow, wt10)
+- 03:11: 6.115 own-line pushed (off). Run old1: dots made=nj5 surface=yes. Then maybe make nj6 (words in wvw6y8s29 output / 6.115 (6))
