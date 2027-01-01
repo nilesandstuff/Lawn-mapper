@@ -178,10 +178,13 @@ def _walls(n=4):
 # ---------------------------------------------------------------- pictures
 
 def scene(kind, seed, L=44, high=12):
-    """A wall along x at y 0 that faces +y, the lawn before it, bare trees behind. kind: windows, siding (rows of boards and nothing else), brick; hedge: windows with low hedges 7 ft before it; pickets: a fence of pickets all alike before a far wall; glass: the windows show what stands 9 ft behind the wall, as a mirror does of a thing 9 ft before it"""
+    """A wall along x at y 0 that faces +y, the lawn before it, bare trees behind. kind: windows, siding (rows of boards and nothing else), brick; hedge: windows with low hedges 7 ft before it; pickets: a fence of pickets all alike before a far wall; glass: the windows show what stands 9 ft behind the wall, as a mirror does of a thing 9 ft before it
+    And for 6.118 (learnt_depth.py alone asks them): trim: windows whose casings, and the boards at the wall's corners and along its top, stand 3 in out of it; door: windows, and two doors set back 2 ft in their openings"""
     r = np.random.default_rng(seed); ex, ey, ez = np.eye(3); res = 24; h = high; x0 = -L / 2
     if kind == "brick":
         T = np.full((h * res, L * res), 115., np.float32); z, x = np.mgrid[:h * res, :L * res] / res; row = (z / .222).astype(int); col = ((x + .333 * (row % 2)) / .667).astype(int); T += r.normal(0, 13, (row.max() + 1, col.max() + 1))[row, col]; T[((z / .222) % 1) < .17] = 150; T[(((x + .333 * (row % 2)) / .667) % 1) < .06] = 150; T = (T + Y.noise(r, h * res, L * res, 2, 4)).astype(np.float32)
+    elif kind in ("trim", "door"):
+        base = r.uniform(110, 160); con = r.uniform(10, 22); T = Y.siding(r, L, h, res, base, con, win=kind == "door")
     else:
         T = Y.siding(r, L, h, res, r.uniform(110, 160), r.uniform(10, 22), win=kind != "siding")
         if kind == "siding":
@@ -190,6 +193,16 @@ def scene(kind, seed, L=44, high=12):
     if kind == "glass":
         import cv2
         hole = cv2.erode((cv2.GaussianBlur(T, (0, 0), 3) < 85).astype(np.float32), np.ones((5, 5))); Q.append(Y.Quad((x0, 0, 0), ex, ez, T, res, 1, "wall", 1. - hole)); m = np.full((16 * 12, 70 * 12), 90., np.float32) + Y.noise(r, 16 * 12, 70 * 12, 4, 35) + Y.noise(r, 16 * 12, 70 * 12, 16, 30); Q.append(Y.Quad((-35, -9, 0), ex, ez, m, 12, 1, "mirror"))
+    elif kind == "trim":
+        B = []; x = x0 + r.uniform(3, 5)
+        while x + 4 < x0 + L:      # (panes in the wall's own plane, a casing 4 in wide round each)
+            T[int(3.5 * res):int(7.5 * res), int((x - x0) * res):int((x + 3 - x0) * res)] = base * .35 + Y.noise(r, int(7.5 * res) - int(3.5 * res), int((x + 3 - x0) * res) - int((x - x0) * res), res * .6, 12); B += [(x - .33, 3.17, .33, 4.66), (x + 3, 3.17, .33, 4.66), (x, 3.17, 3, .33), (x, 7.5, 3, .33)]; x += r.uniform(6, 10)
+        Q.append(Y.Quad((x0, 0, 0), ex, ez, T, res, 1, "wall")); Q += [Y.Quad((x, .25, z), ex, ez, Y.flat(r, w_, t_, 48, min(235, base + 45), 3), 48, 1, "trim") for x, z, w_, t_ in (*B, (x0, 0, .45, h), (x0 + L - .45, 0, .45, h), (x0 + .45, h - .6, L - .9, .6))]
+    elif kind == "door":
+        a = np.ones_like(T); D = []
+        for x in (x0 + L * .3 + r.uniform(-2, 2), x0 + L * .62 + r.uniform(-2, 2)):      # (each 3.5 ft wide and 7 high, with its sides, its floor and what is over it)
+            a[:int(7 * res), int(round((x - x0) * res)):int(round((x - x0 + 3.5) * res))] = 0; t = Y.flat(r, 3.5, 7, 40, base * .6, 3); t[40:120, 20:120] = t[150:260, 20:120] = base * .45; g = lambda w_, t_, b: Y.flat(r, w_, t_, 30, b, 3); D += [Y.Quad((x, -2, 0), ex, ez, t, 40, 1, "door"), Y.Quad((x, -2, 0), ey, ez, g(2, 7, base + 25), 30, 1, "jamb"), Y.Quad((x + 3.5, -2, 0), ey, ez, g(2, 7, base + 25), 30, 1, "jamb"), Y.Quad((x, -2, 0), ex, ey, g(3.5, 2, 110), 30, 1, "sill"), Y.Quad((x, -2, 7), ex, ey, g(3.5, 2, base), 30, 1, "head")]      # noqa: E731
+        Q.append(Y.Quad((x0, 0, 0), ex, ez, T, res, 1, "wall", a)); Q += D
     else:
         Q.append(Y.Quad((x0, 0 if kind != "pickets" else -14, 0), ex, ez, T, res, 1, "wall"))
     Q.append(Y.Quad((-60, 60, 0), ex, -ey, Y.flat(r, 120, 90, 8, 95, 8), 8, 3, "lawn")); t, a = Y.branches(r, 100, 36, 8); Q.append(Y.Quad((-50, -30, 0), ex, ez, t, 8, 2, "tree", a))
@@ -219,8 +232,8 @@ CELLS = np.stack(np.meshgrid((np.arange(NX) + .5) / NX * Y.W, (np.arange(NY) + .
 
 
 def taken(a):
-    """One made-up look at a scene -> its photos: picture, where the phone says it stood and did, its true and its filled depth"""
-    kind, Z, yaw, seed, long, step, t0, span = a; r = np.random.default_rng(seed * 13 + 5); Q, T = scene(kind, seed); yr = math.radians(yaw); x = np.arange(-span / 2, span / 2 + .01, step) - Z * math.tan(yr); P = [(np.array([v + r.normal(0, .05), Z + r.normal(0, .15), 5 + r.normal(0, .1)]), yr + r.normal(0, .05), r.normal(0, .05), r.normal(0, .03), t0 + i * step / 2.2) for i, v in enumerate(x)]; ea, ep = Y.errors([p[4] for p in P], r); out = []
+    """One made-up look at a scene -> its photos: picture, where the phone says it stood and did, its true and its filled depth. A kind with "toward" before it: walked straight at the wall, `span` ft farther off at first and Z at last"""
+    kind, Z, yaw, seed, long, step, t0, span = a; toward = kind.startswith("toward "); kind = kind[7:] if toward else kind; r = np.random.default_rng(seed * 13 + 5); Q, T = scene(kind, seed); yr = math.radians(yaw); x = np.arange(-span / 2, span / 2 + .01, step) - Z * math.tan(yr); P = [(np.array([v + r.normal(0, .05), Z + r.normal(0, .15), 5 + r.normal(0, .1)]), yr + r.normal(0, .05), r.normal(0, .05), r.normal(0, .03), t0 + i * step / 2.2) for i, v in enumerate(x)]; P = [(np.array([x.mean() + p[0][0] - x[i], p[0][1] + span / 2 - (x[i] - x.mean()), p[0][2]]), *p[1:]) for i, p in enumerate(P)] if toward else P; ea, ep = Y.errors([p[4] for p in P], r); out = []
     for i, p in enumerate(P):
         R = Y.cam(*p[1:4]); w = Y.F * math.radians(math.exp(r.normal(math.log(10), .6))) * r.uniform(6, 16) / 1000; an = r.uniform(0, math.pi); im, _ = Y.shot(Q, T, p[0], R, r, ss=1, shake=(w * math.cos(an), w * math.sin(an)), dull=.8, long=long); far, who = far_at(Q, p[0], R, CELLS, long)
         deep = np.where(who == [q.name for q in Q].index("mirror"), far_at(Q[:1] and [Y.Quad(Q[0].o, Q[0].u, Q[0].v, Q[0].tex, Q[0].res, 1, "wall")], p[0], R, CELLS, long)[0], far) if kind == "glass" else np.where(who >= 0, far * np.where(np.array([q.name == "hedge" for q in Q] + [False])[who], .8, 1.), far)      # (the phone's depth has the wall where a window mirrors; and it sets the hedges a fifth too near)
@@ -345,5 +358,137 @@ def big(n=800, say=print, jobs=None):
                 p["C"], p["C0"] = p["C"] + [60. * (i % 20), 0, 0], p["C0"] + [60. * (i % 20), 0, 0]
         raw, made, _ = on_files(d, G, (0., 0., 0., 1., 0.)); W = [dict(q0=np.array([60. * i - 22, 0.]), a=np.array([1., 0]), n=np.array([0, 1.]), L=44., top=np.array([12.])) for i in range(20)]; tw = twin_of(d, W); json.dump(dict(planes=[[0, 2, 1, [float(v) for v in (np.array([[x, 0, z] for x, z in ((60. * i - 22, -.5), (60. * i + 22, -.5), (60. * i + 22, 12), (60. * i - 22, 12))]) / FT @ Y.AX).ravel()]] for i in range(20)]), open(os.path.join(raw, "planes.json"), "w"))
         shutil.rmtree(made); Y.made_map(os.path.join(d, "map"), (-60, -60, 420, 60)); t = time.time(); q = subprocess.run([sys.executable, "-I", WM.__file__, "run", os.path.join(d, "o.json"), made, "--walk", raw, raw, raw, "--twin", *tw, "--jobs", str(jobs)], capture_output=True, text=True); say(q.stdout + q.stderr[-1500:]); say(f"{sum(map(len, G))} photos, {jobs} processes: {time.time() - t:.0f} s; the largest process {resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e6:.1f} GB"); return q.returncode
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+# ---------------------------------------------------------------- the judge of 6.118 (6), on files a net did not write
+
+def true_of(p):
+    """How far the wall truly stands along each cell's sight line, on a yard of numbers (nan: no wall there)"""
+    u = WM.grid_rays(p) @ p["R"]
+    with np.errstate(all="ignore"):
+        return np.where(p["lab"] == 1, p["C"][1] / -u[..., 1], np.nan)
+
+
+def beside_marks(p, n=2):
+    c = np.zeros((NY, NX), bool)
+    for u, v in p["marks"]["uv"]:
+        i, j = int(u / p["wide"] * NX), int(v / Y.H * NY); c[max(0, j - n):j + n + 1, max(0, i - n):i + n + 1] = True
+    return c
+
+
+def write_learnt(d, P, by, S, net, rivals, trust=.8, k3=True, seed=5, **more):
+    """A walk's folder as learnt_depth.py leaves it, with planted answers. net(p, r), rivals {way: f(p, r)}: a grid in ft; trust: the share of a photo's wall cells trusted, in one piece; k3: the marks not given are there; more: into learnt.json"""
+    os.makedirs(d, exist_ok=True); r = np.random.default_rng(seed); W = WM.windows4(S); J = dict(windows=[], rules=dict(net=dict(named=1000, scale=950, alike=920, near=900, seen=800, borne=700)), sum=WM.LEARNT["sum"], commit=WM.LEARNT["code"] + "0" * 33, seconds=3., witness=dict(many=[1, 3, 9], one=.25, near=650), photos=[f"key-{i:04d}" for i in range(len(P))], stop=None); rows = []
+    for n, w in enumerate(W):
+        c = [int((np.isfinite(by[q]["far"]) & (by[q]["half"] == (n % 4 < 2))).sum()) for q in w.tolist()]; ok = sum(c) >= 10 and sum(v > 0 for v in c) >= 2; J["windows"].append(dict(window=n, half=n // 2 % 2, photos=w.tolist(), scale=1.02 if ok else None, alone=1. if ok else None, marks=sum(c), why="" if ok else "few marks", s=3.))
+    J |= more; json.dump(J, open(os.path.join(d, "learnt.json"), "w")); every = dict(learnt=net, **rivals); put = lambda p, end, g: np.r_[np.array([NX, NY], "<u2"), np.clip(np.nan_to_num(g) / FT * 1000, 0, 65000).astype("<u2").ravel()].astype("<u2").tofile(os.path.join(d, f"key-{p['row']:04d}.{end}"))  # noqa: E731
+    for p in P:
+        on = (p["lab"] == 1) & (smooth(r, NY, NX) < np.quantile(smooth(r, NY, NX), trust)) if trust else np.zeros((NY, NX), bool); g = {v: np.where(on, f(p, r), 0) for v, f in every.items()}; [put(p, WM.WAYS[v], a) for v, a in g.items()]; put(p, "mall", net(p, r)); put(p, "mnear", np.where(np.arange(NX) % 2 == 0, g["learnt"], 0)); m = by[p["row"]]; i, j = (m["uv"][:, 0] / p["wide"] * NX).astype(int), (m["uv"][:, 1] / Y.H * NY).astype(int)
+        for n in (n for n, w in enumerate(W) if p["row"] in w):
+            k = np.isfinite(m["far"]) & (m["half"] == (n % 4 >= 2)); a = [np.where(g[v][j, i] > 0, g[v][j, i], np.nan) if v in g and J["windows"][n]["scale"] else np.full(len(i), np.nan) for v in WM.WAYS]; rows.append(np.c_[np.full(len(i), n), np.full(len(i), p["row"]), m["who"], i, j, m["far"], np.stack(a, 1)][k])
+    R = np.concatenate(rows); k3 and np.savez(os.path.join(d, "learnt-left.npz"), rows=R.astype(np.float32), track=R[:, 2].astype(np.int64), columns=np.array(WM.LEFT)); return d
+
+
+off_by = lambda e: lambda p, r: true_of(p) * (1 + e * np.random.default_rng(p["row"]).normal(0, 1, (NY, NX)))  # noqa: E731      (the same error in both windows of a photo: their middle would halve it)
+poor = dict(sheet=lambda p, r: p["sm"] * 1.02, one=lambda p, r: p["sm"] * 1., stretch=lambda p, r: p["sm"] * math.exp(np.nanmedian(np.log(true_of(p) / p["sm"]))) * (1 + .09 * smooth(r, NY, NX)))
+
+
+def only_on_marks(p, r):
+    """Right where a told mark lies, and as rough as the phone everywhere else"""
+    return np.where(beside_marks(p), true_of(p), p["sm"] * np.exp(.12 * smooth(r, NY, NX)))
+
+
+
+def thrown(p, r):
+    """2% off, and 15 in 100 of it at twice its distance: where no count of dots within 60 in of a wall sees it"""
+    return off_by(.02)(p, r) * np.where(np.random.default_rng(p["row"] + 900).random((NY, NX)) < .15, 2, 1)
+
+
+PLANTED = (      # what the net's files say, more, the words each bar must come to, the word of the table
+    ("the true depth", dict(net=off_by(0)), dict(K1="HOLDS", K2="HOLDS", K3="HOLDS", K4="HOLDS", K6="HOLDS", K5="HOLDS"), "THE MAP"),
+    ("2% off", dict(net=off_by(.02)), dict(K1="HOLDS", K2="HOLDS", K3="HOLDS", K4="HOLDS", K6="HOLDS", K5="HOLDS"), "THE MAP"),
+    ("6% off", dict(net=off_by(.06)), dict(K1="HOLDS", K2="HOLDS", K3="HOLDS", K6="FAILS"), "CLOSED"),
+    ("a sheet as good as the net", dict(net=off_by(.02), rivals=dict(poor, sheet=off_by(.02))), dict(K1="HOLDS", K2="HOLDS", K3="HOLDS", K4="HOLDS", K6="HOLDS", K5="FAILS"), "THE NET IS NOT NEEDED"),
+    ("right on the marks, wrong between them", dict(net=only_on_marks), dict(K1="HOLDS", K3="HOLDS", K4="FAILS", K6="FAILS"), "CLOSED"),
+    ("15 in 100 thrown past the count", dict(net=thrown), dict(K1="HOLDS", K4="HOLDS", K6="HOLDS"), "THE MAP"),      # (by the bars it passes: it is told, and seen there)
+    ("nothing trusted", dict(net=off_by(0), trust=0), dict(K1="FAILS", K2="NOT TOLD", K3="NOT TOLD", K4="NOT TOLD", K6="FAILS", K5="FAILS"), "CLOSED"),
+    ("a fifth trusted", dict(net=off_by(0), trust=.2), dict(K1="FAILS"), "CLOSED"),
+    ("the marks not given not written", dict(net=off_by(0), k3=False), dict(K1="HOLDS", K3="NOT TOLD", K4="NOT TOLD"), "VOID"),
+    ("a rival not written", dict(net=off_by(0), rivals={k: v for k, v in poor.items() if k != "one"}), dict(K6="HOLDS", K5="NOT TOLD"), "CLOSED"),
+    ("no twin", dict(net=off_by(0), twin=False), dict(K1="HOLDS", K2="HOLDS", K3="HOLDS", K4="NOT TOLD", K6="NOT TOLD", K5="NOT TOLD"), "CLOSED"),
+    ("other weights", dict(net=off_by(0), sum="0" * 64), dict(K1="HOLDS", K4="NOT TOLD"), "VOID"),
+    ("one window in ten not written", dict(net=off_by(0), lose=10), dict(K4="NOT TOLD"), "VOID"),
+    ("the halves the other way round", dict(net=off_by(0), swap=True), dict(K4="NOT TOLD"), "VOID"),
+    ("stopped early", dict(net=off_by(0), lose=2, stop="under 40% of 80 windows have a scale"), {}, "CLOSED"))
+
+
+def planted(a):
+    """One yard, one set of planted files -> what was printed, and whether every word came out as it must"""
+    nm, k, want, word = PLANTED[a]; k = dict(k); twin, lose, swap = k.pop("twin", True), k.pop("lose", 0), k.pop("swap", False); rivals = k.pop("rivals", poor); lines = []
+    with tempfile.TemporaryDirectory() as d:
+        P, W, tw = numbers(d, walls=9, spells=3, photos=4, marks=110, far=(8, 16)); S, by = walk_of(P); [p["sm"][50:70, 24:48].__imul__(2.1) for p in P[::4] if nm == "the true depth"]; f = write_learnt(os.path.join(d, "net"), P, by, S, rivals=rivals, **k); was = dict(WM.BARS), dict(WM.COULD); WM.BARS.update(photos=60); WM.COULD.update(draws=4)
+        if lose or swap:
+            J = json.load(open(os.path.join(f, "learnt.json"))); J["windows"] = [w for w in J["windows"] if not lose or w["window"] % lose]; json.dump(J, open(os.path.join(f, "learnt.json"), "w")); swap and [m.update(half=~m["half"]) for m in by.values()]
+        try:
+            names = [f"key-{i:04d}" for i in range(len(P))]; X = WM.read_learnt(f, names, S, P); X["wrong"] = [(0, by[0], Y.W, P[0]["sm"])]; n = sum(len(p["marks"]["far"]) for p in P); A = WM.judge6(P, by, S, W, dict(three=n, told=n, null=9, null_astray=9, untouched=n, two_on=4.), X, tw if twin else None, "1", None, 1, say=lines.append)
+            if nm == "2% off":      # held to what there was: K4 by 6.116's own judge, K2 by its gains, K6's today by step 0, each on the same cells; and the other reading of the middles
+                T, O, _ = WM.answers(P, W, 1); Q = O["cells"]; x, y = Q["at"].T.astype(int); m = X["M"]["learnt"][Q["photo"], y, x]
+                with np.errstate(all="ignore"):
+                    Q["held"] = np.where(m > 0, np.log(m / Q["z"]), np.nan)
+                B = {}; B["N_K2"] = {}; WM.by_the_twin(P, O, tw, B, lambda *_: None); assert np.allclose(B["K4"]["was"] + B["K4"]["now"], A["K4"]["was"] + A["K4"]["now"], atol=.02) and B["K4"]["cells"] == A["K4"]["cells"], (B["K4"], A["K4"]); g = WM.gains(T, Q, m > 0, WM.KNOBS["cells"], dict(WM.KNOBS, apart=40.))["held"]; assert abs(g["was"] - A["K2"]["was"]) < .01 and abs(g["now"] - A["K2"]["now"]) < .01 and g["pairs"] == A["K2"]["pairs"], (g["was"], g["now"], A["K2"])
+                C = WM.what_if(P, O, np.ones(len(m), bool), tw, 1, lambda *_: None); assert C["today"] == A["today"] and A["rule3"] == 200 / 900 and A["windows"]["scale"][2] == 1.02, (C["today"], A["today"]); X["void"] = []; Z = WM.judge6(P, by, S, W, dict(three=n, told=n, null=9, null_astray=9, untouched=n, two_on=4.), X, tw, "1", dict(read="fixed", buy=C), 1, say=lambda *_: None); assert Z["K6"]["read"] == "fixed" and abs(Z["K6"]["haze"] - A["other_middles"][0]) < 1e-9 and abs(Z["other_middles"][0] - A["K6"]["haze"]) < 1e-9 and abs(Z["planted"]["e2"] - Z["K6"]["haze"]) < .08, (Z["K6"], A["K6"], A["other_middles"], Z["planted"])
+        finally:
+            [(b.clear(), b.update(w)) for b, w in zip((WM.BARS, WM.COULD), was)]
+    got = {q: A.get(q, {}).get("word") for q in ("K1", "K2", "K3", "K4", "K6", "K5")}; v = lambda q, e: WM.r1(A.get(q, {}).get(e, math.nan), 2)  # noqa: E731
+    return nm, f"  {nm}: K1 {v('K1', 'share')} {got['K1']}, K2 {v('K2', 'ratio')} {got['K2']}, K3 {v('K3', 'ratio')} {got['K3']}, K4 {v('K4', 'ratio')} {got['K4']}, K6 {v('K6', 'haze')} {got['K6']}, K5 {v('K5', 'times')} {got['K5']} -> {A['verdict']}", [(q, w, got[q]) for q, w in want.items() if got[q] != w] + ([] if A["verdict"] == word else [(word, A["verdict"])]), lines, A
+
+
+def learnt(say=print, jobs=1):
+    """The judge of 6.118 (6): the word of every line of its table; whole marks; planted files; one walk on files through `run --learnt`"""
+    import re
+    H, F, N = WM.HOLDS, WM.FAILS, WM.NONE; K = lambda *w: {k: dict(word=v, best="sheet") for k, v in zip(("K1", "K2", "K3", "K4", "K6", "K5"), w)} | dict(void=[])  # noqa: E731
+    assert [WM.verdict6(a)[0] for a in (K(*[H] * 6), K(H, H, H, H, H, F), K(H, H, H, H, H, N), K(H, H, F, H, H, H), K(H, H, H, N, H, H), K(H, H, H, H, F, F), K(*[H] * 6) | dict(void=["x"]), K(*[H] * 6) | dict(stopped="x"))] == ["THE MAP", "THE NET IS NOT NEEDED", "CLOSED", "CLOSED", "CLOSED", "CLOSED", "VOID", "CLOSED"]; assert WM.of(.85, .85) == H and WM.of(.851, .85) == F and WM.of(math.nan, 1) == WM.of(.1, 1, False) == N and WM.part_(0, 0) == 1 and WM.part_(2, 0) == math.inf and WM.part_(1, 4) == .25; assert [WM.to(*a) for a in ((.8, .8), (.8049, .8), (34.96, 35, 1, "%"), (.851, .85), (.79, .8), (math.nan, .8))] == ["0.80", "0.805 (over the bar)", "34.96% (under the bar)", "0.851 (over the bar)", "0.79", "-"]
+    # one real mark seen in photos 0 to 5, over the border of two windows that each numbered it for themselves: one half, whatever each had drawn; a mark of its own may have the other
+    uv = [np.array([[10. * i + j, j] for j in range(3)]) for i in range(6)]; T = WM.tracks(dict(uv=uv), [((i, i + 1), (np.array([0, 1]), np.array([1, 0]))) for i in range(5)] + [((0, 1), (np.zeros(0, int),) * 2)]); assert len(np.unique(np.concatenate(T))) == 2 + 6 and len({int(T[i][i % 2]) for i in range(6)}) == 1, T; by = {i: dict(track=T[i], half=np.array([i < 3] * 3)) for i in range(6)}; n = WM.whole(by); h = {}; [h.setdefault(int(t), set()).add(bool(v)) for m in by.values() for t, v in zip(m["track"], m["half"])]; assert all(len(v) == 1 for v in h.values()) and sum(n) == 8 and min(n) > 0, (h, n)
+    with mp.get_context("fork").Pool(jobs) as X:
+        for nm, s, wrong, L, A in X.imap(planted, range(len(PLANTED))):
+            say(s); assert not wrong, (nm, wrong, L); assert all(len(v) < 890 for v in L) and not re.search(r"\d\.\d{4}|nan|inf\b", " ".join(L)), [v for v in L if len(v) >= 890 or re.search(r"\d\.\d{4}|nan|inf\b", v)]; at = lambda w: next((i for i, v in enumerate(L) if v.startswith(w)), None); o = [at(f"{k}, ") for k in ("K1", "K2", "K3")]  # noqa: E731
+            if nm == "2% off":
+                [say("    " + v) for v in L]; i = [*o, next(i for i, v in enumerate(L) if "BEFORE THE TWIN WAS OPENED" in v), *(at(f"{k}, ") for k in ("K4", "K6", "K5"))]; assert i == sorted(i) and A["marks_beside"]["away"][2] < .5 * A["marks_beside"]["away"][1], i
+            if "K3_held" in A and A["K3"]["marks"] and A["K1"]["word"] == H:
+                assert A["K3"]["marks"] > A["K3_held"][1] > 0 and A["K2_near"]["pairs"] >= 30, (A["K3"], A["K3_held"], A["K2_near"])
+            if nm == "15 in 100 thrown past the count":
+                b = A["beyond"]; assert abs(b["learnt"][2] / b["learnt"][0] - .15) < .01 and b["learnt"][1] < .01 * b["learnt"][0] and b["one"][2] < .01 * b["one"][0], b
+            if nm == "the true depth":      # (pieces of wall the phone has over 8 ft off are no wall cells today; those the net brings back are told)
+                assert A["outside"][0] > 2000 and A["outside"][1] < .5, A["outside"]
+            if nm == "right on the marks, wrong between them":
+                b = A["marks_beside"]; assert b["by"][2] < .1 * b["by"][1] and b["away"][2] > b["away"][1], b
+            if nm in ("other weights", "no twin", "stopped early"):
+                assert not any("clean walls" in v or "BEFORE THE TWIN WAS" in v for v in L) and (o[0] is None) == (nm == "stopped early"), (nm, L)
+    learnt_files(say, jobs)
+
+
+def learnt_files(say=print, jobs=1):
+    """One made-up walk on disk, the truth (2% off) in the net's place through learnt_depth.py's own run, and what that wrote through `run --learnt`: the two sides' marks, halves, windows and files are one"""
+    import re
+    import subprocess
+    d = tempfile.mkdtemp(prefix="marks-")
+    try:
+        with mp.get_context("fork").Pool(jobs) as X:
+            G = X.map(taken, [("windows", Z, yaw, 1, 1., 2.2, t, 46) for Z, yaw, t in ((14, 0, 0.), (8.5, 0, 70.))], chunksize=1)
+        laid = (0.7, 12., -7., .96, 1.5 / FT); raw, made, tw = on_files(d, [g[0] for g in G], laid); S, P, _ = WM.load(raw, raw, raw, 0.); S.pop("W"); WM._G["S"] = S; by, _ = WM.crossed(S, jobs, lambda: "", lambda *_: None); old = {i: m["half"].copy() for i, m in by.items()}; both = {}; [both.setdefault(int(t), set()).add(bool(v)) for i, m in by.items() for t, v in zip(m["track"], m["half"])]; WM.whole(by); now = {}; [now.setdefault(int(t), set()).add(bool(v)) for m in by.values() for t, v in zip(m["track"], m["half"])]; assert any(len(v) == 2 for v in both.values()) and all(len(v) == 1 for v in now.values()) and any((old[i] != by[i]["half"]).any() for i in by), "no mark crosses a border of two windows, or one is of both halves still"
+        ph = [p for g in G for p in g[0]]; true, f = os.path.join(d, "true"), os.path.join(d, "net"); os.makedirs(true); r = np.random.default_rng(3); [np.r_[np.array([NX, NY], "<u2"), np.clip(p["true"] / FT / laid[3] * 1000 * (1 + .02 * r.normal(0, 1, (NY, NX))), 0, 65000).astype("<u2").ravel()].astype("<u2").tofile(os.path.join(true, f"key-{i:04d}.mtrue")) for i, p in enumerate(ph)]; out = os.path.join(d, "learnt-judge-t1.json"); py = lambda *a: subprocess.run([sys.executable, "-I", *a], capture_output=True, text=True); q = py(os.path.join(os.path.dirname(WM.__file__), "learnt_depth.py"), "run", f, "--walk", raw, raw, raw, "--dry", true, "--jobs", str(jobs)); assert q.returncode == 0, (q.stdout[-1500:], q.stderr[-1500:]); go = lambda w, *m: py(WM.__file__, "run", out, made, "--walk", w, raw, raw, "--twin", *tw, "--jobs", str(jobs), "--learnt", f, *m)  # noqa: E731
+        q = go(raw); assert q.returncode == 0 and "a dry run, no net was asked" in q.stdout and json.load(open(out))["verdict"] == "VOID", (q.stdout[-1500:], q.stderr[-1500:]); J = json.load(open(os.path.join(f, "learnt.json"))); json.dump(dict(J, dry=None, sum=WM.LEARNT["sum"]), open(os.path.join(f, "learnt.json"), "w")); q = go(raw); assert q.returncode == 0, (q.stdout[-1500:], q.stderr[-1500:])
+        L = q.stdout.splitlines(); A = json.load(open(out)); [say("    " + v) for v in L]; assert A["verdict"] == "VOID" and A["void"] == ["too few photos with sound grids"] and not any(v.startswith(("K4,  ", "THE MARKS", "STEP 0")) for v in L), (A["verdict"], A["void"]); assert all(len(v) < 890 for v in L) and not re.search(r"raw-|key-|/tmp|\d\.\d{4}", q.stdout) and not re.search(r"raw-|key-|/tmp", open(out).read()), "a line too long, or with what the log or the kept file may not hold"; assert A["K3"]["ratio"] < .6 and A["K1"]["share"] > .3 and A["halves"][0] > 20 < A["halves"][1], (A["K1"], A["K3"], A["halves"])
+        # enough photos: the twin is opened, and the truth put in stands on the clean wall, though the walk's own frame is turned, moved and 4% larger than the map's
+        was = dict(WM.BARS), dict(WM.COULD); WM.BARS.update(photos=20); WM.COULD.update(draws=4)
+        try:
+            B = WM.run(out, made, (raw, raw, raw), tw, jobs, lambda *_: None, learnt=f)
+        finally:
+            [(b.clear(), b.update(w)) for b, w in zip((WM.BARS, WM.COULD), was)]
+        assert not B["void"] and B["K4"]["ratio"] < .5 and B["K6"]["haze"] < .8 and B["verdict"] == "CLOSED" and B["K1"]["word"] == "FAILS" and B["rule3"] == B["rule3"], {k: B[k] for k in ("void", "K1", "K4", "K6", "verdict")}; say(f"  the same with enough photos asked for: K1 {B['K1']['share']:.2f}, K3 {B['K3']['ratio']:.2f}, K4 {B['K4']['ratio']:.2f}, K6 {B['K6']['haze']:.2f} -> {B['verdict']} (one wall, where eight are asked)")
+        os.symlink(raw, os.path.join(d, f"raw-{WM.COULD['kept']}")); os.remove(out); q = go(os.path.join(d, f"raw-{WM.COULD['kept']}")); assert q.returncode and "REFUSED" in q.stdout and not os.path.exists(out); json.dump(dict(walk="1000000000001", word="CLOSED"), open(out + "0", "w")); q = go(raw, "--step0", out + "0"); assert q.returncode and "REFUSED" in q.stdout and not os.path.exists(out), "what step 0 closed is judged"
     finally:
         shutil.rmtree(d, ignore_errors=True)
