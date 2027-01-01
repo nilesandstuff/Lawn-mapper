@@ -1,5 +1,5 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 13352d40..5093dbd5 100644
+index 13352d40..ec815311 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -7468,7 +7468,7 @@ Measured: 2 of 2 have an edge. Carried: 3 of 4, one "no roof edge". Of the real
@@ -34,7 +34,7 @@ index 13352d40..5093dbd5 100644
 +- A WALK NOT TICKED: the surface does not move, for it is of all walks. Its dots go, and a plate goes when no dot drawn lies on it. "Seen by" does the same.
 +- ONLY CONFIRMED DOTS: a pressed dot is drawn whole, for the doubt was of its height; one that nobody else looked at is left out, as today. Picking the surface never hides a dot that was drawn without it.
 +- LOOSE DOTS: (13) said small and dark. Drawn so they looked like pepper on the clean floor, darker than today's. So they are small and see-through (28 in 100): a speck on black, a breath of colour on the floor. Those in a square without a piece are drawn so too. "Drawn like the rest" draws them whole.
-+- A look sent in with the surface on is kept with the word ground: "surface". It sets the surface beside today's dots, so IT IS NOT A WORD ON THE MAP ALONE and is not to be counted as one.
++- A look sent in with the surface on, whichever map is on the stage, is kept with the word ground: "surface". It sets the surface beside today's dots, so IT IS NOT A WORD ON THE MAP ALONE and is not to be counted as one.
 +- On today's map the box is gone, and a line says that map is drawn dot by dot.
 +
 +MEASURED
@@ -476,10 +476,10 @@ index 00000000..099846d6
 +};
 diff --git a/scan/public/together-ground.js b/scan/public/together-ground.js
 new file mode 100644
-index 00000000..caca3ca1
+index 00000000..96603f43
 --- /dev/null
 +++ b/scan/public/together-ground.js
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,130 @@
 +/**
 + * THE GROUND AS ONE SURFACE, ON THE PAGE (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (5), (13), (14); together.html).
 + * What the surface IS has its one home in ground-sheet.js, and the bench judged that. This only draws it: the choice
@@ -606,6 +606,7 @@ index 00000000..caca3ca1
 +    show(L) { shown = L; label(); },
 +    /** The phone took the graphics card's memory back, and what was worked out was nowhere else: every dot again, and the choice can be picked anew */
 +    lost() { picked = false; $('#ground').value = 'dots'; for (const A of able) { A.R = null; const { L } = A; if (L.plates) { L.group.remove(L.plates); L.plates = null; } for (const w of L.walks) if (w.loose) { w.pts.remove(w.loose); w.loose = null; w.pts.geometry.deleteAttribute('lay'); } draw(A); } label(); },
-+    on: () => picked && able.some((A) => A.L === shown && A.R),
++    /** Picked and worked out, whichever of the two maps is on the stage: then the two are not being compared dot against dot */
++    on: () => picked && able.some((A) => A.R),
 +  };
 +}
