@@ -553,7 +553,37 @@ def load(raw, photos, grids, up):
                 sure = q[4:4 + m].reshape(NY, NX) < 12; sure &= q[4 + m:4 + 2 * m].reshape(NY, NX) >= 128 if len(q) >= 4 + 2 * m else True
         L = L[((np.arange(NY) + .5) / NY * L.shape[0]).astype(int)][:, ((np.arange(NX) + .5) / NX * L.shape[1]).astype(int)]; r, c = a[0] / 1000, a[1] / 255; good = (r > K["least"]) & (c >= K["sure"]); d = b[0] / 1000; ok = bool(laid[i]) and bool(np.isfinite(W["place"][i]).all()); lost["laid"] += not ok; z = W["turn"][i] if ok else 0.; Z = np.array([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1.]])
         P.append(dict(row=i, t=float(W["t"][i]), part=int(S["part"][i]), C=S["C"][i], R=S["R"][i], wide=int(wide[i]), lens=W["lens"][i], wh=(w, h), sm=np.where(d > K["least"], d * FT, 0).astype(np.float32), raw=np.where(good, r * FT, 0).astype(np.float32), hole=~good & (d > K["least"]) & sure, lab=L, laid=ok, size=float(W["size"][i]) if ok else 1., Cm=(W["place"][i] + [0, 0, up]) * FT if ok else None, Rm=Z @ W["R"][i] if ok else None))
-    return S, P, f"{n} photos; {lost['grids']} without both depth grids in their own frame, {lost['smooth']} that hold the filled depth for the raw, {lost['names']} without the yard labeller's names: left out; {lost['laid']} of the {len(P)} others not laid (asked for their marks alone)"
+    S["W"] = W; return S, P, f"{n} photos; {lost['grids']} without both depth grids in their own frame, {lost['smooth']} that hold the filled depth for the raw, {lost['names']} without the yard labeller's names: left out; {lost['laid']} of the {len(P)} others not laid (asked for their marks alone)"
+
+
+def left_out(W, by, say):
+    """docs/TWIN-TUNING.md 6.117: the photos whose grids tune_lag.py could not show to lie in the picture's own frame ("left"), held to the marks the photos share, beside those it could. A print: nothing is mended by it"""
+    G = {}; K = KNOBS; n = {}
+    for i, (path, stem, left, w, h, _) in enumerate(W["jobs"]):
+        if not stem:
+            n["no grid kept"] = n.get("no grid kept", 0) + 1; continue
+        g = ("its raw depth" if "rdepth" in left else "") + (" and " if {"rdepth", "sdepth"} <= set(left) else "") + ("its filled depth" if "sdepth" in left else "") + " not shown" if {"rdepth", "sdepth"} & set(left) else "shown"; n[g] = n.get(g, 0) + 1; m = by.get(i)
+        if not m or not np.isfinite(m["far"]).any():
+            continue
+        k = np.isfinite(m["far"]) & (m["far"] < 2 * K["near"]); wide = round(w * K["tall"] / h); ci, cj = np.clip((m["uv"][k, 0] / wide * NX).astype(int), 0, NX - 1), np.clip((m["uv"][k, 1] / K["tall"] * NY).astype(int), 0, NY - 1)
+        for what, a in (("raw", grid(f"{stem}.rdepth", 2)), ("filled", grid(f"{stem}.sdepth"))):
+            if a is None:
+                n[f"{g}, no {what} grid"] = n.get(f"{g}, no {what} grid", 0) + 1; continue
+            z = a[0] / 1000 * FT
+            if what == "raw":
+                z = np.where(a[1] / 255 >= K["sure"], z, 0)
+            G.setdefault((what, g), []).append(np.stack([away(z, ci, cj, m["far"][k], *v) for v in LIES.values()], 1))
+    say("THE PHOTOS WHOSE DEPTH COULD NOT BE SHOWN TO BE OF THE PICTURE'S OWN MOMENT, held to the marks (6.117): photos " + ", ".join(f"{q}: {c}" for q, c in sorted(n.items())) + "."); O = {}
+    for (what, g), v in sorted(G.items()):
+        v = np.concatenate(v); a = v[:, 0]; a = a[np.isfinite(a)]; c = np.isfinite(v).all(1); best = np.abs(v[c])
+        if len(a):
+            O[what, g] = len(a), float(np.percentile(np.abs(a), 80)), float((np.abs(a) < .05).mean()); say(f"  {what}, photos {g}: {len(a):,} marks under 20 ft, the grid off them at 50 / 80%: {100 * np.median(np.abs(a)):.1f} / {100 * O[what, g][1]:.1f}% of the distance, leaning {100 * np.median(a):+.1f}%; within 5%: {100 * O[what, g][2]:.0f}%; where all seven ways of laying it can be asked ({int(c.sum()):,}), off at 80: " + ", ".join(f"{q} {100 * np.percentile(best[:, j], 80):.1f}" for j, q in enumerate(LIES)) + ".") if c.any() else None
+    for what in ("raw", "filled"):
+        s = O.get((what, "shown"))
+        for (w_, g), o in sorted(O.items()):
+            if w_ == what and g != "shown" and s:
+                word = "NOT TOLD" if min(s[0], o[0]) < 300 else "AS SOUND" if o[1] <= 1.25 * s[1] and o[2] >= .8 * s[2] else "OF ANOTHER MOMENT" if o[1] >= 1.5 * s[1] else "BETWEEN"; say(f"  THE WORD, {what}, {g}: {word} (at 80 {o[1] / s[1]:.2f} of the shown ones', within 5% {o[2] / max(s[2], 1e-9):.2f} of theirs; as sound: 1.25 and 0.80; of another moment: 1.5; 300 marks each).")
+    return O
 
 
 def run(out, made, walk, twin=None, jobs=0, say=say):
@@ -570,7 +600,8 @@ def run(out, made, walk, twin=None, jobs=0, say=say):
         if (F["word"][f] == 1).mean() > .5:
             walls.append(dict(q0=np.array(B["q0"]) * FT, a=np.array(B["a"]), n=np.array(B["n"]), L=float(V.L), x=V.x, low=V.low + B["base"] * FT, top=V.top + B["base"] * FT))
     S, P, s = load(raw, photos, grids, up.get(raw) or 0.); say(f"{clock()} {len(walls)} walls named a building, {sum(len(w['x']) for w in walls)} ft of them. {s}.")
-    _G["S"] = S; by, count = crossed(S, jobs, clock, say); none = dict(uv=np.zeros((0, 2)), far=np.zeros(0), who=np.zeros(0), half=np.zeros(0, bool), asis=np.zeros(0), C=np.zeros(3), R=np.eye(3))
+    _G["S"] = {k: v for k, v in S.items() if k != "W"}; by, count = crossed(S, jobs, clock, say); none = dict(uv=np.zeros((0, 2)), far=np.zeros(0), who=np.zeros(0), half=np.zeros(0, bool), asis=np.zeros(0), C=np.zeros(3), R=np.eye(3))
+    left_out(S.pop("W"), by, say)
     for p in P:
         p["marks"] = by.get(p["row"]) or dict(none, C=p["C"], R=p["R"])
     S["what"] = None; say(f"{clock()} {count['linked']:,} marks found in two photos, {count['windows']} windows of cameras mended. Told marks a photo: {cuts([np.isfinite(p['marks']['far']).sum() for p in P], d=0)} (20 / 50 / 80%).")
