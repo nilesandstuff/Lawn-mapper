@@ -7467,3 +7467,145 @@ Measured: 2 of 2 have an edge. Carried: 3 of 4, one "no roof edge". Of the real 
 - WRONG IN WHAT STOPS BEING DRAWN: a "no" was lost when that walk had no line left anywhere; feet called "here" went with the measured stretch they hung on; a "here" on a planted line still let the yeses keep feet.
 - SAID WRONGLY: that the lines left out stay whatever is answered (a FAIL of the carrying takes their carried feet); that a right W7 gets TOO SMALL 2 times in 100.
 - SMALLER: no question on the stretch over a planted line; the log told the real places' sizes alone; one walk standing off could hide behind another; feet passed over were counted twice; no word for five, six or three places; a wide band's "here" counted for W7; the judge said "its own walk's photos" where it was not so.
+
+### 6.122 THE GROUND DRAWN AS ONE SURFACE IN THE 3D VIEW (written, attacked, built and twice reviewed 2027-01-01, BEFORE ANY RUN; the bench is built, the page is not; no map and no map's file changes; scan/public/ground-sheet.js, scan/tools/ground-sheet.mjs, ground_sheet_judge.py, ground_sheet_yard.py; S12 `dots`, word sheet=yes)
+
+In short: the 3D view shows every dot of ground, a band 8 to 13 in thick, where the middle of each square foot's dots is known to some 3 to 5 in. Here the dots keep their place and colour and are drawn at that middle height, joined to the next square's. Whether that gives one clean floor, and a true one, is asked of the kept maps first. Only if the bars below hold does the page get a choice, off by default. Nothing of it has been run on a lot.
+
+#### (1) WHY
+- The owner, 2026-12-25: "very busy, blobby, and imprecise... Ground and objects just don't have a clear shape that's discernable from the points."
+- HARD (dkb3, mnd2; second lot, by the twin, in at 50 / 80 / 95 in 100):
+
+| map | every ground dot | the middle of a square foot | a square foot's dots thick |
+|---|---|---|---|
+| nj0, as live | 4.25 / 8.38 / 13.80 | 2.03 / 4.97 / 12.75 | 13.25 |
+| nj4, the bundle | 3.00 / 6.46 / 11.14 | 1.40 / 3.04 / 5.87 | 10.35 |
+| nj8, with the depth repair | 2.51 / 5.35 / 9.06 | 1.27 / 2.81 / 5.33 | 8.37 |
+
+- So the place of the ground is mostly known, and the page shows the scatter in its stead.
+- WHY 6.105 DOES NOT FORBID IT. 6.105 fused raw near looks from three spells. It fell on reach (29% of the ground) and on the loose dots left beside its patches. Here nothing is fused, the middle needs 5 dots and not three spells, and most of the loose dots are the thing that is moved. Most, not all: (2) says which are left. 6.105's verdict and W46 stay as they are.
+- SPENT: 6.105 calls this lot's walks and the twin spent for its question, and the table above foretells most of D1 and D2. They are guards, not news. FRESH: reach over the whole lot, bumps, joined steps, squares with two floors, a walk left out, the first lot.
+- IT IS A DRAWING, NOT A GROUND. The walk's ground has one home, public/lib/walk-ground.js. Nothing of this may be read by a map, the fused model, the phone's reference, or the shade and water maps.
+
+#### (2) WHAT IS DRAWN (one module, scan/public/ground-sheet.js, used by the bench now and by the page if it comes)
+- WHICH DOTS ARE GROUND. The file's used = 1 is not a name. It is every dot within 7.9 in (GROUND_M of surfaces.py) of its own walk's ground, whatever the labeller called it: a wall's lowest 8 in, a trunk's foot and low plants among them. A dot of plain ground over 7.9 in off its own walk's ground is used = 0. So a GROUND DOT here is:
+  - (a) used = 1 and not named tree, evergreen, built, roof from under or pool (kinds 6, 12, 8, 10, 11). These alone make pieces. Faint ones too;
+  - (b) used = 0 and named turf, porous or paved (1, 3, 4). It makes no piece, and is pressed like the others.
+  Every other dot stays. No lidar is read here; what the heights took from it in the making is in them.
+- A PIECE: a square foot of the file's own grid with 5 dots of (a) or more, two thirds of them within 12 in of their middle height. Else no piece. Two floors well apart make none, for no height between them is true. Two nearer floors, seen about equally, do NOT simply come out as one middle floor: see (7).
+- JOINED: each of a piece's four corners is the mean of the middles of those pieces touching it there that lie within 8 in of its own middle, or within 8 in of the height its own LEAN gives at that neighbour. A piece's lean, along each way of the grid, is the smaller of its two sides' falls; none where the two fall opposite ways or one neighbour is missing. So a fall that goes on is a bank and is joined, and one that stands alone is a step and breaks, as a small cliff. Gaps are not bridged. (8 in: two middles each 3 in off part by 4 to 5 by chance.)
+- PRESSED: a ground dot, (a) or (b), within 12 in of the surface AT ITS OWN PLACE takes the surface's height there, to the whole centimetre, and keeps its place and colour. So no dot is ever moved over 12 in. Which dots they are is asked of EACH surface afresh, the one joined within 4 in too: the bench draws what the page would. It is drawn whole, for its doubt is of its height.
+- A ground dot farther off STAYS as today, so no low thing named ground is hidden.
+- Under the dots a plate a piece, half an inch lower, in the middle colour of the dots that made it, so that no black shows through. NO PLATE where 5 ground dots or more of that square lie over 12 in UNDER its piece: a plate lets nothing through, and where a walk that stands too high has most of a square's dots it would hide the true ground.
+- THE SECOND FORM, named now: the middle over 3 by 3 ft in place of 1 (the square's own dots still 5 or more). Asked only if S2 is the ONE bar that fails; where S1 or S3 fails beside it the map is ended. There is no third. MIND: it passes S2 nearly by itself, neighbours sharing two thirds of their dots, and it makes S3 easier too (on made-up yards 0.77 became 0.63, and 0.70 became 0.43); there both say little.
+
+#### (3) STEP 0, FROM THE KEPT MAPS' DOT FILES ALONE, BOTH LOTS; IT CAN STOP ALL
+| | bar | why this number |
+|---|---|---|
+| S1 reach | 85% of the dots of (a) pressed, AND a piece on 75% of the square feet holding one | 6.105 fell at 29%. With over one square in four missing it reads as holes |
+| S2 smooth, on the DRAWN surface | a piece's height (the mean of its four corners) against the mean of its neighbours', by opposite pairs only (a pair with one missing is not used; no pair, not asked): 1.5 in or less at 80, 4 or less at 95. AND CRACKS: of the sides two pieces share, those drawn over 2 in apart at the side's middle 5 in 100 at most | 1.5 is under a fifth of today's thinnest band. 5 in 100 is one crack in some ten square feet. Judgements, not measurements |
+| S3 a walk left out | the others' surface off the left-out walk's own pieces' middles, at 80, at most 0.75 of the others' single dots off them; lot as a whole, and two thirds of the walks with 300 shared squares (two walks at least) | the one question the first lot can answer. It fails only where walks lie on separate floors |
+
+- S3's single dots are those the surface would move (within 12 in of it): one that stays is drawn as it was. Each is taken to the square's middle by the surface's own fall, so a bank is not held against it. Both make the bar harder.
+- S1 and S2 want 1,000 square feet with a ground dot; fewer is NOT TOLD and nothing goes on. S3 NOT TOLD neither passes nor stops.
+- Told, in no rule: how many dots of each sort; the share of (b) pressed, and of all dots named turf, porous or paved within 24 in over or under a piece; how thick a square's dots are; squares with two floors; dots left over 12 in off, above and below apart; S1 by how many pictures saw the foot round a dot (1 to 2, 3 to 9, 10 or more); S2 before joining; S3 in inches, and against the dots that are not faint; pieces with no plate.
+- Each map is read by itself. nj0 and uj0 stand for the live maps, nj4 and uj4 for the bundle, nj8 and uj9 are told. S1 or S3 failing on a map ends it for that map, whatever S2 says. S2 failing alone: the second form, once, all bars again.
+- Step 0 failing on nj0 and nj4 both: CLOSED. The twin is not asked and no page is built. That is the second lot's word. The first lot, which has no twin, closes nothing for the other: its run ends by saying which kind of file gets the choice there, if the second lot lets a page be built.
+
+#### (4) STEP 1, BY THE TWIN (second lot, same run, printed only for a map step 0 let through)
+TODAY = the same map's used = 1 dots as the page draws them by default: those half or more of the other looks bear out, and those nobody else looked at. The faint ones (share under half, a third the size and dark) are left out. DRAWN = every pressed one of them, and the left ones that are not faint. Every used = 1 dot, as in (1)'s table, is told beside; so are the pressed dots of (b). NULL = pieces at the height of ONE dot of their square, drawn by lot (seed 6121), joined alike, the same dots pressed as on the surface it stands beside. 12 ft tiles' middles out as in 6.109; pieces of the lot drawn anew 400 times.
+| | bar | least | why |
+|---|---|---|---|
+| D1 nearer | DRAWN at 80 at most 0.70 of TODAY; not farther at 50 or 95; the bad end of the 90% range still nearer | 3,000 dots, 30 tiles | the repair gave 0.83 (6.46 to 5.35). A new way of drawing must do clearly more |
+| D2 not thinning | at 80 at most 0.75 of NULL | the same | else any one dot a square would do as well |
+| D3 real steps | at the twin's steps of 6 in or more (own_ground_judge.py `steps`), the share of square feet off by over half the step at most 5 points over that of the plain middles OF THE SINGLE SQUARE FOOT, in both forms; asked where both have a piece | 100 squares, 3 places | joining must not swallow a step. Today 56%, the truer ground 39% (6.108) |
+| D4 level | the lot's own middle moved 0.3 in at most | - | 6.105's T3 |
+| D5 nothing else | dots that are not ground dots by (2) moved: 0; dots sorted otherwise than (2) says: 0; none moved over 12 in. The judge reads (2) for itself, from each dot's name and use | - | the code's own promise, not taken on its word |
+
+D3 failing: joined only within 4 in (both halves of the joining), once, and all of D again, with S2 and the first half of S1 of that surface (its pieces are the same ones; S3 is not asked again). The second form's middles have smoothed a step away before any joining, so there the 4 in try mends little: on a yard of 7 in pegs 11.6 points too many within 8 in, and 11.6 within 4. Under a least: NOT TOLD; that bar neither passes nor stops, and is said beside the choice.
+
+#### (5) THE PAGE, ONLY AFTER (4). NOT BUILT
+- In "All walks' points in 3D" one more choice, "Ground": "every dot" (as today, and the default) or "one surface". Beside it: "Each square foot of ground at the middle height of its dots. It hides how far they scatter; the scatter is in the other choice."
+- The phone works it out from the file it already has, when the choice is first picked. The surface is of all walks, whichever are ticked. The two-map switch does not get it.
+- P1: with the choice off the picture is today's to the pixel (made-up file, headless, 360 x 640 and 412 x 780). P2: 3.8 million dots worked out in 2 s or less with the processor slowed four times. P3: 20 MB more memory or less. P4: bench and page give the same heights to the centimetre, on a made-up file. All four, or it is mended before a deploy.
+
+#### (6) WHAT EACH OUTCOME DOES
+| outcome | then |
+|---|---|
+| steps 0 and 1 hold on nj0, step 0 on uj0 | page built, scan deploy, choice off by default. The owner gets one line, no question: twelve wait already |
+| they hold for the bundle only | page built; the choice shows only for a file made with the truer ground (its header says so) |
+| they hold on nj0 and not on the bundle | page built; a file made with the truer ground does not show the choice |
+| the second lot holds, the first does not | the choice shows for the lot that holds; the other's reason is written here. On the first lot, too, by the kind of file: uj0 speaks for files with today's ground, uj4 for those with the truer |
+| D1 fails | CLOSED for that map: the middle as drawn is not what the table promised. Both: no page, no row |
+| D2 fails alone | not closed; written here that the joining does the work and not the middle, and the rest stands |
+| D3 fails twice (or the 4 in joining fails S1, S2, D1 or D4) | not closed on a side count (the owner, 2026-12-31): built with 8 in, with "small steps are smoothed" beside it |
+| D4 fails, on nj0 or on nj4 | no page at all, for either kind of file, until it is known why the whole floor stands higher or lower; what follows is written here then. (Other than D1: one drawing serves both, and a floor that moves on one map may be the drawing's doing) |
+| D5 fails, on any map, one told alone too | VOID, all of it: a fault of the code, which is one for all; mended and run again |
+| the owner prefers it | it becomes the default. Nothing else may read it without a section of its own |
+| the owner sees no gain | taken out again. The ground's blobs are then not what they meant, and the walls are |
+
+No number here moves after the run. The maps are not made again for it.
+
+#### (7) WHAT IT CANNOT SAY
+- That the ground is truer. No height in any map changes; only the drawing does.
+- Whether plants or leaves named ground are ground: under 12 in they are pressed flat with it. Snow too: nothing in the file marks it.
+- Steps under 8 in in a foot, a single stair riser among them: smeared over up to 3 ft where the step crosses a square (a 5 in kerb came out 0, 0.5, 2.4, 4.3, 5).
+- TWO FLOORS SEEN ABOUT EQUALLY, NEARER THAN SOME 24 in: no clean middle floor. By how far apart they lie (made-up floors, 21 dots a square foot, each dot on either by lot, scattered 2.2 in, and 3.6): up to 12 in every square has a piece, at 10 to 12 in most of them (60, and 72 to 87 in 100) drawn over 4 in from both floors; at 16 in 69 and 92 squares in 100 have one, at 18 in 37 and 73, at 20 in 25 and 45, the rest being holes; and of those pieces a quarter to two thirds lie within 4 in of one floor or the other, changing from square to square. So holes and jumps, or the busier floor. nj0's walks lie 10 to 20 in apart at 80 in 100 (bdl2), so this may be common there; S1, S2 and the cracks are what catch it, and S3 and the told thickness speak of it.
+- HOW CLEAN IT WILL LOOK WHERE DOTS ARE LEFT. Loose dots in the ground's colours over 12 in off hang over a clean floor, and no bar counts them; the told shares do. They are to be read before a page is built.
+- Right or wrong on the first lot: no twin there. S3 is the walks agreeing with each other.
+- The twin's share is the well-seen part. Farther out only step 0 speaks.
+- Walls, trees and things: as hazy as before, and perhaps more noticed beside a clean floor.
+- BARS THAT SAY LITTLE: S1's first half (each dot of (a) is within 7.9 in of its own walk's ground to begin with), D3 (joining was no worse than the plain middles on every yard tried but those of pegs), S2 and S3 by the second form.
+- Steps where only one of the two, the plain middles or the drawn surface, has a piece: D3 leaves them out and its line says how many.
+
+#### (8) GUESSES, SO THEY CAN BE CHECKED
+As first written, before the attack's changes: S1 holds on nj0 and nj4: 70 in 100 (the far edges are the risk). S2 by the first form: 75; by either: 90. S3: 85 (nj0 is the risk). D1: 85 on nj4, 65 on nj0 (its 95 is 12.75 of 13.80 even for the middles). D2: 85. D3: 60. Built for one lot at least: 65. The owner calls the ground clearer, if built: 65. AFTER THEM: D1 is harder by some 6 to 7% (the faint dots out of TODAY), S3 harder, S2 both easier (drawn, not plain) and harder (the cracks).
+
+#### (9) FILES, WORDS, COST
+- Built: scan/public/ground-sheet.js (pure; the rule's one home; no page imports it yet); scan/test/ground-sheet.test.js; scan/tools/ground-sheet.mjs (step 0, and the drawn heights written out); scan/tools/ground_sheet_judge.py (step 1; it imports tune_dots `read` and `held` and own_ground_judge `steps`, and edits neither; of the surface's rule it says again only what D5 checks) with its yard, ground_sheet_yard.py; the `dots` task of scan/tools/tune-measure.sh. Not touched: scan/public/together.html and together-view.js.
+- THE RUNS (S12, task dots, walks and pack as they stand):
+
+| run | words |
+|---|---|
+| gs2, the second lot | sheet=yes made=nj0+nj4+nj8 clean=c2 tie=tlm leave=1798409126535 |
+| gs1, the first lot, step 0 alone | sheet=yes made=uj0+uj4+uj9 |
+
+- The order of made= says what a map stands for: as live, the bundle, told. `leave=` takes that walk's run of dots out of the count by its id in the header, before anything is counted. OUT OF THE COUNT ONLY: it had a part in the heights of the others' dots and in their shares when the maps were made, it is in (1)'s table, and the page draws it. A file that holds the walk kept unread is refused where leave= does not name it. P4 is asked of a made-up file.
+- COST: some minutes of the free runner a run, $0. Per new walk nothing: no new file, no server time, a second or two on the phone when picked.
+- docs/LIDAR-GATES.md: no row; no lidar is read.
+
+#### (10) WHAT THE ATTACK CHANGED, all before any run (on its own made-up yards; no lot's number)
+Every amendment it asked for was taken:
+1. Which dots are ground: as first written every wall and trunk would have lost its foot into the floor, and loose ground dots over 7.9 in off would have been nobody's.
+2. S2 is read on the drawn surface and by opposite pairs, and cracks are counted: on the plain middles a level lawn with no fault fails (1.7 / 2.8 in), and on the drawn one alone a floor broken everywhere could pass.
+3. The lean in the joining: without it a 60% bank tears at 29 to 33 in 100 of its sides, with it at 4 to 9. Steps stay.
+4. No plate over a lower floor.
+5. TODAY is what the page draws, without the faint dots: some 6 to 7% harder for D1.
+6. D2 alone does not close it: where walks share an error the null carries it too.
+7. Three statements that did not hold: near and far from the phones' path cannot be told from the file, and pictures that saw the foot stand in its place; how near two floors must be to come out as one; what leave= does not undo.
+SETTLED WHILE IT WAS BUILT, also before any run, for the text did not say:
+- S1 is of the dots of (a), both halves; (b) is told beside, in no rule. Counted with them, S1 would mix two questions.
+- "Within 12 in of its piece" is of the surface at the dot's own place, not of the square's middle, so no dot moves farther than that on a bank.
+- S3's single dots: the two lines under its table. Found on a yard: with a walk 5 ft too high among seven the others' single dots stood 56 in off at 80, and the bar held at 0.09 whatever the surface did.
+- The dots under a piece that forbid its plate are of both sorts.
+- D4, D5, a live map that holds without the bundle, and the 4 in joining that fails another bar had no row in (6).
+CHANGED AFTER TWO REVIEWS OF WHAT WAS BUILT, also before any run. Each fault was shown on made-up yards first. None lets a map through that was stopped before, on any yard tried:
+1. The second form rescued a map that S3 had ended (S3 0.77, then 0.63 by the second form, and on to the twin). Now S2 must be the one bar that failed.
+2. D3 was blind in the second form: it held the drawn surface to the 3 x 3 ft middles, which had lost the step already, and said 0 points where the single square foot's middles say 11.6. Now those are the measure in both forms.
+3. The 4 in try pressed the dots the 8 in surface had picked, so some moved up to 14.6 in and it was not what the module would draw. Now each surface picks its own, and its null the same.
+4. D5 took the drawing's own word for which dots are ground, so a trunk's foot wrongly called ground could move and it held. Now the judge reads names and uses itself, and holds the farthest move to 12 in.
+5. D4 failing on one judged map let the page be built by the other, though the row said no page. Settled the strict way: either one holds it back.
+6. D5 failing on the map told alone is said in the last line too, not by the red end only.
+7. The first lot's run said CLOSED when both its maps failed. That word is the second lot's.
+8. The sentence on two near floors was wrong (they seldom come out as one at a middle height); and the count of squares with no piece says "two floors or scatter too widely", for it cannot tell which.
+
+#### (11) WHAT WAS CHECKED, AND WHAT NOT
+Checked, made-up data only: level lawn, banks of 20 and 60%, a 12 in step on the grid's line, a 2.5 ft terrace, a 5 in kerb, a walk 5 ft too high, two floors, a rock and low plants named ground, things' feet; each of S1, S2, the cracks, S3, D1, D2, D3, D4 and D5 shown to fail when it should, by yards, D4 and D5 by spoiling what was written out (D5 by a dot moved that is not pressed, by trunks' feet the drawing called ground, moved or not, and by a move of 31 cm); ten sets of words put to the table of outcomes; that a map failing S3 beside S2 is not asked again; a walk left out gives the same lines to the last figure as one never there; files of another shape, without walk ids or with the kept walk unnamed are refused. The whole command on a folder in place of the store, with and without a twin, on Python 3.12; the self-tests on 3.11 too, some 25 s. Three files of 3.7 million dots: step 0 in 8 s and 0.3 GB, step 1 in 2.2 min and 1.6 GB; after the reviews' changes one such file, 3 s and 36 s.
+Not checked: any real dot file. D4's bar is near what a yard with no fault in its level gives (0.14 to 0.19 in, of 0.3), so a D4 that just fails may be chance. How errors spread from foot to foot on the yards is a guess. P1 to P4; of P2 only that the sheet with its plates takes 0.5 s here for 3.7 million dots, so 2 s slowed four times is at the edge.
+
+#### (12) DECIDED BEFORE THE RUNS (the core session, 2027-01-01)
+- D4 failing on nj0 or nj4 holds both back, as (6) has it.
+- Where nj0 and nj4 hold by different ways (the second form, or the 4 in joining, for one alone), each kind of file is drawn as its own map held.
+- D1 NOT TOLD is not a hold: no page for that kind of file until it is told, whatever the last line prints.
+- The told lines on loose dots left over the floor are read and written down here before a page is built. They stop nothing by themselves.
+
