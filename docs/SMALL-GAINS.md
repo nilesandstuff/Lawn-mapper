@@ -1,6 +1,6 @@
 # Small gains: what helped a little, and is waiting its turn
 
-COUNT, 2027-01-01: 12 ready to be tried together, 73 waiting for 20 named events. (It was 224 rows in one list that morning.)
+COUNT, 2027-01-01: 13 ready to be tried together, 72 waiting for 20 named events. (It was 224 rows in one list that morning.)
 
 The owner, 2026-12-30: "I've noticed a lot of things that you mentioned made some type of gain, but you switched off or discarded completely because it didn't meet a certain bar. I'd suggest writing those things down specifically in their own section somewhere so you can pick them back up if needed... Small gains could be useful, never know, and maybe those small gains could cover edge cases that are yet undiscovered." And 2026-12-31: "the small gains list is growing too quickly".
 
@@ -19,6 +19,7 @@ Two more files: docs/SMALL-GAINS-ROWS.md, every row still here in full, and how 
 |---|---|---|---|
 | G27 | The ground under a walk's own points told as it slopes, not a metre at a time | ground-under=sheet | ground 24.3 to 7.2 in off the twin at 80; every rule of step A held; its map losses are inside what a moved grid does, but for the lidar buildings (below) |
 | G28 | Each photo's depth put back in the photo's own direction, by the moment it was taken; depth that fits no moment left out | mend=new (LAG, MENDED in lay-walks.sh) | ground dots 6.5 to 5.4 in at 80, walls 21.8 to 20.9, false 623 to 590; 50 right cells lost, all thin plant 15-30 ft up, and 4 squares of wall (TT 6.117 (11)). After the bundle below has the owner's yes |
+| P15 | A walk never lined up laid on the ones that are (first lot; the second has nothing to add) | `new=join` (JOIN in walk_graph.py; S4 `new: join`) | spots two walks saw 16 to 5 in apart for two walks; by the depth, six of nine walks' grounds nearer the others', two farther; walls 39 to 36 in (TT 6.117 (14)). Shown as uj9 beside uj8 with G28 |
 | W47 | False open decks let go of where the yard slopes | step-tilt | 32 sq ft of false deck let go, 2 of 19 told were boards |
 | W43 | Two walks' ceilings must be of one height | ceil-agree | false solid 1.33 to 1.12 a foot; 51 right, 8 false emptied; 4 of 11 squares with something overhead lost: the owner's eyes |
 | W44 | A ceiling the walks saw through goes | ceil-asked | with W43 63 right, 8 false, 1.07 a foot; alone nothing at the walls |
@@ -39,7 +40,7 @@ TOGETHER IN ONE MAP (all but W1, W7 and G13): made as `nj1` beside `nj0` on the 
 | a walk going in to the walls and eaves, 6 to 12 ft, looking up, twice | W4 Roof edges from lines many photos share; W5 Photos lined up on a wall's own face; W25 A wall thinned across its own run; W26 The lidar's building drawn a little inside its walls; W28 All held wall lines moved in by one amount; W29 ARCore's flat plane preferred; W30 A wall's face by pooled depth; W46 One surface of the walks: the near looks fused into patches, 3 in a side |
 | a walk along the drive's edges | G23 A drive's width by the share of paving across it |
 | the two December captures replayed, or a walk really lost | P1 A walk with no usable corner found by its photos; P2 That walk may bend; P3 A learned photo matcher (XFeat); P4 A fairer count of "somewhere else"; P5 The shape bears out a walk; P6 The same witness, softer for one stretch; P7 The same witness, a near neighbour not counted; P10 Two heavier matchers |
-| the first lot walked again | P15 A new walk laid on the ones already laid; P16 The first lot laid afresh |
+| the first lot walked again | P16 The first lot laid afresh |
 | a new lot, few or no corners | P12 Walks started with no corner at all; P13 A second look for what P12 missed; P26 The whole lot moved onto the lidar's roofs; P27 A walk placed by the sky line, the lidar's ground and the drive; A5 The whole walk placed on the lidar's ground, live; O6 Two poor corners as a weak start |
 | a lot with no lidar, or lidar older than the house | P14 The walks' picture from above laid on the air photo; G16 A wall's foot not counted as open ground; W20 A roof's height from the lowest sky seen over it; W31 A wall square dropped when wholly before its own middle; O1 Far plants and ground kept where the lidar ends |
 | a lot with one walk | P25 A walk's unsettled start cut; G10 A walk's heights made to agree with themselves; G12 Near ground only, then G10 on top; G21 More signs of a bad point; W2 One walk may speak for a roof edge; W3 Roof edges by names alone, two walks agreeing; T5 Far trees on ONE walk's word |
