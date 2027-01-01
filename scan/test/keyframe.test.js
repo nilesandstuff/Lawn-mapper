@@ -1,7 +1,7 @@
 // A picture's depth put into the picture's own frame (scan/lib/keyframe.js).
 import assert from 'node:assert';
 import { createHash } from 'node:crypto';
-import { intoPicture, invert, centreOf, turnBetween, frameRing } from '../lib/keyframe.js';
+import { intoPicture, invert, centreOf, turnBetween, frameRing, frameFrom } from '../lib/keyframe.js';
 
 const persp = (fovy, aspect, n, f) => { const t = 1 / Math.tan(fovy / 2); return [t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
 // a camera at c, turned yaw about the vertical: its view matrix (session to camera), column-major
@@ -66,6 +66,21 @@ function gridOf(view) {
   assert.strictEqual(r.at(10), null);            // pushed out
   assert.strictEqual(r.at(76.4).t, 76);
   assert.strictEqual(r.at(90), null);
+}
+// 4. A SNAPSHOT SAYS BY ITSELF WHERE ITS CAMERA STOOD (docs/TWIN-TUNING.md 6.117): one flat wall alone, and ground with a wall, rounded
+//    to the millimetre as the app rounds them; and points that fit no one camera are refused
+{
+  const V = viewOf({ x: 1.3, y: -0.2, z: 2.1 }, 0.7), iV = invert(V), iP = invert(proj), C = centreOf(V), r3 = (v) => Math.round(v * 1000) / 1000;
+  const D = (depth, spoil = () => 0) => { const c = (x, y) => [Math.floor(x * nx), Math.floor(y * ny)]; return { kind: 'smooth', m: (x, y) => r3(depth(...c(x, y))), at: (x, y) => {
+    const [i, j] = c(x, y), z = depth(i, j); if (!z) return null;
+    const u = ((2 * (i + 0.5)) / nx - 1) / proj[0] * z, v = (1 - (2 * (j + 0.5)) / ny) / proj[5] * z, q = [u, v, -z, 1], p = [0, 1, 2].map((a) => r3(iV[a] * q[0] + iV[4 + a] * q[1] + iV[8 + a] * q[2] + iV[12 + a] + spoil(i, j, a)));
+    return { x: p[0], y: p[1], z: p[2] }; } }; };
+  for (const depth of [() => 4, (i, j) => (j > ny / 2 ? 1.4 / ((2 * (j + 0.5)) / ny - 1) * proj[5] : 6 + 0.05 * i), (i, j) => ((i + j) % 9 ? 0 : 3 + 0.1 * (j % 7))]) {
+    const f = frameFrom(D(depth), proj, nx, ny), c = centreOf(f.view);
+    assert.ok(turnBetween(f.view, V) < 0.05 && Math.hypot(c.x - C.x, c.y - C.y, c.z - C.z) < 0.003, `its own camera, ${turnBetween(f.view, V)} degrees and ${Math.hypot(c.x - C.x, c.y - C.y, c.z - C.z)} m off`);
+  }
+  assert.strictEqual(frameFrom(D(() => 4, (i, j, a) => 0.3 * ((i * 7 + j * 3 + a) % 5 - 2)), proj, nx, ny), null);
+  assert.strictEqual(frameFrom(D((i, j) => (i + j * nx < 20 ? 3 : 0)), proj, nx, ny), null);
 }
 // 7. MADE FASTER, NOT DIFFERENT (2026-12-30): a turned and moved picture of a scene of numbers, to the last bit what it was
 //    before the small lists were taken out of it

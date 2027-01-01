@@ -125,6 +125,61 @@ export function intoPicture(src, from, to, nx, ny, { far = 65, near = 0 } = {}) 
   return { dist, conf, label, labelConf, n, lost };
 }
 
+/**
+ * THE CAMERA FRAME A DEPTH SNAPSHOT CAME FROM, BY THE SNAPSHOT ITSELF (2027-01-01; docs/TWIN-TUNING.md 6.117). The app takes
+ * the smoothed depth anew every camera frame, and a page that is busy is not given every frame: then the snapshot's time is
+ * in no memory of frames, and its grid was written cell for cell as though it were the picture's. On the walk of
+ * 2026-12-30 that was 401 of 796 pictures. But each cell holds both its depth along the camera's axis and its point in the world,
+ * and the lens is the picture's: one turn and one shift lay the first on the second (Horn's quaternion).
+ * D: { at(x, y), m(x, y) }, proj: the picture's (column-major). -> { view, proj, off } (off: the middle miss, a share of the
+ * depth) or null: too few cells, or they do not fit one camera. step: every so many cells each way.
+ */
+export function frameFrom(D, proj, nx, ny, { least = 50, most = 0.01, step = 1 } = {}) {
+  const iP = D?.at && D.m && proj ? invert(proj) : null;
+  if (!iP) return null;
+  const Q = [], W = [];
+  for (let j = step >> 1; j < ny; j += step) for (let i = step >> 1; i < nx; i += step) {
+    const x = (i + 0.5) / nx, y = (j + 0.5) / ny, p = D.at(x, y), z = D.m(x, y);
+    if (!p || !(z > 0)) continue;
+    const u = 2 * x - 1, v = 1 - 2 * y, w = iP[3] * u + iP[7] * v - iP[11] + iP[15], a = (iP[0] * u + iP[4] * v - iP[8] + iP[12]) / w, b = (iP[1] * u + iP[5] * v - iP[9] + iP[13]) / w, c = (iP[2] * u + iP[6] * v - iP[10] + iP[14]) / w;
+    if (!(c < 0)) return null;
+    Q.push([(a / -c) * z, (b / -c) * z, -z]); W.push([p.x, p.y, p.z, 1 / (z * z)]);
+  }
+  const n = Q.length;
+  if (n < least) return null;
+  let s = 0; const mq = [0, 0, 0], mp = [0, 0, 0];
+  for (let k = 0; k < n; k++) { const g = W[k][3]; s += g; for (let a = 0; a < 3; a++) { mq[a] += g * Q[k][a]; mp[a] += g * W[k][a]; } }
+  for (let a = 0; a < 3; a++) { mq[a] /= s; mp[a] /= s; }
+  const H = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];      // camera (row) against world (column)
+  for (let k = 0; k < n; k++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) H[a][b] += W[k][3] * (Q[k][a] - mq[a]) * (W[k][b] - mp[b]);
+  const [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = H;
+  const q = topOf([[xx + yy + zz, yz - zy, zx - xz, xy - yx], [yz - zy, xx - yy - zz, xy + yx, zx + xz], [zx - xz, xy + yx, yy - xx - zz, yz + zy], [xy - yx, zx + xz, yz + zy, zz - xx - yy]]);
+  const [w, x, y, z] = q, R = [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]];
+  const C = [0, 1, 2].map((a) => mp[a] - R[a][0] * mq[0] - R[a][1] * mq[1] - R[a][2] * mq[2]);
+  const miss = Q.map((c, k) => Math.hypot(...[0, 1, 2].map((a) => R[a][0] * c[0] + R[a][1] * c[1] + R[a][2] * c[2] + C[a] - W[k][a])) / -c[2]).sort((a, b) => a - b), off = miss[n >> 1];
+  if (!(off < most)) return null;
+  const T = [0, 1, 2].map((a) => -(R[0][a] * C[0] + R[1][a] * C[1] + R[2][a] * C[2]));
+  return { view: [R[0][0], R[0][1], R[0][2], 0, R[1][0], R[1][1], R[1][2], 0, R[2][0], R[2][1], R[2][2], 0, T[0], T[1], T[2], 1], proj, off };
+}
+/** The unit eigenvector of a symmetric 4 x 4's largest eigenvalue (Jacobi). */
+function topOf(A) {
+  const V = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
+  for (let r = 0; r < 24; r++) {
+    let off = 0;
+    for (let p = 0; p < 3; p++) for (let q = p + 1; q < 4; q++) {
+      const g = A[p][q]; off += Math.abs(g);
+      if (Math.abs(g) < 1e-300) continue;
+      const h = (A[q][q] - A[p][p]) / (2 * g), t = (h >= 0 ? 1 : -1) / (Math.abs(h) + Math.hypot(h, 1)), c = 1 / Math.hypot(t, 1), s = t * c;
+      for (let k = 0; k < 4; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = c * a - s * b; A[k][q] = s * a + c * b; }
+      for (let k = 0; k < 4; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = c * a - s * b; A[q][k] = s * a + c * b; }
+      for (let k = 0; k < 4; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = c * a - s * b; V[k][q] = s * a + c * b; }
+    }
+    if (off < 1e-14 * (Math.abs(A[0][0]) + Math.abs(A[1][1]) + Math.abs(A[2][2]) + Math.abs(A[3][3]))) break;
+  }
+  let b = 0; for (let k = 1; k < 4; k++) if (A[k][k] > A[b][b]) b = k;
+  return [V[0][b], V[1][b], V[2][b], V[3][b]];
+}
+
 /** A short memory of the camera frames the page was given, by their time: the frame a depth snapshot came from is
  *  looked up in it. */
 export function frameRing(size = 90) {

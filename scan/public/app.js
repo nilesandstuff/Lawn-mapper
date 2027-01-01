@@ -14,7 +14,7 @@ import { makeDrawer, lidarMeshes, OCC_RANGE, OCC_RANGE_FULL } from '/lib/draw.js
 import { lookMeshes } from '/lib/look.js';
 import { snapTo } from '/lib/lidar-marks.js';
 import { feetRecord, feetBuffer } from '/lib/feet.js';
-import { intoPicture, invert, frameRing, turnBetween } from '/lib/keyframe.js';
+import { intoPicture, invert, frameFrom, frameRing, turnBetween } from '/lib/keyframe.js';
 import { pointsBuffer } from '/lib/mappoints.js';
 import { nearRecord, nearBuffer } from '/lib/near.js';
 import { newHealth, noteHealth, healthSummary } from '/lib/health.js';
@@ -3200,7 +3200,9 @@ function keySmooth(f, name, g, from = null) {
  *  carries the pose of the camera frame it came from; the depth snapshot D came from another frame (its time D.t),
  *  found in the page's memory of frames. -> intoPicture's result, or null when the frame is not known (then the old
  *  way: cell for cell). What was done is noted on the picture's key: dms (the depth's frame after the picture's, ms),
- *  dturn (degrees between them), re (1 = put into the picture's frame). */
+ *  dturn (degrees between them), re (1 = put into the picture's frame). Of the SMOOTHED depth, which is a snapshot of its own:
+ *  sms and sre (2027-01-01; docs/TWIN-TUNING.md 6.117). A snapshot of a frame the page was never given says by itself where its camera
+ *  stood (keyframe.js frameFrom). */
 const FRAMES = frameRing(120);
 function inPicture(D, g, name, nx, ny, far) {
   try {
@@ -3213,11 +3215,12 @@ function inPicture(D, g, name, nx, ny, far) {
 function keyFrame(D, g, name) {
   try {
     if (!D?.kind || D.t == null || !g?.view || !g?.proj) return null;
-    const fr = FRAMES.at(D.t, 1), key = st.twin?.keys?.find((k) => k.name === name);
+    const fr = FRAMES.at(D.t, 1) || frameFrom(D, g.proj, KEY_DEPTH.nx, KEY_DEPTH.ny, { step: 3 }), key = st.twin?.keys?.find((k) => k.name === name);
     const ok = fr && invert(g.view) && invert(g.proj);   // what intoPicture needs
-    if (key && key.re == null) {
+    if (D.kind === 'smooth') { if (key && key.sre == null) { key.sre = ok ? 1 : 0; if (g.t != null) key.sms = Math.round(D.t - g.t); } }
+    else if (key && key.re == null) {
       key.re = ok ? 1 : 0;
-      if (ok) { if (g.t != null) key.dms = Math.round(fr.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
+      if (ok) { if (g.t != null) key.dms = Math.round(D.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
     }
     return ok ? fr : null;
   } catch { return null; }

@@ -34,7 +34,9 @@ the upright screen; "lens" is fx, fy, cx, cy in units of the picture's width and
            snapshot as a batch, 2 .sdepth chosen by its likeness to the raw depth (sure: how much better than the next; the
            same batch as its .rdepth's is all but certain, a later one less so),
            3 already in the picture's frame and a batch says so, 4 the same without a batch: by the page's own word (.depth of
-           a key with re = 1, and an .rdepth of the same snapshot), or by neighbouring batches' points; batch: the row of the
+           a key with re = 1, and an .rdepth of the same snapshot; .sdepth of a key with sre = 1), or by neighbouring batches' points;
+           5 its camera found by its moment alone: the track's pose, tried every 0.02 s, that best lays the grid on the sure points
+           round it (by_time; 2027-01-01, docs/TWIN-TUNING.md 6.117); 6 the same asking finds no moment better than the picture's own; batch: the row of the
            batch (-1); filled: every confidence 255, so it was the smoothed depth handed over for raw
   batches  b_t, b_gl, b_lens, b_ok, b_misfit_mm, b_wide, b_tau (s: the track passes nearest this camera at b_t + b_tau).
            Of a batch not ok, camera, b_z and b_uv are nan
@@ -520,6 +522,21 @@ def solve_grids(B, grids, said=print):
             return None
         e, a = min(q); e = max(e, 1e-3); return e, a, min([x for x, b in q if apart(a, b)], default=9 * e)
 
+    def by_time(tk, page, d, Pw):
+        """The moment of the track from which a grid, its distances measured from page, lies best on sure points: coarse, then fine.
+        -> (unlikeness, camera, lens) or None. A flat lawn alone tells no turn: then many moments are alike, and any of them does"""
+        best = None
+        for s in (np.arange(tk - .35, tk + 1.25, .06), None):
+            if s is None:
+                if best is None:
+                    break
+                s = best[3] + np.arange(-.05, .051, .02)
+            for a, q, c in zip(s, *tr.at(s)):
+                g = four(q, c); L = np.array([np.interp(a, t, B["lens"][:, b]) for b in range(4)]); e = off_by(g, L, page, d, Pw)[0]
+                if np.isfinite(e) and (best is None or e < best[0]):
+                    best = e, g, L, a
+        return best and best[:3]
+
     # TODAY'S PAGE (a key with "re") writes each grid in the picture's frame when it still holds the frame the depth came
     # from, and says how it went with the FIRST grid only, .depth (app.js inPicture). So a .depth is what its key says, and so
     # is an .rdepth that holds the same millimetres (the same snapshot). Of a NEWER snapshot, .rdepth and .sdepth may well be
@@ -529,7 +546,7 @@ def solve_grids(B, grids, said=print):
         return m.sum() >= 50 and (np.abs(d[m] - d0[m]) < .0015).mean() > .6
     # FIRST, every grid of the camera's own depth against every batch near it in time: which share of the points agrees to 3 mm
     rows, tried, null = [], [], {1: [], 3: []}
-    S = {k: [] for k in ("share", "turn", "step", "page", "was", "now", "guess", "twice_deg", "twice_mm", "exact", "try")}; last = time.time()
+    S = {k: [] for k in ("share", "turn", "step", "page", "was", "now", "guess", "twice_deg", "twice_mm", "exact", "try", "when")}; last = time.time()
     for ki, k in enumerate(B["keys"]):
         if time.time() - last > 30:
             last = time.time(); print(f"    pictures: {ki:,} of {len(B['keys']):,}", flush=True)
@@ -538,7 +555,7 @@ def solve_grids(B, grids, said=print):
             G = read_grid(os.path.join(grids, k["name"].rsplit(".", 1)[0] + "." + kind))
             if G is None:
                 continue
-            d, conf = G; found = []; told = re_ == 1 and (kind == "depth" or alike(d, D0[0] if D0 else None))
+            d, conf = G; found = []; told = k.get("sre") == 1 if kind == "sdepth" else re_ == 1 and (kind == "depth" or alike(d, D0[0] if D0 else None))
             for a in cand if kind != "sdepth" else ():
                 c, z, P = known(good[a]); m = d[c] > 0
                 if m.sum() >= 8 and not told:
@@ -583,7 +600,7 @@ def solve_grids(B, grids, said=print):
         d, conf = read_grid(f"{stem}.{kind}")
         if row["ok"] and row["how"] == 1 and k.get("re") is not None and degs(k["_R"], row["gl"][:3, :3]) < .3 and np.linalg.norm(k["_C"] - row["gl"][:3, 3]) < .02:
             row.update(how=3, gl=pic.copy(), lens=k["_L"].copy(), page=k["_C"].copy())      # its depth is of the picture's own frame: the two ways are one
-        if not row["ok"] and k.get("re") == 1:
+        if not row["ok"] and (k.get("re") == 1 or row["told"]):
             Pw = np.zeros((0, 3)) if row["told"] else around(tk); D0 = None if row["told"] or not len(Pw) else read_grid(f"{stem}.depth")
             if D0:                                                                    # and the picture's own .depth, which is what the key says
                 zz = z_of(pic, k["_L"], k["_C"], D0[0]); m = np.isfinite(zz); Pw = np.r_[Pw, k["_C"] + (rays(CELL_UV[m], k["_L"]) * zz[m, None]) @ k["_R"].T]
@@ -600,7 +617,19 @@ def solve_grids(B, grids, said=print):
             q = likeliest(d, raw_row["page"], np.concatenate([Pr[cr >= SURE], around(tk)]), [a for a in near if td[a0] - .03 <= td[a] < td[a0] + .6 or a == a0])
             if q:
                 e, a, nxt = q; row.update(gl=gl_[a].copy(), lens=sol[good[a]]["L"].copy(), page=raw_row["page"].copy(), batch=int(good[a]), sure=float(nxt / e), how=2, like=e, own=bool(not apart(a, a0)))
+        if not row["ok"] and row["how"] == 0 and not row["filled"]:
+            # NO CAMERA BY A SNAPSHOT'S OWN POINTS: by the moment alone (told apart below, once all are asked)
+            Pw = [around(tk)]; use = np.where(conf >= SURE, d, 0) if kind == "rdepth" else d
+            if kind == "sdepth" and raw_row is not None and raw_row["ok"]:
+                Pr, _, cr, _ = grid_points(raw_row, f"{stem}.rdepth"); Pw.append(Pr[cr >= SURE])
+            Pw = np.concatenate(Pw); page = raw_row["page"] if raw_row is not None and raw_row["how"] == 1 else Ck; q = by_time(tk, page, use, Pw) if len(Pw) >= 15 else None
+            if q:
+                own = off_by(pic, k["_L"], k["_C"], use, Pw)[0] if k.get("re") is not None else np.nan; row.update(how=5, like=q[0], mine=own, at5=(q[1].copy(), q[2], page.copy()))
         if row["ok"] and row["how"] == 1 and kind == "rdepth":
+            # AND THE MOMENT ALONE, where the camera is known: how far off is it?
+            Pt = around(tk, but=row["gl"]); q = by_time(tk, row["page"], np.where(conf >= SURE, d, 0), Pt) if len(Pt) >= 15 and len(S["when"]) < 150 else None
+            if q:
+                S["when"].append((q[0], degs(q[1][:3, :3], row["gl"][:3, :3]), IN * np.linalg.norm(q[1][:3, 3] - row["gl"][:3, 3]), degs(pic[:3, :3], row["gl"][:3, :3])))
             S["turn"].append(degs(k["_R"], row["gl"][:3, :3])); S["step"].append(IN * np.linalg.norm(k["_C"] - row["gl"][:3, 3])); S["page"].append(1000 * np.linalg.norm(row["page"] - Ck))
             # A PROOF APART: the grid against the clean points of OTHER moments, as written and as put right
             Pw = around(tk, but=row["gl"]); sure = np.where(conf >= SURE, d, 0)
@@ -617,6 +646,18 @@ def solve_grids(B, grids, said=print):
         G = [r for r in rows if r["how"] == 2 and r["own"] == same]; bar = 1.6 * np.median([r["like"] for r in G]) if G else 0
         for r in G:
             r["ok"] = bool(r["like"] < bar and r["sure"] > (1.12 if same else 1.5))
+    # by its moment: as like as such grids are in the middle of this walk, 1.6 times; and the picture's own frame either clearly worse
+    # (then it is moved), or as good (then it is there already, or stands where no moment can be told from another). Between: left
+    for kind in ("rdepth", "depth", "sdepth"):
+        G = [r for r in rows if r["how"] == 5 and r["kind"] == kind]; bar = min(.08, 1.6 * np.median([r["like"] for r in G])) if G else 0
+        for r in G:
+            g, L, page = r.pop("at5"); own = r["mine"]
+            if r["like"] < bar and (not np.isfinite(own) or own > 1.25 * r["like"]):
+                r.update(ok=True, gl=g, lens=L, page=page, sure=own / r["like"] if np.isfinite(own) else 1.)
+            elif r["like"] < bar and own <= 1.1 * r["like"]:
+                k = B["keys"][r["key"]]; r.update(ok=True, how=6, gl=four(k["_R"], k["_C"]), lens=k["_L"].copy(), page=k["_C"].copy(), sure=1.)
+            else:
+                r["how"] = 0
     return rows, S
 
 
@@ -729,7 +770,7 @@ def mend(raw, grids, z, out):
             if not os.path.exists(src):
                 continue
             i = row_of(z, name, of); how = int(z["how"][i]) if i >= 0 and z["ok"][i] else 0
-            G = read_grid(os.path.join(grids, f"{stem}.{of}")) if how in (1, 2) else None; sem = np.fromfile(src, "u1") if kind == "sem" else None
+            G = read_grid(os.path.join(grids, f"{stem}.{of}")) if how in (1, 2, 5) else None; sem = np.fromfile(src, "u1") if kind == "sem" else None
             if G is None or (kind == "sem" and len(sem) != 4 + 2 * n):    # its camera not found, or already the picture's (3, 4)
                 with open(src, "rb") as f, open(to, "wb") as g:
                     g.write(f.read())
@@ -786,9 +827,9 @@ def report(B, rows, S, raw, say=print):
     for kind in ("rdepth", "depth", "sdepth"):
         r = [x for x in rows if x["kind"] == kind]
         if r:
-            h = np.bincount([x["how"] for x in r], minlength=5); ok = sum(x["ok"] for x in r)
+            h = np.bincount([x["how"] for x in r], minlength=7); ok = sum(x["ok"] for x in r)
             say(f"  .{kind}: {len(r):,} grids, {ok:,} with their camera ({P(ok, len(r))}): the same snapshot as a batch {h[1]:,}; " + (f"chosen by likeness to the raw depth {sum(x['ok'] for x in r if x['how'] == 2):,} of {h[2]:,} tried, {sum(x['how'] == 2 and x['ok'] and not x['own'] for x in r):,} of them a later snapshot's ({pcts([x['like'] * 100 for x in r if x['how'] == 2])}% unlike, {pcts([x['sure'] for x in r if x['how'] == 2], '%.2f', (20, 50, 80))} times better than the next); " if h[2] else "")
-                + f"already in the picture's frame, said by a batch {h[3]:,}, by the page's own key or the neighbours' points {h[4]:,}; not found {len(r) - ok:,}" + (f"; the smoothed depth handed over for raw: {sum(x['filled'] for x in r):,}" if kind == "rdepth" else ""))
+                + f"already in the picture's frame, said by a batch {h[3]:,}, by the page's own key or the neighbours' points {h[4]:,}; by its moment on the track alone {h[5]:,} moved, {h[6]:,} no moment better than the picture's own; not found {len(r) - ok:,}" + (f"; the smoothed depth handed over for raw: {sum(x['filled'] for x in r):,}" if kind == "rdepth" else ""))
     sh = np.array(S["share"])
     if len(sh):
         H = np.histogram(sh, np.linspace(0, 1, 21))[0]
@@ -809,6 +850,9 @@ def report(B, rows, S, raw, say=print):
         if len(T):
             w = T[:, 1] > 1.12
             say(f"  choosing a camera by LIKENESS alone, tried on {len(T):,} raw grids whose camera is known: right for {P(T[:, 2].sum(), len(T))}; when 1.12 times better than the next ({w.sum():,}) {P(T[w, 2].sum(), w.sum())}, 1.5 times ({(T[:, 1] > 1.5).sum():,}) {P(T[T[:, 1] > 1.5, 2].sum(), (T[:, 1] > 1.5).sum())}; wrong ones off by {pcts(T[(T[:, 2] < 1), 3])} deg; unlike by {pcts(100 * T[T[:, 2] > 0, 0])}% when right")
+        V = np.array(S["when"], float).reshape(-1, 4)
+        if len(V):
+            say(f"  a camera by its MOMENT alone, tried on {len(V):,} raw grids whose camera is known: {pcts(V[:, 1])} deg and {pcts(V[:, 2])} in off it (the picture's own frame: {pcts(V[:, 3])} deg); unlike by {pcts(100 * V[:, 0])}%")
         say(f"  checks: the page's place found stands {pcts(S['page'])} mm from the track's between poses" + (f", {pcts(S['exact'])} mm from it where the page kept both at one moment ({len(S['exact']):,})" if S["exact"] else "")
             + (f"; two batches of one snapshot, solved apart ({len(S['twice_deg']):,}): {pcts(S['twice_deg'], '%.3f')} deg, {pcts(S['twice_mm'])} mm" if S["twice_deg"] else ""))
     N = _near_looks(raw)
@@ -961,14 +1005,18 @@ def selftest():
         d = f"{t}/old"; W = _made_up(d, 4); B, rows, S = run(d, d, f"{t}/old.npz", f"{t}/mended"); z = load(f"{t}/old.npz"); bt = np.array([b[0] for b in W["batches"]]); wrong = 0
         for i in B["good"]:
             b = W["batches"][int(np.argmin(np.abs(bt - B["t"][i])))]; wrong += degs(b[1], z["b_gl"][i][:3, :3]) > .1 or np.linalg.norm(b[2] - z["b_gl"][i][:3, 3]) > .006
-        by = dict(zip(W["names"], W["keys"])); right = {}; off, back, n = [], [], 0
+        by = dict(zip(W["names"], W["keys"])); right = {}; off, back, n, late = [], [], 0, []
         for i, (nm, kd) in enumerate(zip(z["name"], z["kind"])):
-            T = by[nm]; e = degs(T[kd][0], z["gl"][i][:3, :3]); r = right.setdefault(kd, [0, 0, 0]); r[0] += 1
+            T = by[nm]; e = degs(T[kd][0], z["gl"][i][:3, :3])
+            if z["how"][i] >= 5:
+                late.append((e, degs(T[kd][0], T["pic"][0]))); continue            # (by its moment alone: near, and not exact)
+            r = right.setdefault(kd, [0, 0, 0]); r[0] += 1
             if z["ok"][i]:
                 r[1] += 1; r[2] += e > .1 or np.linalg.norm(z["page"][i] - T["page"]) > .02
                 m, _ = read_grid(f"{t}/mended/{nm[:-4]}.{kd}"); w = T[kd + "_want"]; k = (m > 0) & (w > 0); off += list(np.abs(m - w)[k][:200]); back.append(((m > 0) == (w > 0)).mean())
         said = "; ".join(f"{q} {r[0]}, {r[1]}, {r[2]}" for q, r in right.items())
         print(f"  made up: {len(B['good'])} cameras of {len(W['batches'])} batches, {wrong} wrong; grids kept, found, wrong: {said}; the mended grids against today's page's: {pcts(1000 * np.array(off))} mm, {100 * np.mean(back):.1f}% of cells alike")
+        late = np.array(late).reshape(-1, 2); print(f"  by their moment alone: {len(late)} more, {pcts(late[:, 0])} deg off (left the old way: {pcts(late[:, 1])})"); assert len(late) >= 5 and np.percentile(late[:, 0], 80) < 4 and np.median(late[:, 0]) < .25 * np.median(late[:, 1]), "the moment alone does not find the camera"
         assert len(B["good"]) > .9 * len(W["batches"]) and wrong == 0 and all(r[1] > .5 * r[0] and r[2] <= (0 if q != "sdepth" else .06 * r[0]) for q, r in right.items()), "the cameras were not got back"
         assert np.median(S["turn"]) > 2.5 and np.median(S["now"]) < .5 * np.median(S["was"]), "the planted lag was not seen"
         assert np.percentile(off, 80) < .004 and np.mean(back) > .96               # (a point on a cell's edge may fall either side of it: whole feet where a wall ends)
@@ -976,9 +1024,9 @@ def selftest():
         k = [q for q in json.load(open(f"{t}/mended/keys-0000.json")) if q.get("re") == 1]; b = batch_of(z, B["good"][0]); assert len(k) > .5 * len(W["names"]) and np.median([q["dturn"] for q in k]) > 2.5 and np.median([q["dms"] for q in k]) > 100 and len(b["xyz"]) >= 10
         # 2. NO LAG: a walk of today's page is left alone, but for the pictures written the old way behind its back
         d = f"{t}/new"; W = _made_up(d, 5, 30., "today"); _, rows, S = run(d, d, f"{t}/new.npz", say=quiet); by = dict(zip(W["names"], W["keys"])); r = [(x["how"] if x["ok"] else 0, by[x["name"]]["old"] and x["kind"] != "depth", x["kind"]) for x in rows]
-        new, had, caught, missed, lie = sum(not o for _, o, _ in r), sum(o for _, o, _ in r), sum(o and h == 1 for h, o, _ in r), sum(o and h >= 3 for h, o, _ in r), sum(h in (1, 2) and not o for h, o, _ in r)
-        print(f"  today's page: of {new} grids in the picture's frame {sum(h >= 3 and not o for h, o, _ in r)} said to be, called old {lie}; of {had} written the old way behind its back found {caught}, passed as good {missed}")
-        assert sum(h >= 3 and not o for h, o, _ in r) > .9 * new and lie == 0 and caught >= .3 * had and missed == 0
+        new, had, caught, missed, lie = sum(not o for _, o, _ in r), sum(o for _, o, _ in r), sum(o and h in (1, 5) for h, o, _ in r), sum(o and h in (3, 4, 6) for h, o, _ in r), sum(h in (1, 2, 5) and not o for h, o, _ in r)
+        print(f"  today's page: of {new} grids in the picture's frame {sum(h in (3, 4, 6) and not o for h, o, _ in r)} said to be, called old {lie}; of {had} written the old way behind its back found {caught}, passed as good {missed}")
+        assert sum(h in (3, 4, 6) and not o for h, o, _ in r) > .9 * new and lie == 0 and caught >= .6 * had and missed == 0
         # 3. NOTHING TO FIND: points with an inch of noise on them lie on no cell's ray, and no camera is claimed
         d = f"{t}/noise"; W = _made_up(d, 6, 15., blur=.025); r = run(d, d, f"{t}/noise.npz", say=quiet); ok = int(load(f"{t}/noise.npz")["b_ok"].sum()) if r else 0; gr = int(load(f"{t}/noise.npz")["ok"].sum()) if r else 0
         print(f"  points with an inch of noise: {ok} cameras claimed of {len(W['batches'])}, {gr} grids"); assert ok <= .02 * len(W["batches"]) and gr == 0
