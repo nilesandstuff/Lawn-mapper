@@ -106,19 +106,25 @@ export const ANSWERS = {
   floor: [['deck', 'Deck or boards'], ['paving', 'Patio or paving'], ['lawn', 'Lawn'], ['loose', 'Dirt, mulch, stones'], ['steps', 'Steps'], ['thing', 'No floor: a plant or object'], ['mixed', 'Part one, part another'], ['either', 'Deck or not: either is fair'], ['cant', "Can't tell"]],
   eave: [['here', 'Yes, here'], ['off', 'Yes, but off the line'], ['none', 'No roof edge here'], ['cant', "Can't tell"]],
 };
+/** The same question of a line the map shows today (docs/TWIN-TUNING.md 6.121). */
+ANSWERS.line = ANSWERS.eave;
+/** A roof's edge is asked of a line on the photo, not of a floor's outline. */
+const LINES = ['eave', 'line'];
 /** What is asked, by kind, the word for what is drawn, and one line more under the question ('' none). `here` is on the line or inside its dashes: the bench reads it so (scan/tools/owner_eaves.py). */
 export const ASKED = {
   floor: () => ({ q: 'What is the ground or floor in the outline?', mark: 'outline', more: '' }),
   eave: (a) => ({ q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `Inside the dashes (${Math.round(a.doubt)} in each way) still counts as here. Some of these lines may be wrong.` }),
+  // (how far "off the line" reaches is said, or an edge 3 ft away would be called that: 6.121 (1). How far off differs from one end to the other; and that one or two may be wrong on purpose is told of all of them, and of none which: 6.121 (3))
+  line: (a) => { const [lo, hi] = (a.doubts || [a.doubt]).map(Math.round).sort((p, q) => p - q), near = Math.max(2, Math.ceil(hi / 12)); return { q: 'Is there a roof edge (or gutter) along this line?', mark: 'line', more: `The dashes: how far off the tool may be (${hi > lo ? `${lo} to ${hi}` : lo} in each way). An edge inside them counts as here; up to ${near} ft away, as off the line; farther, as no edge. Some lines may be wrong, one or two perhaps on purpose.` }; },
 };
 const ring = (r, least = 2) => Array.isArray(r) && r.length >= least && r.every((q) => num(q, 2));
-const okPhoto = (p, kind) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && (kind === 'eave' ? ring(p.line) && ring(p.band, 3) : Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => ring(r)));
-const okPlace = (a) => (a.kind === 'eave' ? a.line && num(a.line.a, 3) && num(a.line.b, 3) && Number.isFinite(a.doubt) : Array.isArray(a.sq));
-/** A lot's questions (scan/tools/eyes_ask.py, eyes_eaves.py), those that can be shown; [] when there are none. */
+const okPhoto = (p, kind) => p && typeof p.walk === 'string' && /^key-\d{4}\.jpg$/.test(p.key) && (LINES.includes(kind) ? ring(p.line) && ring(p.band, 3) : Array.isArray(p.out) && p.out.length > 0 && p.out.every((r) => ring(r)));
+const okPlace = (a) => (LINES.includes(a.kind) ? a.line && num(a.line.a, 3) && num(a.line.b, 3) && Number.isFinite(a.doubt) : Array.isArray(a.sq));
+/** A lot's questions (scan/tools/eyes_ask.py, eyes_eaves.py, eyes_lines.py), those that can be shown; [] when there are none. */
 export function readAsks(j) {
   return (Array.isArray(j?.asks) ? j.asks : []).filter((a) => a && typeof a.id === 'string' && a.id && Object.hasOwn(ANSWERS, a.kind) && okPlace(a)).map((a) => ({ ...a, photos: (Array.isArray(a.photos) ? a.photos : [])
     .filter((p) => okPhoto(p, a.kind)), after: String(a.after || '') })).filter((a) => a.photos.length);
 }
 /** An answer with all that it takes to read it later: the next batch of questions, or a later laying of the walks, takes nothing from it. */
-export const answerOf = (file, ask, say, note = '') => ({ ask: ask.id, run: file.run, kind: ask.kind, say, ...(note ? { note } : {}), ...(ask.kind === 'eave' ? { line: ask.line, doubt: ask.doubt, ft: ask.ft, of: ask.of, graph: ask.graph } : { sq: ask.sq, up: ask.up, cellM: file.cellM, graph: file.graph }),
+export const answerOf = (file, ask, say, note = '') => ({ ask: ask.id, run: file.run, kind: ask.kind, say, ...(note ? { note } : {}), ...(LINES.includes(ask.kind) ? { line: ask.line, doubt: ask.doubt, ft: ask.ft, of: ask.of, graph: ask.graph, ...(ask.kind === 'line' ? { cls: ask.cls, doubts: ask.doubts } : {}) } : { sq: ask.sq, up: ask.up, cellM: file.cellM, graph: file.graph }),
   photos: ask.photos.map((p) => ({ walk: p.walk, key: p.key, cam: p.cam })) });

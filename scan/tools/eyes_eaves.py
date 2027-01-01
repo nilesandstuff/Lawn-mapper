@@ -84,6 +84,11 @@ def stretches(J, E, now=()):
 
 # ---------------------------------------------------------------- which photos
 
+def cells(p, Y, f):
+    """What one photo's own depth (f) or names (l) has at these places -> its value (0: none, or outside it), and how far off each place is"""
+    d = Y - p["C"]; rr = np.linalg.norm(d, axis=1); i = np.round(((np.arctan2(d[:, 0], d[:, 1]) - p["az"][0] + math.pi) % (2 * math.pi) - math.pi) / (p["az"][1] - p["az"][0])).astype(int); j = np.round((np.arcsin(d[:, 2] / rr) - p["els"][0]) / (p["els"][1] - p["els"][0])).astype(int); ok = (i >= 0) & (j >= 0) & (i < len(p["az"])) & (j < len(p["els"])); return np.where(ok, p[f][np.clip(i, 0, len(p["az"]) - 1), np.clip(j, 0, len(p["els"]) - 1)], 0), rr
+
+
 def look(p, s, back=False):
     """One photo's look at a stretch -> (how good, ft off), or the place in NOT of why it is no good"""
     B = BACK if back else NEAR; a, b, n = np.array(s["a"]), np.array(s["b"]), np.array(s["n"]); m = (a + b) / 2; d = p["C"] - m; r = np.linalg.norm(d) / FT; q = d[:2] @ n
@@ -100,12 +105,10 @@ def look(p, s, back=False):
     if p["turn"] > EA.TURN or p["thin"] < EA.THIN:
         return 4
     # what this photo's own depth and names have there: on the line, and on the wall just under it
-    def cells(Y, f):
-        d = Y - p["C"]; rr = np.linalg.norm(d, axis=1); i = np.round(((np.arctan2(d[:, 0], d[:, 1]) - p["az"][0] + math.pi) % (2 * math.pi) - math.pi) / (p["az"][1] - p["az"][0])).astype(int); j = np.round((np.arcsin(d[:, 2] / rr) - p["els"][0]) / (p["els"][1] - p["els"][0])).astype(int); ok = (i >= 0) & (j >= 0) & (i < len(p["az"])) & (j < len(p["els"])); return np.where(ok, p[f][np.clip(i, 0, len(p["az"]) - 1), np.clip(j, 0, len(p["els"]) - 1)], 0), rr
-    Y = np.concatenate([X - [0, 0, h * FT] for h in (.3, 1., 1.8)]); f, rr = cells(Y, "f"); told = f > 0; before = (told & (f < rr - np.maximum(1.5 * FT, .12 * rr))).sum()
+    Y = np.concatenate([X - [0, 0, h * FT] for h in (.3, 1., 1.8)]); f, rr = cells(p, Y, "f"); told = f > 0; before = (told & (f < rr - np.maximum(1.5 * FT, .12 * rr))).sum()
     if before > .35 * max(3, told.sum()):
         return 3
-    l = cells(Y, "l")[0]
+    l = cells(p, Y, "l")[0]
     if (np.where(told, f >= rr - np.maximum(1.5 * FT, .12 * rr), np.isin(l, (1, 4, 5, 6)))).mean() < SEEN:      # (its distance goes by the line to what is behind it, or its name is a building, sky, ground or a deck. Sky stays in: to leave such photos out would leave out the places where the tool is wrong)
         return 5
     l = l[(l > 0) & (l < 8)]; house = (l == 1).mean() if len(l) else .5      # noqa: E741
@@ -113,9 +116,9 @@ def look(p, s, back=False):
 
 
 def drawn(p, s, r, far=False):
-    """What the page is told of one photo: the line and, round it, how far off it may be, 0-1 of the photo"""
-    a, b = np.array(s["a"]), np.array(s["b"]); e = [0, 0, s["doubt"] * IN]; f = lambda *q: EA.on_photo(p, np.array(q))[0].round(4).tolist()  # noqa: E731
-    return {"walk": p["walk"], "key": p["name"], "cam": [round(float(v), 6) for v in (*p["C"], *p["R"].ravel(), *p["lens"], p["w"], p["h"])], "line": f(a, b), "band": f(a + e, b + e, b - e, a - e), "ft": round(float(r), 1), "far": bool(far)}
+    """What the page is told of one photo: the line and, round it, how far off it may be (doubts: at its two ends, 6.121), 0-1 of the photo"""
+    a, b = np.array(s["a"]), np.array(s["b"]); e, o = ([0, 0, v * IN] for v in s.get("doubts") or (s["doubt"],) * 2); f = lambda *q: EA.on_photo(p, np.array(q))[0].round(4).tolist()  # noqa: E731
+    return {"walk": p["walk"], "key": p["name"], "cam": [round(float(v), 6) for v in (*p["C"], *p["R"].ravel(), *p["lens"], p["w"], p["h"])], "line": f(a, b), "band": f(a + e, b + o, b - o, a - e), "ft": round(float(r), 1), "far": bool(far)}
 
 
 def dashes(s, G):
@@ -134,7 +137,10 @@ def photos_of(G, s):
     far = [(p, *v) for p in G if not any(p is o[0] for o in out) and isinstance(v := look(p, s, True), tuple) and v[1] > 1.4 * one[2]]
     if far:
         q = max(far, key=lambda q: q[1]); out.append((q[0], s, q[2], True))
-    s["doubt"] = dashes(s, [o[0] for o in out]); return [drawn(*o) for o in out], ""
+    s["doubt"] = dashes(s, [o[0] for o in out])
+    if s.get("both"):                             # (6.121: how far off it may be in height, and in and out, at each of its ends)
+        s["doubts"] = [dashes(dict(s, high=h, apart=q), [o[0] for o in out]) for h, q in s["both"]]
+    return [drawn(*o) for o in out], ""
 
 
 def lidar_ground(made):
@@ -147,23 +153,28 @@ def lidar_ground(made):
     return at
 
 
-def find(out, kept, lines, made, graph, walks, live, also=(), say=say):
+def laid_photos(walks, up):
+    """The laid photos of these walks [(raw, photos, grids)], each walk at the height the lidar's ground gives it -> them, and {walk: (its folder, how much it was raised)}. The walk kept unread is refused"""
     import eave_edges as EE
     import sky_open as SO
-    J, C, D, A = json.load(open(kept)), json.load(open(lines)), json.load(open(live)), [json.load(open(x)) for x in also]; name = os.path.basename(kept).replace("eave-pooled-", "").replace(".json", "")
-    if J.get("tool") != "pooled" or "feet" not in J or C.get("edges") is None or os.path.basename(lines) != f"eave-carry-{J['of']}.json":
-        raise SystemExit(f"{name}: not a kept run of pooled=yes with its feet, or not the lines it stands on")
-    if not isinstance(D.get("lines"), list) or any(x.get("edges") is None for x in A):
-        raise SystemExit("the map's roof edges of today, or another run's lines, could not be read: a place may be asked that is no news")
-    S, live, bench, short = stretches(J, [e for x in (C, *A) for e in bench_lines(x)], live_lines(D)); up = lidar_ground(made); G = []; used = 0
+    G, at = [], {}
     for raw, photos, grids in walks:
         w = os.path.basename(os.path.normpath(raw)).replace("raw-", "")
         if w == KEPT:
             raise SystemExit("that walk is kept unread: REFUSED")
         o = SO.ground_offset(raw, up)
-        if o is None:
-            continue
-        g = [p for p in EE.read(raw, photos, grids, o[0], True)[0] if p["laid"]]; used += bool(g); G += EA.ready(g, w, [os.path.getsize(p["path"]) for p in g])
+        if o is not None:
+            g = [p for p in EE.read(raw, photos, grids, o[0], True)[0] if p["laid"]]; at[w] = raw, o[0]; G += EA.ready(g, w, [os.path.getsize(p["path"]) for p in g])
+    return G, at
+
+
+def find(out, kept, lines, made, graph, walks, live, also=(), say=say):
+    J, C, D, A = json.load(open(kept)), json.load(open(lines)), json.load(open(live)), [json.load(open(x)) for x in also]; name = os.path.basename(kept).replace("eave-pooled-", "").replace(".json", "")
+    if J.get("tool") != "pooled" or "feet" not in J or C.get("edges") is None or os.path.basename(lines) != f"eave-carry-{J['of']}.json":
+        raise SystemExit(f"{name}: not a kept run of pooled=yes with its feet, or not the lines it stands on")
+    if not isinstance(D.get("lines"), list) or any(x.get("edges") is None for x in A):
+        raise SystemExit("the map's roof edges of today, or another run's lines, could not be read: a place may be asked that is no news")
+    S, live, bench, short = stretches(J, [e for x in (C, *A) for e in bench_lines(x)], live_lines(D)); G, _ = laid_photos(walks, lidar_ground(made)); used = len({p["walk"] for p in G})
     why = {}
     for s in S:
         s["run"], s["graph"], s["lot"] = name, graph, J["lot"]; s["shown"], no = photos_of(G, s)
@@ -181,22 +192,27 @@ def one_place(s, q):
     return bool(u[0] < half + SAME[0] and u[1] > -half - SAME[0] and abs(d[:2] @ n) < SAME[1] * FT and abs(d[2]) < SAME[2] * FT and n @ o > .5)
 
 
-def standing(J):
-    """The answers that stand: none taken back, and only the last word on each place asked"""
+def standing(J, of="line"):
+    """The answers that stand: none taken back, and only the last word on each place asked. of: what such an answer has (a floor's: sq)"""
     A = (J or {}).get("answers", []); gone = {x["undo"] for x in A if x.get("undo")}; last = {}
     for x in A:
-        if not x.get("undo") and x["id"] not in gone and x.get("line"):
+        if not x.get("undo") and x["id"] not in gone and x.get(of):
             last.pop(x["ask"], None); last[x["ask"]] = x
     return list(last.values())
+
+
+def one_batch(answers, elsewhere, there, rule):
+    """ONE BATCH FOR BOTH LOTS: with an answer on either, no lot that has been asked is asked anew"""
+    if standing(answers):
+        raise SystemExit(f"the owner has answered some of the batch that is there: it is judged as it is (docs/TWIN-TUNING.md {rule}), and no other is made in its place")
+    if standing(elsewhere) and there is not None:
+        raise SystemExit("the owner has answered some of the other lot's: the batch is one for both lots, this lot has its part of it already, and that is not made again")
 
 
 def ask(found, lot, run, most=MOST, answers=None, other=None, elsewhere=None, there=None, say=say):
     """found: what `find` left, by run; answers, there: what the owner said on this lot, and the questions it has; elsewhere, other: the same of the other lot -> the questions, the longest first"""
     S = [s for f in found for s in f["stretches"]]; L = {s["lot"] for s in S}; asks, same, hid, over = [], 0, 0, 0
-    if standing(answers):
-        raise SystemExit("the owner has answered some of the batch that is there: it is judged as it is (docs/TWIN-TUNING.md 6.120 (3)), and no other is made in its place")
-    if standing(elsewhere) and there is not None:
-        raise SystemExit("the owner has answered some of the other lot's: the batch is one for both lots, this lot has its part of it already, and that is not made again")
+    one_batch(answers, elsewhere, there, "6.120 (3)")
     other = len((other or {}).get("asks", []))
     if any((v == "first") != (lot == "first") for v in L):
         raise SystemExit("a run of the other lot is among them: nothing asked, or the owner would be shown one lot under the other's name")
@@ -262,10 +278,8 @@ def selftest(say=say):
     say(f"eyes_eaves: ok ({time.time() - t0:.0f} s); the line off the true edge as each photo has it, in: {np.median(far):.1f} / {max(far):.1f} (the middle / the most of {len(far)})")
 
 
-def on_files(d, say=say):
-    """`find` and `ask` on files as the store leaves them (eave_edges.py's own folder: a walk with a turn, a shift, a size and a height of its own) -> the questions and the walk's photos. The walk kept unread and a run with other lines are refused"""
-    import re
-
+def stored(d):
+    """Two made-up walks round a house in files as the store leaves them (eave_edges.py's own folder: each with a turn, a shift, a size and a height of its own) -> the made map's folder, [[raw, photos, grids]]"""
     import eave_edges as EE
     kept, was = [], EE.main
 
@@ -276,14 +290,23 @@ def on_files(d, say=say):
         kept.append(a); raise Found
     EE.main = catch
     try:
-        EE.on_files(d, quiet := lambda s: None)
+        EE.on_files(d, lambda s: None)
     except Found:
         pass
     finally:
         EE.main = was
-    a = kept[0]; W = [a[i + 1:i + 4] for i, v in enumerate(a) if v == "--walk"]; Y = EE.yard(5); e = [e for e in Y["E"] if e[2] == "eave"][0]; u = (e[1] - e[0]) / np.linalg.norm(e[1] - e[0]); J = dict(tool="pooled", of="e1", lot="lot", feet=made_up([(e[0] + u * 6 * FT, e[0] + u * 11 * FT, e[3])], np.random.default_rng(3)))
+    a = kept[0]; return a[2], [a[i + 1:i + 4] for i, v in enumerate(a) if v == "--walk"]
+
+
+def on_files(d, say=say):
+    """`find` and `ask` on files as the store leaves them -> the questions and the walk's photos. The walk kept unread and a run with other lines are refused"""
+    import re
+
+    import eave_edges as EE
+    quiet = lambda s: None; made, W = stored(d); Y = EE.yard(5)  # noqa: E731
+    e = [e for e in Y["E"] if e[2] == "eave"][0]; u = (e[1] - e[0]) / np.linalg.norm(e[1] - e[0]); J = dict(tool="pooled", of="e1", lot="lot", feet=made_up([(e[0] + u * 6 * FT, e[0] + u * 11 * FT, e[3])], np.random.default_rng(3)))
     json.dump(J, open(f"{d}/eave-pooled-p1.json", "w")); json.dump(dict(edges=[]), open(f"{d}/eave-carry-e1.json", "w")); json.dump(dict(edges=[]), open(f"{d}/eave-carry-e2.json", "w")); json.dump(dict(lines=[]), open(f"{d}/roof-edges.json", "w")); L = [e[0] + u * 5 * FT, e[0] + u * 12 * FT]; L = [v.tolist() for v in (L[0] + [0, 0, 200], L[1] + [0, 0, 200])]; json.dump(dict(edges=[dict(kind="depth", borne=True, ends=L, n=e[3].tolist())]), open(f"{d}/eave-carry-e3.json", "w")); json.dump(dict(lines=[dict(a=L[0], b=L[1], out=e[3].tolist())]), open(f"{d}/today.json", "w")); log = []
-    main(["find", f"{d}/f.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--live", f"{d}/roof-edges.json", "--made", a[2], "--graph", "g1", *[x for w in W for x in ("--walk", *w)]], log.append); main(["ask", f"{d}/eaves.json", "--lot", "second", "--run", "q1", f"{d}/f.json"], log.append); Q = json.load(open(f"{d}/eaves.json")); assert len(Q["asks"]) == 1 and Q["asks"][0]["photos"] and all(os.path.exists(f"{d}/raw-{p['walk']}/{p['key']}") for p in Q["asks"][0]["photos"]), log
+    main(["find", f"{d}/f.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--live", f"{d}/roof-edges.json", "--made", made, "--graph", "g1", *[x for w in W for x in ("--walk", *w)]], log.append); main(["ask", f"{d}/eaves.json", "--lot", "second", "--run", "q1", f"{d}/f.json"], log.append); Q = json.load(open(f"{d}/eaves.json")); assert len(Q["asks"]) == 1 and Q["asks"][0]["photos"] and all(os.path.exists(f"{d}/raw-{p['walk']}/{p['key']}") for p in Q["asks"][0]["photos"]), log
     # the line lies on the eave where the photo truly was
     off = []
     for p in Q["asks"][0]["photos"]:
@@ -291,10 +314,10 @@ def on_files(d, say=say):
     assert max(off) < 12, np.round(off, 1); assert not re.search(r"key-|raw-|\d\.\d{4}|/tmp", "\n".join(log)) and all(len(v) < 890 for v in log), log; [say("    " + v) for v in log]
     # an edge the map shows today, or that another run has: nothing to ask, and the file says so for the judge
     for more, say_ in ((["--live", f"{d}/today.json"], "5 ft by a line the map shows today (it has 1), 0 ft"), (["--live", f"{d}/roof-edges.json", "--also", f"{d}/eave-carry-e3.json"], "5 ft by one that another run has")):
-        got = []; main(["find", f"{d}/f2.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--made", a[2], "--graph", "g1", "--walk", *W[0], *more], got.append); assert say_ in got[0], got; main(["ask", f"{d}/none.json", "--lot", "second", "--run", "q1", f"{d}/f2.json"], got.append); assert json.load(open(f"{d}/none.json"))["asks"] == [] and "Nothing to ask" in got[-1]
+        got = []; main(["find", f"{d}/f2.json", "--kept", f"{d}/eave-pooled-p1.json", "--lines", f"{d}/eave-carry-e1.json", "--made", made, "--graph", "g1", "--walk", *W[0], *more], got.append); assert say_ in got[0], got; main(["ask", f"{d}/none.json", "--lot", "second", "--run", "q1", f"{d}/f2.json"], got.append); assert json.load(open(f"{d}/none.json"))["asks"] == [] and "Nothing to ask" in got[-1]
     for bad in (["--lines", f"{d}/eave-carry-e2.json", "--walk", *W[0]], ["--lines", f"{d}/eave-carry-e1.json", "--walk", f"{d}/raw-{KEPT}", *W[0][1:]]):
         try:
-            main(["find", f"{d}/no.json", "--kept", f"{d}/eave-pooled-p1.json", "--live", f"{d}/roof-edges.json", "--made", a[2], "--graph", "g1", *bad], quiet); raise AssertionError("not refused")
+            main(["find", f"{d}/no.json", "--kept", f"{d}/eave-pooled-p1.json", "--live", f"{d}/roof-edges.json", "--made", made, "--graph", "g1", *bad], quiet); raise AssertionError("not refused")
         except SystemExit:
             assert not os.path.exists(f"{d}/no.json")
     return Q

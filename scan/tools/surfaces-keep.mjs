@@ -5,10 +5,11 @@
  * owner's eyes on where the trace and the walk disagree (the goal's "refine the lawn trace"). The one it replaces is
  * kept as a backup. Counts and sizes only are printed.
  *
- *   node scan/tools/surfaces-keep.mjs <walk> <twin dir> [--edges <walk,walk,...>]
+ *   node scan/tools/surfaces-keep.mjs <walk> <twin dir> [--edges <walk,walk,...> [--edges-no <said|measured>]]
  *
  * --edges (docs/TWIN-TUNING.md 6.87 (5); given only when the update's EDGES_ON is yes): the walks' roof edges as lines go with the map too, the walks named being
- * tonight's pool. Without it nothing here reads or writes one.
+ * tonight's pool. Without it nothing here reads or writes one. --edges-no (6.121; the update's EDGES_NO, and never while that is `no`): what the owner said has no roof
+ * edge is left out of what the pages draw, and stays in the lines' home (roof-no.mjs).
  */
 import { readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -118,7 +119,7 @@ export function mergedEdges(old, now, pool, waits = snowWaits) {
  * page (the update puts it there). Tonight's lines are that very file as eave_carry.py left it; it is taken away first, so that what stands there afterwards is always
  * the whole. NOTHING IN HERE MAY COST THE MAP ANYTHING: whatever fails is said, and the ground, the walls and the solve go on. -> what goes with the plants, or null
  */
-async function keptEdges(map, walk, dir, pool) {
+async function keptEdges(map, walk, dir, pool, no = null) {
   try {
     const f = join(dir, 'roof-edges.json'), key = `roof-edges/${map}.json`, read = (b) => { try { const d = JSON.parse(Buffer.from(b).toString('utf8')); return edgesOk(d) ? d : null; } catch { return null; } };
     const now = existsSync(f) ? read(readFileSync(f)) : null; rmSync(f, { force: true });
@@ -135,18 +136,26 @@ async function keptEdges(map, walk, dir, pool) {
     const n = all?.lines.length || 0, e = n ? all.lines.filter((l) => l.earlier).length : 0;
     console.log(`Roof edges of the map: ${n} lines${e ? `, ${e} of them from an earlier update` : ''}; ${home}.`);
     if (!n) return null;
-    writeFileSync(f, JSON.stringify(all)); return all;
+    const draw = no ? await lessNo(all, no, pool) : all; if (!draw.lines.length) return null;
+    writeFileSync(f, JSON.stringify(draw)); return draw;
   } catch { console.log('Roof edges: could not be kept tonight; the map goes without them.'); return null; }
+}
+/** The lines less what the owner said is not there. What the owner said cannot be read: all of them, and that is said. */
+async function lessNo(all, word, pool) {
+  try { const { shown } = await import('./roof-no.mjs'); const get = async (l, f) => { const b = await readObject(BUCKET, `eyes/${l}/${f}.json`); return b ? JSON.parse(Buffer.from(b).toString('utf8')) : null; };
+    return shown(all, await Promise.all(['second', 'first'].map(async (l) => ({ asked: await get(l, 'lines'), said: await get(l, 'lines-said') }))), word, console.log, pool); }
+  catch { console.log('What the owner said of the roof edges could not be read tonight: every line is drawn.'); return all; }
 }
 
 async function main() {
-  const args = process.argv.slice(2), ei = args.indexOf('--edges'), pool = ei >= 0 ? (args.splice(ei, 2)[1] || '').split(',').filter(Boolean) : null, [walk, dir] = args;
+  const args = process.argv.slice(2), ni = args.indexOf('--edges-no'), no = ni >= 0 ? args.splice(ni, 2)[1] : null, ei = args.indexOf('--edges'), pool = ei >= 0 ? (args.splice(ei, 2)[1] || '').split(',').filter(Boolean) : null, [walk, dir] = args;
+  if (no && no !== 'said' && no !== 'measured') throw new Error('--edges-no: said or measured');
   if (!walkOk(walk) || !dir) throw new Error('which walk, and which twin directory?');
   const f = join(dir, 'surfaces-map.json');
   if (!existsSync(f)) {
     console.log('Ground NOT kept with the map: the walk has no ground on the map (no fit by three agreeing corners).' + (existsSync(join(dir, 'solved.json')) ? ' How dense the photos show the plant to be goes in with it, so that is NOT kept either.' : ''));
     // (the edges are kept and shown all the same: an edge needs no ground of tonight's, and the plants were made anew without the ones the map had)
-    const map = pool && JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))?.map, edges = map && await keptEdges(map, walk, dir, pool);
+    const map = pool && JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))?.map, edges = map && await keptEdges(map, walk, dir, pool, no);
     if (edges) await intoPlants(map, walk, { edges });
     return;
   }
@@ -174,7 +183,7 @@ async function main() {
   const vf = join(dir, 'solved.json');
   let solved = null; try { solved = existsSync(vf) ? JSON.parse(readFileSync(vf, 'utf8')) : null; } catch { solved = null; }
   /* THE WALKS' ROOF EDGES, AS LINES (docs/TWIN-TUNING.md 6.87; docs/MAPS.md plants.roofEdges): last of all, and only when the update asks for them */
-  const edges = pool ? await keptEdges(meta.map, walk, dir, pool) : null;
+  const edges = pool ? await keptEdges(meta.map, walk, dir, pool, no) : null;
   if (!structures && !cover && !solved && !edges) return;
   await intoPlants(meta.map, walk, { structures, cover, solved, edges });
 }

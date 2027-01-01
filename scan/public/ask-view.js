@@ -4,7 +4,7 @@
  * place."
  *
  * One place at a time, outlined on the walks' own photos (scan/tools/eyes_ask.py chose them), and after all of those the lines
- * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone); one tap answers, is kept, and
+ * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone), then those the map shows today (eyes_lines.py; ?ask=lines); one tap answers, is kept, and
  * goes on. What the maps have there is told AFTER the answer and never before it. (Of a roof's edge nothing is told: what each place was drawn for would lean on the next.) Left and opened again, the page goes on at
  * the first place without an answer. No answer is taken before a photo of the place was on the stage, and a place can be
  * skipped (its photos may not come): that is no answer, and it is asked again another time. Nothing said is ever written over (eyes-tools.js keeper).
@@ -14,7 +14,7 @@ import { photoStage } from '/photo-stage.js';
 
 const $ = (s) => document.querySelector(s), P_ = new URLSearchParams(location.search), only = P_.get('lot');
 /** The batches, in the order they are asked; each in files of its own, so that neither takes the place of the other. */
-const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }];
+const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }, { ask: 'lines', file: 'lines.json', said: 'lines-said.json', name: 'eyes-lines-said' }];
 const YARD = { second: 'the new property', first: 'the old property' }, SHOWN_MS = 3500;
 const L = [];                               // the lots: { lot, file, asks, keep }
 const all = () => L.flatMap((l) => l.asks.map((ask) => ({ l, ask })));
@@ -120,7 +120,7 @@ async function begin() {
         // (another page of this phone, or another phone, may have answered the place shown)
         l.keep = keeper({ name: `${set.name}:${lot}`, list: 'answers', fetchIt: (init) => at(lot, set.said, init), tell, changed: () => { if (S.cur?.l === l && !S.after && said(l).has(S.cur.ask.id)) next(); } });
         await l.keep.open(); L.push(l);       // (what was said before has to be known first, or a place would be asked twice)
-      } catch (e) { if (set.ask === 'eaves' && all().length) { tell('Some more places could not be read. Open this page again for them.', true); continue; } throw e; }      // (the first batch does not wait for the second)
+      } catch (e) { if (set.ask !== 'floor' && all().length) { tell('Some more places could not be read. Open this page again for them.', true); continue; } throw e; }      // (a batch does not wait for one after it)
     }
     next();
   } catch (e) {

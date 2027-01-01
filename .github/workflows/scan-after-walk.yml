@@ -110,6 +110,9 @@ jobs:
           SOLVE_ON: ${{ inputs.solve || 'yes' }}
           # and the walks' roof edges, as lines beside the lidar's outline (6.87): ON since 2026-12-28, its (8) read as GO and both lots made once by hand (6.87 (19)). With 'no' not one command of theirs is run below. The way back is that word: the next update leaves the lines out of the map, and what is kept of them (roof-edges/ in the bucket) stays
           EDGES_ON: ${{ inputs.edges || 'yes' }}
+          # and of those lines, what the owner has said on the page of questions has no roof edge (6.121 (4)): `no` (OFF, and not one command of it is run): every line is drawn; `said`: those feet are not; `measured`: nor is any foot carried on, but
+          # where the owner said "here". The lines' home (roof-edges/ in the bucket) keeps them all. The way back is the word `no`
+          EDGES_NO: 'no'
           # and the reference the phone fixes itself to, made again from them (6.24)
           LAY_REF: ${{ inputs.lay == 'fresh' && 'yes' || inputs.lay || 'yes' }}
         run: |
@@ -320,7 +323,7 @@ jobs:
             # then lets the edges the map had serve again (--edges and tonight's pool: only an update that asks for the edges says so)
             KEEP=()
             if [ "$EDGES_ON" = yes ]; then
-              KEEP=(--edges "$LINE"); OUT="m$n-$FIRST/roof-edges.json"; rm -f "$OUT" || true
+              KEEP=(--edges "$LINE"); case "${EDGES_NO:-no}" in said|measured) KEEP+=(--edges-no "$EDGES_NO") ;; esac; OUT="m$n-$FIRST/roof-edges.json"; rm -f "$OUT" || true
               if [ -n "$EDGE" ]; then
                 NOEDGE="the lidar's model or the walls are not there"
                 if mkdir -p "$EDGE/made" && cp "m$n-$FIRST/structures.json" "$EDGE/made/structures.json" 2> /dev/null && cp "m$n-lidar.json" "$EDGE/made/lidar-built.json" 2> /dev/null; then

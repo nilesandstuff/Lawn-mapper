@@ -11188,6 +11188,7 @@ A new batch takes the place of the last one; what was not answered of it comes a
 
 AND LINES ALONG A ROOF'S EDGE (2027-01-01; ask=eaves, judge=eaves; docs/TWIN-TUNING.md 6.120): on the same page after the floor questions, or alone at /ask.html?ask=eaves. In files of their own
 (eaves.json, eaves-said.json), kept by the same rules, so that neither batch takes the place of the other.
+AND THE ROOF EDGES THE MAP ALREADY SHOWS (2027-01-01; ask=lines, judge=lines; docs/TWIN-TUNING.md 6.121; built, not shown yet): the same question after those, or alone at /ask.html?ask=lines; lines.json and lines-said.json.
 
 HOW WHAT THE OWNER SAYS IS KEPT. Private, in the walks' bucket: eyes/<lot>/looks.json and answers.json, beside no walk, so deleting a walk takes
 nothing. Only ever added to: taking back is an entry too. The server (scan/src/eyes.js) refuses a file that lacks or alters an entry, wants the
