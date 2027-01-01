@@ -262,3 +262,4 @@ ts2 later ts2 = 52275918872: SIFT alone, second lot (pending behind tr1); then t
 - 03:38: pushed e7e6443d + scan deploy 53083054474 ok: together.html 'Doubtful dots' -> 'only confirmed dots'. Workflow running: what could replace filled depth on walls (out: fill/plan.txt)
 - 04:30: fill/plan.txt READ: hold filled depth to marks matched between the walk's photos (odds 1 in 4). Workflow building the print wall_marks.py + 6.116 in wt10; then run: edges marks=yes made=nj5 graph=lm1 clean=c2 tie=tlm stands=1798666624082
 - 05:33: 6.116 pushed; run wm1 dispatched (log wm1.log)
+- 05:37: wm1 READ: VOID by V2 (289 photos<300; 405 of 796 w/o both grids in own frame - WHY? looking), K1 24% BETWEEN, K2 .89 KILLS, K3 .58 GO, K4 .88 BETWEEN; all filled wall cells 16.0->15.4 at 80: tiny. marks at own spots .50 (good).
