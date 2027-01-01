@@ -7818,3 +7818,20 @@ task `pines`, run `pn1`, walks empty, pack as it stands, words empty. About 50 m
 NOT CHECKED: a real photo, the real store or the real labellers; that the older labeller's file is still kept (if not, the run says so and goes on without it); how many crowns the cut gives, and whether five firm ones exist; the time on the runner, and its memory with all six walks' cells (by 6.9 million made-up cells the reading took 14 s and 1.9 GB).
 
 DECIDED BEFORE THE RUN: the stricter bar stands (five in the one place), and the page's question about a tree is built when a word asks for it, not before.
+
+#### (11) RUN ONCE (pn1, S12 53217136946, 2027-01-01, 21 min, $0). THE WORDS, AND WHAT THEY ARE WORTH
+Not void: the dots are 1.9% under the live map's, every photo counted, the squares made again are the map's.
+THE NAME: NAMED, BUT NEVER PLACED. THE POINTS: LOST TO SEVERAL RULES (told of 38% of the evergreen cells).
+
+HARD, six walks, walk 1798409126535 not read:
+- OF 169 CROWNS THAT TWO WALKS OR MORE SAW WELL, 168 ARE NAMED EVERGREEN BY NO WALK, and one is disputed. By plain 10 ft tiles 179 of 180. No crown is firm, and none is one walk's.
+- On the photos, before any vote, evergreen is 1.6% of the plant cells (0.7 to 2.2 by walk). So the live map's 127 sq ft is not the fault of the squares' vote: reading to 33 or 39 ft adds 100 sq ft and no more.
+- THE LABELLER IN USE UNTIL 2026-12-05 NAMES 3.3 TIMES AS MANY of the same cells evergreen (538,996 against 162,629), more in every walk, two to six times in all but the first. Of its evergreens today's labeller calls 77% another plant. Which is right, no count says.
+- Of other plants' cells over 6 ft up evergreen is the second choice in 80%, but within ten points of the first in under 1 in 100: today's labeller is not in doubt.
+- The dots lose evergreens as they lose trees (in the file 40% and 31%); the largest rule is four photos agreeing past 13 ft, 41% and 48%.
+
+THE WORD ON THE NAME IS THE TABLE'S AND STANDS, BUT ITS NEXT STEP IS NOT TAKEN ALONE. The bar it met asks whether pieces named evergreen got no distance; it did not ask whether other plants lose theirs as often, and they do: 52% of evergreen cells and 60% of the others. So nothing here is particular to pines, and "walk nearer" would mend it only as it mends every tree. My own miss in the rule, seen after the run; the bar is left as it was written. The count that speaks is the crowns'.
+SPECULATION: the pines are called "tree" by the labeller in use, and were called so less often by the one before. The public lessons of 2026-12-05 name "tree" any stand that is not evergreens alone.
+NEXT, and it costs the lot nothing: THE OWNER'S TWELVE (1 named evergreen, 4 so named only by the labeller before, 4 green and not so named, 3 of none). Only their word can say whether the older labeller was right, whether green tells a pine here, and what share of pines goes unnamed. The page's question is to be built (6.125).
+GUESSES: the name 11 in 100, a poor one (SELDOM NAMED, 30, is what the crowns say); the points 15; the older labeller twice as many, 50, right.
+
