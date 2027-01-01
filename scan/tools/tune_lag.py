@@ -535,7 +535,7 @@ def solve_grids(B, grids, said=print):
                 g = four(q, c); L = np.array([np.interp(a, t, B["lens"][:, b]) for b in range(4)]); e = off_by(g, L, page, d, Pw)[0]
                 if np.isfinite(e) and (best is None or e < best[0]):
                     best = e, g, L, a
-        return best and best[:3]
+        return best
 
     # TODAY'S PAGE (a key with "re") writes each grid in the picture's frame when it still holds the frame the depth came
     # from, and says how it went with the FIRST grid only, .depth (app.js inPicture). So a .depth is what its key says, and so
@@ -622,9 +622,9 @@ def solve_grids(B, grids, said=print):
             Pw = [around(tk)]; use = np.where(conf >= SURE, d, 0) if kind == "rdepth" else d
             if kind == "sdepth" and raw_row is not None and raw_row["ok"]:
                 Pr, _, cr, _ = grid_points(raw_row, f"{stem}.rdepth"); Pw.append(Pr[cr >= SURE])
-            Pw = np.concatenate(Pw); page = raw_row["page"] if raw_row is not None and raw_row["how"] == 1 else Ck; q = by_time(tk, page, use, Pw) if len(Pw) >= 15 else None
+            Pw = np.concatenate(Pw); page = raw_row["page"] if raw_row is not None and raw_row["how"] == 1 else Ck; q = by_time(tk, page, use, Pw) if len(Pw) >= 15 else None; row["why"] = "no sure points round it" if len(Pw) < 15 else "no moment seen over them"
             if q:
-                own = off_by(pic, k["_L"], k["_C"], use, Pw)[0] if k.get("re") is not None else np.nan; row.update(how=5, like=q[0], mine=own, at5=(q[1].copy(), q[2], page.copy()))
+                own = off_by(pic, k["_L"], k["_C"], use, Pw)[0] if k.get("re") is not None else np.nan; row.update(how=5, when=q[3] - tk, like=q[0], mine=own, at5=(q[1].copy(), q[2], page.copy()))
         if row["ok"] and row["how"] == 1 and kind == "rdepth":
             # AND THE MOMENT ALONE, where the camera is known: how far off is it?
             Pt = around(tk, but=row["gl"]); q = by_time(tk, row["page"], np.where(conf >= SURE, d, 0), Pt) if len(Pt) >= 15 and len(S["when"]) < 150 else None
@@ -657,7 +657,7 @@ def solve_grids(B, grids, said=print):
             elif r["like"] < bar and own <= 1.1 * r["like"]:
                 k = B["keys"][r["key"]]; r.update(ok=True, how=6, gl=four(k["_R"], k["_C"]), lens=k["_L"].copy(), page=k["_C"].copy(), sure=1.)
             else:
-                r["how"] = 0
+                r.update(how=0, try5=(g, L, page), why="unlike every moment" if r["like"] >= bar else "its own frame nearly as good")
     return rows, S
 
 
@@ -750,6 +750,18 @@ def into_picture(P, V0, P0, V1, P1, conf=None, label=None, lconf=None, nx=NX, ny
     k = np.flatnonzero((out[0] == 0) & back); s = cell(sx[k], sy[k]); ok = far_ok[s] & (np.abs(U[s] * nx - (i[k] + .5)) <= 1) & (np.abs(W[s] * ny - (j[k] + .5)) <= 1)
     put(k[ok], d[s[ok]], s[ok])
     return out
+
+
+def tries(raw, grids, rows, out):
+    """For the marks alone (docs/TWIN-TUNING.md 6.117 (7)): each grid's way written beside the mended keys (ways.json), and a left grid laid by its likeliest moment all the same (key-NNNN.<kind>.try). No map reads either"""
+    by = {k["name"]: k for k in read_keys(raw)[0]}; W = {}
+    for r in rows:
+        k = by[r["name"]]; stem = r["name"].rsplit(".", 1)[0]; W.setdefault(r["name"], {})[r["kind"]] = r.get("why", "left") if not r["ok"] else {1: "its snapshot's points", 2: "likeness", 3: "there already, by points", 4: "there already, by the key or points", 5: "moved by its moment", 6: "no moment better than its own"}[r["how"]]
+        if "try5" in r:
+            g, L, page = r["try5"]; d, conf = read_grid(os.path.join(grids, f"{stem}.{r['kind']}")); zz = z_of(g, L, page, d); P = g[:3, 3] + (rays(CELL_UV, L) * zz[:, None]) @ g[:3, :3].T
+            o = into_picture(P, view_of(g), proj_of(L), view_of(four(k["_R"], k["_C"])), proj_of(k["_L"]), conf=conf if r["kind"] == "rdepth" else None)
+            np.concatenate([[NX, NY], np.floor(o[0].astype(float) * 1000 + .5)] + ([np.floor(255 * o[1].astype(float) + .5)] if r["kind"] == "rdepth" else [])).astype("<u2").tofile(os.path.join(out, f"{stem}.{r['kind']}.try"))
+    json.dump(W, open(os.path.join(out, "ways.json"), "w"))
 
 
 def mend(raw, grids, z, out):
@@ -853,6 +865,16 @@ def report(B, rows, S, raw, say=print):
         V = np.array(S["when"], float).reshape(-1, 4)
         if len(V):
             say(f"  a camera by its MOMENT alone, tried on {len(V):,} raw grids whose camera is known: {pcts(V[:, 1])} deg and {pcts(V[:, 2])} in off it (the picture's own frame: {pcts(V[:, 3])} deg); unlike by {pcts(100 * V[:, 0])}%")
+        for kind in ("rdepth", "sdepth"):
+            R = [r for r in rows if r["kind"] == kind]; w = {}
+            for r in R:
+                if not r["ok"]:
+                    w[r.get("why", "a later snapshot's, not told")] = w.get(r.get("why", "a later snapshot's, not told"), 0) + 1
+            for l, G in (("moved", [r for r in R if r["how"] == 5]), ("no moment better", [r for r in R if r["how"] == 6]), ("left", [r for r in R if "try5" in r])):
+                if G:
+                    say(f"    .{kind} by its moment, {l} ({len(G):,}): unlike by {pcts(100 * np.array([r['like'] for r in G]))}%, the picture's own frame {pcts(100 * np.array([r['mine'] for r in G if np.isfinite(r['mine'])]))}%; its moment after the picture's {pcts(1000 * np.array([r['when'] for r in G]), '%.0f', (5, 20, 50, 80, 95))} ms")
+            if w:
+                say(f"    .{kind} left: " + ", ".join(f"{a} {b:,}" for a, b in sorted(w.items())))
         say(f"  checks: the page's place found stands {pcts(S['page'])} mm from the track's between poses" + (f", {pcts(S['exact'])} mm from it where the page kept both at one moment ({len(S['exact']):,})" if S["exact"] else "")
             + (f"; two batches of one snapshot, solved apart ({len(S['twice_deg']):,}): {pcts(S['twice_deg'], '%.3f')} deg, {pcts(S['twice_mm'])} mm" if S["twice_deg"] else ""))
     N = _near_looks(raw)
@@ -862,7 +884,7 @@ def report(B, rows, S, raw, say=print):
         say(f"  the phone's own word for {len(N):,} depth frames' places (near looks): a solved camera within 3 mm of {P((d < 3).sum(), len(N))} (by chance, cameras 30 mm off: {P((wrong < 3).sum(), len(N))}); those {pcts(d[d < 10])} mm")
 
 
-def run(raw, grids, out, mended=None, workers=None, say=print):
+def run(raw, grids, out, mended=None, workers=None, say=print, beside=False):
     if mended and os.path.exists(mended) and os.listdir(mended):
         raise SystemExit("the folder for the mended grids must be new or empty")
     t0 = time.time(); B = solve_batches(raw, workers or min(4, os.cpu_count() or 1), say)
@@ -874,6 +896,8 @@ def run(raw, grids, out, mended=None, workers=None, say=print):
     write(B, rows, out); report(B, rows, S, raw, say)
     if mended:
         N = mend(raw, grids, load(out), mended)
+        if beside:
+            tries(raw, grids, rows, mended)
         say(f"  grids written again in their picture's frame: {N['moved']:,}; left the old way {N['left']:,}, already so {N['asis']:,}, nothing left in the picture {N['empty']:,}; keys that now say so {N['keys']:,} of {N['pictures']:,}")
     say(f"  kept: {os.path.getsize(out) / 1e6:.1f} MB, {time.time() - t0:.0f} s"); return B, rows, S
 
@@ -1002,7 +1026,7 @@ def selftest():
     t0 = time.time(); quiet = lambda *a, **k: None; _against_js()
     with tempfile.TemporaryDirectory() as t:
         # 1. THE LAG PLANTED: found, and undone
-        d = f"{t}/old"; W = _made_up(d, 4); B, rows, S = run(d, d, f"{t}/old.npz", f"{t}/mended"); z = load(f"{t}/old.npz"); bt = np.array([b[0] for b in W["batches"]]); wrong = 0
+        d = f"{t}/old"; W = _made_up(d, 4); B, rows, S = run(d, d, f"{t}/old.npz", f"{t}/mended", beside=True); assert os.path.exists(f"{t}/mended/ways.json"); z = load(f"{t}/old.npz"); bt = np.array([b[0] for b in W["batches"]]); wrong = 0
         for i in B["good"]:
             b = W["batches"][int(np.argmin(np.abs(bt - B["t"][i])))]; wrong += degs(b[1], z["b_gl"][i][:3, :3]) > .1 or np.linalg.norm(b[2] - z["b_gl"][i][:3, 3]) > .006
         by = dict(zip(W["names"], W["keys"])); right = {}; off, back, n, late = [], [], 0, []
@@ -1042,7 +1066,7 @@ def main():
     a = [x for x in a if not x.startswith("--") and x != mended]
     if len(a) != 3:
         raise SystemExit("tune_lag.py <raw walk dir> <grids dir> <out npz> [--mend <new folder>]  |  --selftest")
-    run(a[0], a[1], a[2], mended)
+    run(a[0], a[1], a[2], mended, beside="--tries" in sys.argv)
 
 
 if __name__ == "__main__":

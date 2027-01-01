@@ -553,12 +553,12 @@ def load(raw, photos, grids, up):
                 sure = q[4:4 + m].reshape(NY, NX) < 12; sure &= q[4 + m:4 + 2 * m].reshape(NY, NX) >= 128 if len(q) >= 4 + 2 * m else True
         L = L[((np.arange(NY) + .5) / NY * L.shape[0]).astype(int)][:, ((np.arange(NX) + .5) / NX * L.shape[1]).astype(int)]; r, c = a[0] / 1000, a[1] / 255; good = (r > K["least"]) & (c >= K["sure"]); d = b[0] / 1000; ok = bool(laid[i]) and bool(np.isfinite(W["place"][i]).all()); lost["laid"] += not ok; z = W["turn"][i] if ok else 0.; Z = np.array([[math.cos(z), -math.sin(z), 0], [math.sin(z), math.cos(z), 0], [0, 0, 1.]])
         P.append(dict(row=i, t=float(W["t"][i]), part=int(S["part"][i]), C=S["C"][i], R=S["R"][i], wide=int(wide[i]), lens=W["lens"][i], wh=(w, h), sm=np.where(d > K["least"], d * FT, 0).astype(np.float32), raw=np.where(good, r * FT, 0).astype(np.float32), hole=~good & (d > K["least"]) & sure, lab=L, laid=ok, size=float(W["size"][i]) if ok else 1., Cm=(W["place"][i] + [0, 0, up]) * FT if ok else None, Rm=Z @ W["R"][i] if ok else None))
-    S["W"] = W; return S, P, f"{n} photos; {lost['grids']} without both depth grids in their own frame, {lost['smooth']} that hold the filled depth for the raw, {lost['names']} without the yard labeller's names: left out; {lost['laid']} of the {len(P)} others not laid (asked for their marks alone)"
+    ways = os.path.join(grids, "ways.json"); W["ways"] = json.load(open(ways)) if os.path.exists(ways) else {}; S["W"] = W; return S, P, f"{n} photos; {lost['grids']} without both depth grids in their own frame, {lost['smooth']} that hold the filled depth for the raw, {lost['names']} without the yard labeller's names: left out; {lost['laid']} of the {len(P)} others not laid (asked for their marks alone)"
 
 
 def left_out(W, by, say):
     """docs/TWIN-TUNING.md 6.117: the photos whose grids tune_lag.py could not show to lie in the picture's own frame ("left"), held to the marks the photos share, beside those it could. A print: nothing is mended by it"""
-    G = {}; K = KNOBS; n = {}
+    G = {}; K = KNOBS; n = {}; B = {}
     for i, (path, stem, left, w, h, _) in enumerate(W["jobs"]):
         if not stem:
             n["no grid kept"] = n.get("no grid kept", 0) + 1; continue
@@ -566,7 +566,12 @@ def left_out(W, by, say):
         if not m or not np.isfinite(m["far"]).any():
             continue
         k = np.isfinite(m["far"]) & (m["far"] < 2 * K["near"]); wide = round(w * K["tall"] / h); ci, cj = np.clip((m["uv"][k, 0] / wide * NX).astype(int), 0, NX - 1), np.clip((m["uv"][k, 1] / K["tall"] * NY).astype(int), 0, NY - 1)
-        for what, a in (("raw", grid(f"{stem}.rdepth", 2)), ("filled", grid(f"{stem}.sdepth"))):
+        ways = W.get("ways", {}).get(os.path.basename(stem) + ".jpg", {})
+        for what, a, e in (("raw", grid(f"{stem}.rdepth", 2), "rdepth"), ("filled", grid(f"{stem}.sdepth"), "sdepth")):
+            if ways.get(e):
+                for c, b in (("", a), (", laid by its likeliest moment", grid(f"{stem}.{e}.try", 2 if e == "rdepth" else 1))):
+                    if b is not None:
+                        b = np.where(b[1] / 255 >= K["sure"], b[0], 0) if e == "rdepth" else b[0]; far = m["far"][k]; v = away(b / 1000 * FT, ci, cj, far, *LIES["as they are"]); B.setdefault((what, ways[e] + c), []).append(v[np.isfinite(v)])
             if a is None:
                 n[f"{g}, no {what} grid"] = n.get(f"{g}, no {what} grid", 0) + 1; continue
             z = a[0] / 1000 * FT
@@ -574,6 +579,8 @@ def left_out(W, by, say):
                 z = np.where(a[1] / 255 >= K["sure"], z, 0)
             G.setdefault((what, g), []).append(np.stack([away(z, ci, cj, m["far"][k], *v) for v in LIES.values()], 1))
     say("THE PHOTOS WHOSE DEPTH COULD NOT BE SHOWN TO BE OF THE PICTURE'S OWN MOMENT, held to the marks (6.117): photos " + ", ".join(f"{q}: {c}" for q, c in sorted(n.items())) + "."); O = {}
+    for (what, g), v in sorted(B.items()):
+        v = np.abs(np.concatenate(v)); say(f"    {what}, {g}: {len(B[what, g])} photos, {len(v):,} marks" + (f", off at 50 / 80% {100 * np.median(v):.1f} / {100 * np.percentile(v, 80):.1f}%, within 5% {100 * (v < .05).mean():.0f}%" if len(v) else "") + ".")
     for (what, g), v in sorted(G.items()):
         v = np.concatenate(v); a = v[:, 0]; a = a[np.isfinite(a)]; c = np.isfinite(v).all(1); best = np.abs(v[c])
         if len(a):
