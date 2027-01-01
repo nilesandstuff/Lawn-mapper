@@ -1,6 +1,6 @@
 # Small gains: what helped a little, and is waiting its turn
 
-COUNT, 2027-01-01: 11 ready to be tried together, 73 waiting for 20 named events. (It was 224 rows in one list that morning.)
+COUNT, 2027-01-01: 12 ready to be tried together, 73 waiting for 20 named events. (It was 224 rows in one list that morning.)
 
 The owner, 2026-12-30: "I've noticed a lot of things that you mentioned made some type of gain, but you switched off or discarded completely because it didn't meet a certain bar. I'd suggest writing those things down specifically in their own section somewhere so you can pick them back up if needed... Small gains could be useful, never know, and maybe those small gains could cover edge cases that are yet undiscovered." And 2026-12-31: "the small gains list is growing too quickly".
 
@@ -18,6 +18,7 @@ Two more files: docs/SMALL-GAINS-ROWS.md, every row still here in full, and how 
 | Row | What | Its word | What it did |
 |---|---|---|---|
 | G27 | The ground under a walk's own points told as it slopes, not a metre at a time | ground-under=sheet | ground 24.3 to 7.2 in off the twin at 80; every rule of step A held; its map losses are inside what a moved grid does, but for the lidar buildings (below) |
+| G28 | Each photo's depth put back in the photo's own direction, by the moment it was taken; depth that fits no moment left out | mend=new (LAG, MENDED in lay-walks.sh) | ground dots 6.5 to 5.4 in at 80, walls 21.8 to 20.9, false 623 to 590; 50 right cells lost, all thin plant 15-30 ft up, and 4 squares of wall (TT 6.117 (11)). After the bundle below has the owner's yes |
 | W47 | False open decks let go of where the yard slopes | step-tilt | 32 sq ft of false deck let go, 2 of 19 told were boards |
 | W43 | Two walks' ceilings must be of one height | ceil-agree | false solid 1.33 to 1.12 a foot; 51 right, 8 false emptied; 4 of 11 squares with something overhead lost: the owner's eyes |
 | W44 | A ceiling the walks saw through goes | ceil-asked | with W43 63 right, 8 false, 1.07 a foot; alone nothing at the walls |
