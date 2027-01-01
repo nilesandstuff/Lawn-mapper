@@ -1,3 +1,6 @@
+## 2027-01-01 23:55 UTC
+- Walls as faces: NO (workflow wf_1f92b586-354). Building 6.124 in wt6: print whether the looks are nearer the wall than the kept dots, and at which step it is lost (workflow running). pn1 (pines) still running, log pn1.log.
+
 ## 2027-01-01 23:40 UTC
 - 6.123 pines print pushed; run pn1 dispatched (S12 task pines, log $S/pn1.log, ~50 min). Then write it up as (11) and act by its table.
 
