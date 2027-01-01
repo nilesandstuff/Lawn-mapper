@@ -1,5 +1,5 @@
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
-index 64a9407a..a24b1341 100644
+index 64a9407a..9462659c 100644
 --- a/scan/public/ground-sheet.js
 +++ b/scan/public/ground-sheet.js
 @@ -1,7 +1,7 @@
@@ -11,49 +11,126 @@ index 64a9407a..a24b1341 100644
   *
   * IT IS A DRAWING, NOT A GROUND. The walk's ground has its one home in public/lib/walk-ground.js. Nothing of this may be
   * read by a map, the fused model, the phone's reference, the shade map or the water map.
-@@ -138,9 +138,20 @@ export function plates(T, G) {
+@@ -35,7 +35,7 @@ const GROUNDS = new Set([1, 3, 4]);      // turf, porous, paved
+ export function sortDots(T, out = []) {
+   const n = T.hdr.n, sort = new Uint8Array(n);
+   const makes = new Uint8Array(256).fill(1), named = new Uint8Array(256); for (const k of THINGS) makes[k] = 0; for (const k of GROUNDS) named[k] = NAMED;
+-  for (let i = 0; i < n; i++) { const k = T.col[i * 4 + 3], u = T.used[i]; sort[i] = u === 1 ? makes[k] : u === 0 ? named[k] : OTHER; }
++  const { col, used } = T; for (let i = 0; i < n; i++) { const k = col[i * 4 + 3], u = used[i]; sort[i] = u === 1 ? makes[k] : u === 0 ? named[k] : OTHER; }
+   for (const q of out) { const w = T.walks[q]; sort.fill(LEFT, w.start, w.start + w.n); }
+   return sort;
+ }
+@@ -44,7 +44,7 @@ export function sortDots(T, out = []) {
+ export function squaresOf(T, sort) {
+   const n = sort.length, { i0, j0, w, h, cellM } = T.hdr.grid, [me, mn] = T.hdr.middle, sq = new Int32Array(n).fill(-1), u = new Float32Array(n), v = new Float32Array(n), P = T.pos;
+   for (let i = 0; i < n; i++) {
+-    if (sort[i] !== MAKES && sort[i] !== NAMED) continue;
++    const s = sort[i]; if (s !== MAKES && s !== NAMED) continue;
+     const e = (P[i * 3] / 100 + me) / cellM - i0, r = (P[i * 3 + 1] / 100 + mn) / cellM - j0, c = Math.floor(e), q = Math.floor(r);
+     if (c < 0 || q < 0 || c >= w || q >= h) continue;
+     sq[i] = q * w + c; u[i] = e - c; v[i] = r - q;
+@@ -52,14 +52,22 @@ export function squaresOf(T, sort) {
+   return { sq, u, v };
+ }
+ 
+-/** The heights (or any whole number a dot, of(i)) of the dots that make pieces, a square at a time and sorted in it: `v` from at[c] to at[c + 1] */
+-function bySquare(sq, sort, cells, runs, of, Kind) {
+-  const at = new Int32Array(cells + 1); let n = 0;
++/** v from a to b in order, by counting: a square's dots lie within a few hundred whole centimetres, and a phone counts them in a third of the time it takes to sort them one against another */
++const COUNT = new Int32Array(4096);
++function inOrder(v, a, b) {
++  let low = v[a], top = low; for (let i = a + 1; i < b; i++) { const x = v[i]; if (x < low) low = x; else if (x > top) top = x; }
++  if (top - low >= COUNT.length) { v.subarray(a, b).sort(); return; }
++  for (let i = a; i < b; i++) COUNT[v[i] - low]++;
++  for (let i = a, x = 0; i < b; x++) { let k = COUNT[x]; if (!k) continue; COUNT[x] = 0; while (k--) v[i++] = x + low; }
++}
++/** The heights of the dots that make pieces, a square at a time and sorted in it: `v` from at[c] to at[c + 1] */
++function bySquare(T, sq, sort, cells, runs) {
++  const P = T.pos, at = new Int32Array(cells + 1); let n = 0;
+   for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0) { at[sq[i] + 1]++; n++; }
+   for (let c = 0; c < cells; c++) at[c + 1] += at[c];
+-  const v = new Kind(n), to = at.slice(0, cells);
+-  for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0) v[to[sq[i]]++] = of(i);
+-  for (let c = 0; c < cells; c++) if (at[c + 1] - at[c] > 1) v.subarray(at[c], at[c + 1]).sort();
++  const v = new Int16Array(n), to = at.slice(0, cells);
++  for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0) v[to[sq[i]]++] = P[i * 3 + 2];
++  for (let c = 0; c < cells; c++) if (at[c + 1] - at[c] > 1) inOrder(v, at[c], at[c + 1]);
+   return { v, at };
+ }
+ const middleOf = (v, a, b) => (v[a + ((b - a - 1) >> 1)] + v[a + ((b - a) >> 1)]) / 2;
+@@ -71,7 +79,7 @@ const middleOf = (v, a, b) => (v[a + ((b - a - 1) >> 1)] + v[a + ((b - a) >> 1)]
+  * -> mid (cm, NaN where there is no piece), many (its own dots that make pieces), thick (cm, its dots' 10th to 90th in 100; NaN under `least`)
+  */
+ export function middles(T, S, { runs = [[0, S.sort.length]], wide = false } = {}) {
+-  const { w, h } = T.hdr.grid, cells = w * h, B = bySquare(S.sq, S.sort, cells, runs, (i) => T.pos[i * 3 + 2], Int16Array), mid = new Float32Array(cells).fill(NaN), thick = new Float32Array(cells).fill(NaN), many = new Int32Array(cells), near = RULE.near * IN;
++  const { w, h } = T.hdr.grid, cells = w * h, B = bySquare(T, S.sq, S.sort, cells, runs), mid = new Float32Array(cells).fill(NaN), thick = new Float32Array(cells).fill(NaN), many = new Int32Array(cells), near = RULE.near * IN;
+   const piece = (v, a, b) => { const m = middleOf(v, a, b); let k = 0; for (let i = a; i < b; i++) if (Math.abs(v[i] - m) <= near) k++; return k >= RULE.most * (b - a) - 1e-9 ? m : NaN; };
+   for (let c = 0; c < cells; c++) {
+     const a = B.at[c], b = B.at[c + 1], n = many[c] = b - a;
+@@ -126,8 +134,11 @@ export function pressed(T, S, corner) {
+ 
+ /** THE SHEET: the pieces, joined, and which ground dots are pressed on it. out: walks that are not asked; join: another than the rule's; wide: the second form */
+ export function groundSheet(T, { out = [], join = RULE.join, wide = false } = {}) {
+-  const sort = sortDots(T, out), S = { sort, ...squaresOf(T, sort) }, { w, h } = T.hdr.grid, M = middles(T, S, { wide }), corner = joined(M.mid, w, h, join), on = pressed(T, S, corner);
+-  return { ...S, ...M, w, h, corner, on, z: drawn(T, S, on, corner) };
++  const sort = sortDots(T, out), S = { sort, ...squaresOf(T, sort) }, { w, h } = T.hdr.grid, M = middles(T, S, { wide }), corner = joined(M.mid, w, h, join);
++  // (`pressed` and `drawn` in one going over the dots: the height is the dear part, and both ask it)
++  const n = sort.length, on = new Uint8Array(n), z = new Int16Array(n), near = RULE.near * IN, { sq, u, v } = S, P = T.pos;
++  for (let i = 0; i < n; i++) { const y = P[i * 3 + 2]; if (sq[i] >= 0) { const t = heightAt(corner, sq[i], u[i], v[i]); if (Math.abs(y - t) <= near) { on[i] = 1; z[i] = Math.round(t); continue; } } z[i] = y; }
++  return { ...S, ...M, w, h, corner, on, z };
+ }
+ 
+ /** Which pieces have a plate under them, so that no black shows through: none where `under` ground dots of the square lie past `near` beneath the surface, for a plate would hide them, and a walk that stands too high must not cover the true ground */
+@@ -138,9 +149,23 @@ export function plates(T, G) {
    return out;
  }
  
 -/** The plates' colour: the middle red, green and blue of the dots that made each piece, three bytes a square */
-+/** The plates' colour: the middle red, green and blue of the dots that made each piece, three bytes a square. Counted and not sorted (a byte has 256 values), the three in one going over the dots: under a third of the time, and the same bytes (6.122 (14)) */
- export function tints(T, G) {
+-export function tints(T, G) {
 -  const out = new Uint8Array(G.w * G.h * 3);
 -  for (let k = 0; k < 3; k++) { const B = bySquare(G.sq, G.sort, G.w * G.h, [[0, G.sort.length]], (i) => T.col[i * 4 + k], Uint8Array); for (let c = 0; c < G.w * G.h; c++) if (!Number.isNaN(G.mid[c])) out[c * 3 + k] = middleOf(B.v, B.at[c], B.at[c + 1]); }
-+  const cells = G.w * G.h, out = new Uint8Array(cells * 3), { sq, sort } = G, col = T.col, at = new Int32Array(cells + 1); let n = 0;
-+  for (let i = 0; i < sq.length; i++) if (sort[i] === MAKES && sq[i] >= 0) { at[sq[i] + 1]++; n++; }
-+  for (let c = 0; c < cells; c++) at[c + 1] += at[c];
-+  const v = new Uint8Array(n * 3), to = at.slice(0, cells), many = new Int32Array(256);
-+  for (let i = 0; i < sq.length; i++) if (sort[i] === MAKES && sq[i] >= 0) { const o = to[sq[i]]++ * 3; v[o] = col[i * 4]; v[o + 1] = col[i * 4 + 1]; v[o + 2] = col[i * 4 + 2]; }
++/**
++ * The plates' colour: the middle red, green and blue of the dots that made each piece, three bytes a square. only: a byte a square, the ones
++ * asked (every piece, if not said). Counted and not sorted, for a byte has 256 values, and the three in one going over the dots: under a third of the time, and the same bytes (6.122 (14))
++ */
++export function tints(T, G, only = null) {
++  const cells = G.w * G.h, out = new Uint8Array(cells * 3), { sq, sort, mid, many } = G, col = T.col, to = new Int32Array(cells).fill(-1); let n = 0;
++  for (let c = 0; c < cells; c++) if (!Number.isNaN(mid[c]) && (!only || only[c])) { to[c] = n * 3; n += many[c]; }
++  const v = new Uint8Array(n * 3), count = new Int32Array(257);
++  for (let i = 0; i < sq.length; i++) { if (sort[i] !== MAKES) continue; const c = sq[i]; if (c < 0) continue; const o = to[c]; if (o < 0) continue; to[c] = o + 3; v[o] = col[i * 4]; v[o + 1] = col[i * 4 + 1]; v[o + 2] = col[i * 4 + 2]; }
 +  for (let c = 0; c < cells; c++) {
-+    const a = at[c] * 3, b = at[c + 1] * 3, m = (b - a) / 3; if (Number.isNaN(G.mid[c])) continue;
++    if (to[c] < 0) continue;
++    const m = many[c], b = to[c], a = b - m * 3;      // (`to` stands at the square's end now)
 +    for (let k = 0; k < 3; k++) {
-+      for (let i = a + k; i < b; i += 3) many[v[i]]++;
-+      let s = 0, x = 0; while ((s += many[x]) <= (m - 1) >> 1) x++; const low = x; while (s <= m >> 1) s += many[++x];
-+      out[c * 3 + k] = (low + x) / 2; for (let i = a + k; i < b; i += 3) many[v[i]] = 0;
++      let x = 255; for (let i = a + k; i < b; i += 3) { const y = v[i]; count[y]++; if (y < x) x = y; }
++      let s = count[x]; while (s <= (m - 1) >> 1) s += count[++x]; const low = x; while (s <= m >> 1) s += count[++x];
++      out[c * 3 + k] = (low + x) / 2; for (let i = a + k; i < b; i += 3) count[v[i]] = 0;
 +    }
 +  }
    return out;
  }
 diff --git a/scan/public/together-trial.js b/scan/public/together-trial.js
-index 55424f52..b7edafcb 100644
+index 55424f52..a79333d7 100644
 --- a/scan/public/together-trial.js
 +++ b/scan/public/together-trial.js
-@@ -15,7 +15,7 @@ const SAYS = [['today', 'Today'], ['trial', 'On trial'], ['same', 'The same'], [
+@@ -15,9 +15,9 @@ const SAYS = [['today', 'Today'], ['trial', 'On trial'], ['same', 'The same'], [
  const NAME = { a: "TODAY'S MAP", b: 'THE ONE ON TRIAL' };
  const other = (k) => (k === 'a' ? 'b' : 'a');
  
 -export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, view }) {
 +export async function trial({ lot, THREE, stageUp, layer, gone, walkList, controlsUi, legend, readTogether, parseTogether, uni, layers, groundUp, view }) {
    const Q = new URLSearchParams(location.search), only = ['a', 'b'].includes(Q.get('only')) ? Q.get('only') : null;
-   const at = (file, init) => fetch(`/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(file)}`, { credentials: 'same-origin', ...init });
+-  const at = (file, init) => fetch(`/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(file)}`, { credentials: 'same-origin', ...init });
++  const fileOf = (file) => `/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(file)}`, at = (file, init) => fetch(fileOf(file), { credentials: 'same-origin', ...init });
    const status = (t) => { $('#status').textContent = t; };
+   document.body.classList.add('two'); document.title = 'Two maps of your yard'; $('strong').textContent = 'Two maps of your yard'; $('#walk-link').hidden = true; $('#walk-link').previousSibling.textContent = '';
+   const res = await at('trial.json', { cache: 'no-store' }).catch(() => null);
 @@ -28,7 +28,10 @@ export async function trial({ lot, THREE, stageUp, layer, walkList, controlsUi,
    // everything the page had goes under "More ways to look"
    for (const el of [$('#walks'), ...document.querySelectorAll('main > .row, main > #legend, main > details')]) $('#two-more').append(el);
    $('#two').hidden = false; $('#two-what').textContent = `${T.say}${T.live ? '' : " (Today's map is made anew here and may differ a little.)"}`;
 +  // "Ground" stands on the stage, within the thumb's reach, and its line with the trial's own
-+  $('#stage').append($('#ground-box')); $('#two-what').after($('#ground-say'));
++  $('#stage').append($('#ground-box')); $('#two-what').before($('#ground-say'));
    stageUp();
 +  const ground = groundUp(status);
    const { scene, camera, controls, renderer } = view(), have = {};
@@ -70,8 +147,8 @@ index 55424f52..b7edafcb 100644
        const M = parseTogether(await readTogether(r, say));
        if (!layers.length) { walkList(M); controlsUi(M); legend(); if (!place) whole(M.pos, k === 'b' ? T.shift : [0, 0, 0]); }
        const L = layer(M, { free: true });
-+      // the one surface is offered for the new map alone. Its dots are on the graphics card and nowhere else, so for that the file is read again: the phone kept it, by its name
-+      if (k === 'b') ground.offer(L, M.hdr, { trial: true, free: gone, dots: async () => { const again = await at(T.b.file, { cache: 'force-cache' }).catch(() => null); if (!again?.ok) throw new Error(again ? String(again.status) : 'no signal'); return parseTogether(await readTogether(again)); } });
++      // the one surface is offered for the new map alone; its dots have gone to the graphics card, so the file is read again for it, by the address the phone kept it under
++      if (k === 'b') ground.offer(L, M.hdr, { file: fileOf(T.b.file), free: gone, trial: true });
        if (k === 'b') L.group.position.set(T.shift[0], T.shift[2], -T.shift[1]);
        L.floor.visible = $('#floor').checked && !(place && sliced); L.lidar.visible = $('#lidar').checked && !(place && sliced);
        have[k] = L; status('');
@@ -94,7 +171,7 @@ index 55424f52..b7edafcb 100644
    $('#two-undo').addEventListener('click', () => { const e = mine().get(key()); if (e) { keep.add({ undo: e.id }); words(); } });
    $('#two-note').addEventListener('click', () => { const b = $('#note-box'); b.hidden = !b.hidden; if (!b.hidden) { $('#note').value = mine().get(key())?.note || ''; $('#note').focus(); b.scrollIntoView({ block: 'end' }); } });
 diff --git a/scan/public/together-view.js b/scan/public/together-view.js
-index 974f2469..f55f5935 100644
+index 974f2469..768fe1fc 100644
 --- a/scan/public/together-view.js
 +++ b/scan/public/together-view.js
 @@ -17,6 +17,7 @@
@@ -130,7 +207,7 @@ index 974f2469..f55f5935 100644
    walkList(T);
    controlsUi(T);
    legend();
-+  groundUp((t) => { $('#status').textContent = t || said; }).offer(L, T.hdr, { free: gone, dots: () => T }); ground.show(L);
++  groundUp((t) => { $('#status').textContent = t || said; }).offer(L, T.hdr, { file: T, free: gone }); ground.show(L);
    if (mw.edgesWalk) roofEdges(T, tp, mw.edgesWalk).catch(() => { /* the points stand without them */ });
    const zipped = Number(res.headers.get('Content-Length')) || 0;
 -  $('#status').textContent = `${T.hdr.n.toLocaleString()} points from ${T.walks.filter((w) => w.n).length} walks, made with the map's update of ${east(Date.parse(T.hdr.at))}${zipped ? `; ${(zipped / 1e6).toFixed(1)} MB` : ''}, read in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
@@ -237,7 +314,7 @@ index 974f2469..f55f5935 100644
      if (T.asked) $('#doubt-say').textContent = `${Math.round(100 * k / Math.max(1, T.asked.length))}% of the dots are ones most other looks don't agree with; the ones only one look ever saw are drawn half way, and "only confirmed dots" leaves those of walls and ground out too${T.hdr.line ? '. Faint: other looks did not see it there, or a better place stands on its own line of sight' : ''}`;
    }
 diff --git a/scan/public/together.html b/scan/public/together.html
-index 81fea1c6..91e58789 100644
+index 81fea1c6..517e01ff 100644
 --- a/scan/public/together.html
 +++ b/scan/public/together.html
 @@ -28,6 +28,9 @@
@@ -245,8 +322,8 @@ index 81fea1c6..91e58789 100644
    #two-say { position: absolute; left: 8px; top: 8px; padding: 5px 10px; border-radius: 8px; background: #000b; border: 1px solid #64748b; font-size: .9rem; pointer-events: none; }
    #two-say b { color: #fff; }
 +  /* the switch's own place for "Ground": on the stage, by the thumb, and only while the new map is on it */
-+  #stage #ground-box { position: absolute; left: 8px; bottom: 8px; } #stage #ground { padding: 10px 8px; font-size: .88rem; background: #000b; border-color: #64748b; }
-+  .two #ground-say { display: block; margin: 2px; }
++  #stage #ground-box { position: absolute; left: 8px; bottom: 8px; padding-left: 9px; border-radius: 8px; background: #000b; } #stage #ground { padding: 10px 6px; font-size: .88rem; background: #000; border-color: #64748b; }
++  .two #ground-say { display: block; margin: 2px; min-height: 2.6em; font-size: .9rem; } #ground-say:not([hidden]) + #two-what { display: none; }      /* (one line of words at a time, or what is answered with is pushed off the phone) */
    #slice { position: absolute; right: 8px; bottom: 8px; padding: 10px 11px; font-size: .88rem; background: #000b; border-color: #64748b; }
    #again { position: absolute; inset: 0; margin: auto; width: 240px; height: 74px; }
    #two button { touch-action: manipulation; }
@@ -265,26 +342,36 @@ index 81fea1c6..91e58789 100644
    <div class="row">
 diff --git a/scan/public/ground-worker.js b/scan/public/ground-worker.js
 new file mode 100644
-index 00000000..8679edf1
+index 00000000..4922bea3
 --- /dev/null
 +++ b/scan/public/ground-worker.js
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,20 @@
 +/**
-+ * The ground as one surface, worked out off the page's thread (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (14)): some 130 MB of
-+ * working arrays for a second or two, all of them gone with the worker. In: what of the file is asked. Out: together-ground.js `laid`.
++ * The ground as one surface, worked out off the page's thread (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (14)): some 90 MB of
++ * working arrays for a second or two, beside the file's own, all of them gone with the worker.
++ * In: what the file holds, as together-file.js reads it; or { url }, where it is to be read again (the trial's two maps are on the graphics
++ * card and nowhere else; the phone kept the file by its name, so this costs no download as a rule). Out: together-ground.js `laid`, or { error }.
 + */
++import { parseTogether, readTogether } from '/together-file.js';
 +import { laid } from '/together-ground.js';
 +
-+self.onmessage = ({ data }) => {
-+  let r; try { r = laid(data); } catch (e) { self.postMessage({ error: String(e?.message || e) }); return; }
-+  self.postMessage(r, [r.lay, r.loose, r.at, r.tint, r.seen, r.sure].map((a) => a.buffer));
++self.onmessage = async ({ data }) => {
++  try {
++    let T = data;
++    if (data.url) {
++      const r = await fetch(data.url, { credentials: 'same-origin', cache: 'force-cache' }).catch(() => null);
++      if (!r?.ok) throw new Error(r ? `the file could not be read again: ${r.status}` : 'no signal');
++      T = parseTogether(await readTogether(r));
++    }
++    const o = laid(T); self.postMessage(o, [o.lay, o.loose, o.at, o.tint, o.seen, o.sure].map((a) => a.buffer));
++  } catch (e) { self.postMessage({ error: String(e?.message || e) }); }
 +};
 diff --git a/scan/public/together-ground.js b/scan/public/together-ground.js
 new file mode 100644
-index 00000000..a7b871ce
+index 00000000..96eb9ef4
 --- /dev/null
 +++ b/scan/public/together-ground.js
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,129 @@
 +/**
 + * THE GROUND AS ONE SURFACE, ON THE PAGE (core session, 2027-01-01; docs/TWIN-TUNING.md 6.122 (5), (13), (14); together.html).
 + * What the surface IS has its one home in ground-sheet.js, and the bench judged that. This only draws it: the choice
@@ -295,7 +382,7 @@ index 00000000..a7b871ce
 + */
 +import { MAKES, NAMED, groundSheet, heightAt, plates, tints } from './ground-sheet.js';
 +
-+const IN = 2.54, NAMES = new Set([1, 3, 4]);      // cm; turf, porous, paved
++const IN = 2.54, NAMES = new Uint8Array(256); for (const k of [1, 3, 4]) NAMES[k] = 1;      // cm; turf, porous, paved
 +/** What `lay` holds of a dot that is not pressed: loose ground, drawn small and faint where it lies; and any other, as ever */
 +export const LOOSE = 32766, AS_IS = 32767;
 +
@@ -314,25 +401,27 @@ index 00000000..a7b871ce
 + * and of those somebody else looked at too. So a plate goes when the last dot on it does.
 + */
 +export function laid(T) {
-+  const G = groundSheet(T), P = plates(T, G), C = tints(T, G), n = T.hdr.n, lay = new Int16Array(n).fill(AS_IS), { grid, middle } = T.hdr, num = new Int32Array(P.length).fill(-1); let m = 0;
++  const G = groundSheet(T), P = plates(T, G), C = tints(T, G, P), n = T.hdr.n, lay = new Int16Array(n), { grid, middle } = T.hdr, num = new Int32Array(P.length).fill(-1), { on, z, sq, sort } = G, { col, asked } = T, pics = T.seen; let m = 0, l = 0;
 +  for (let c = 0; c < P.length; c++) if (P[c]) num[c] = m++;
 +  const at = new Float32Array(m * 15), tint = new Uint8Array(m * 3), seen = new Uint8Array(m * T.walks.length), sure = new Uint8Array(m * T.walks.length), F = grid.cellM;
 +  for (let c = 0; c < P.length; c++) {
 +    const k = num[c]; if (k < 0) continue;
-+    const x = (grid.i0 + (c % G.w)) * F - middle[0], y = (grid.j0 + Math.floor(c / G.w)) * F - middle[1], z = (u, v) => (heightAt(G.corner, c, u, v) - IN / 2) / 100;      // (half an inch under)
-+    [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]].forEach(([u, v], j) => at.set([x + u * F, z(u, v), -(y + v * F)], k * 15 + j * 3));
++    const x = (grid.i0 + (c % G.w)) * F - middle[0], y = (grid.j0 + Math.floor(c / G.w)) * F - middle[1];
++    for (let j = 0; j < 5; j++) { const u = j === 4 ? 0.5 : j & 1, v = j === 4 ? 0.5 : j >> 1, o = k * 15 + j * 3; at[o] = x + u * F; at[o + 1] = (heightAt(G.corner, c, u, v) - IN / 2) / 100; at[o + 2] = -(y + v * F); }      // (half an inch under)
 +    for (let j = 0; j < 3; j++) tint[k * 3 + j] = C[c * 3 + j];
 +  }
-+  T.walks.forEach((w, q) => {
-+    for (let i = w.start; i < w.start + w.n; i++) {
-+      if (!G.on[i]) { if ((G.sort[i] === MAKES || G.sort[i] === NAMED) && NAMES.has(T.col[i * 4 + 3])) lay[i] = LOOSE; continue; }
-+      lay[i] = G.z[i]; const k = num[G.sq[i]]; if (k < 0) continue;
-+      const a = q * m + k, s = Math.min(254, T.seen[i]) + 1; if (s > seen[a]) seen[a] = s;
-+      if (s > sure[a] && T.asked[i] <= 200) sure[a] = s;
-+    }
-+  });
-+  let l = 0; for (const v of lay) if (v === LOOSE) l++; const loose = new Uint32Array(l); l = 0; for (let i = 0; i < n; i++) if (lay[i] === LOOSE) loose[l++] = i;
-+  return { lay, loose, at, tint, seen, sure };
++  for (let i = 0; i < n; i++) {
++    if (on[i]) { lay[i] = z[i]; continue; }
++    const s = sort[i]; if ((s === MAKES || s === NAMED) && NAMES[col[i * 4 + 3]]) { lay[i] = LOOSE; l++; } else lay[i] = AS_IS;
++  }
++  for (let q = 0; q < T.walks.length; q++) for (let i = T.walks[q].start, to = i + T.walks[q].n; i < to; i++) {
++    if (!on[i]) continue;
++    const k = num[sq[i]]; if (k < 0) continue;
++    const a = q * m + k, s = Math.min(254, pics[i]) + 1; if (s > seen[a]) seen[a] = s;
++    if (s > sure[a] && asked[i] <= 200) sure[a] = s;
++  }
++  const loose = new Uint32Array(l); for (let i = 0, k = 0; k < l; i++) if (lay[i] === LOOSE) loose[k++] = i;
++  return { lay, loose, at, tint, seen, sure, walks: T.walks.map((w) => ({ start: w.start, n: w.n })) };
 +}
 +
 +/** Which plates stand: those with a dot on them still drawn, of a walk that is ticked, seen by `least` pictures, and with `sure` one somebody else looked at too. -> their triangles, four a plate */
@@ -342,7 +431,7 @@ index 00000000..a7b871ce
 +}
 +
 +const WORDS = {
-+  what: 'One surface draws each square foot of ground at the middle height of its dots, every walk\'s, ticked or not, so it hides how far they scatter. Loose ground dots, off it by a foot or more, stay where they are, small and faint.',
++  what: 'One surface: each square foot of ground at the middle height of its dots, from every walk, ticked or not. It hides how far they scatter; loose ones, a foot or more off, stay where they are, small and faint.',
 +  other: 'One surface is for the map on trial only. Today\'s map is drawn dot by dot, as always.',
 +  work: 'Working out the surface…',
 +};
@@ -385,19 +474,14 @@ index 00000000..a7b871ce
 +    L.plates = new THREE.Mesh(geo, plateMaterial()); L.plates.frustumCulled = false; L.group.add(L.plates);
 +    A.R = { seen: r.seen, sure: r.sure, many: m }; refresh();
 +  }
-+  const ask = (T, give) => new Promise((ok, no) => {
++  const ask = (what) => new Promise((ok, no) => {
 +    const w = new Worker('/ground-worker.js', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); };
 +    w.onmessage = ({ data }) => (data.error ? end(no, new Error(data.error)) : end(ok, data)); w.onerror = (e) => end(no, new Error(e.message || 'the phone stopped it'));
-+    w.postMessage(T, give);
++    w.postMessage(what);
 +  });
 +  async function work(A) {
 +    A.busy = true; const say = setTimeout(() => { A.said = true; tell(WORDS.work); label(); }, 250);
-+    try {
-+      const T = await A.dots(), { n, grid, middle } = T.hdr, give = A.trial ? [...new Set([T.pos.buffer, T.asked.buffer])] : [];      // (read again for this alone: handed over, not copied)
-+      const r = await ask({ hdr: { n, grid, middle }, walks: T.walks.map(({ start, n: k }) => ({ start, n: k })), pos: T.pos, col: T.col, used: T.used, seen: T.seen, asked: T.asked }, give);
-+      put(A, r, T.walks);
-+      if (A.said) tell('');
-+    } catch (e) { picked = false; $('#ground').value = 'dots'; tell(`The surface could not be worked out (${e.message}). Every dot is drawn as before.`); }
++    try { const r = await ask(A.file); put(A, r, r.walks); if (A.said) tell(''); } catch (e) { picked = false; $('#ground').value = 'dots'; tell(`The surface could not be worked out (${e.message}). Every dot is drawn as before.`); }
 +    clearTimeout(say); A.busy = A.said = false; able.forEach(draw); label();
 +  }
 +  /** The choice and the line beside it, for the map that is on the stage. */
@@ -408,8 +492,8 @@ index 00000000..a7b871ce
 +  $('#ground').addEventListener('change', (e) => { picked = e.target.value === 'one'; able.forEach(draw); label(); if (picked) for (const A of able) if (!A.R && !A.busy) work(A); });
 +  return {
 +    refresh,
-+    /** A map has come on the stage that can be drawn so. dots(): what the file holds, the arrays the page has or the file read again. free: lets go of an array once it is on the graphics card. trial: one of two maps */
-+    offer(L, hdr, { dots, free, trial = false }) { if (truerGround(hdr)) { able.push({ L, dots, free, trial, R: null }); } },
++    /** A map has come on the stage that can be drawn so. file: what its file holds (together-file.js), or where it is read again, a map's arrays having gone from the page. free: lets go of an array once it is on the graphics card. trial: one of two maps */
++    offer(L, hdr, { file, free, trial = false }) { if (truerGround(hdr)) able.push({ L, file: typeof file === 'string' ? { url: file } : { hdr: { n: hdr.n, grid: hdr.grid, middle: hdr.middle }, walks: file.walks, pos: file.pos, col: file.col, used: file.used, seen: file.seen, asked: file.asked }, free, trial, R: null }); },
 +    /** Which map is looked at now */
 +    show(L) { shown = L; label(); },
 +    /** The phone took the graphics card's memory back, and what was worked out was nowhere else: every dot again, and the choice can be picked anew */
