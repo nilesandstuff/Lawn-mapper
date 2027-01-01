@@ -6508,7 +6508,7 @@ The two mend different halves, as was guessed. 6.108's M1 holds for the first ti
 
 THE EXACT SET THAT WOULD GO LIVE (nj4: as nj3 without deck-level; bdl5, sgb3 with ROOF_OVER_AIR 2; HARD): fused right 5,038 to 5,033, false 744 to 623; lawn light off by 3 or more June 8.3 to 8.6%, April 6.3 to 5.3%. 11 to 14 min to make, as today. It waits for the owner's look (sw3 the second lot, sw4 the first; the links were sent on 2026-12-31).
 
-### 6.114 WHY THE 3D VIEW'S WALL DOTS STAND OFF THE TWIN'S WALLS: a print, its rules, and no run yet
+### 6.114 WHY THE 3D VIEW'S WALL DOTS STAND OFF THE TWIN'S WALLS: a print, its rules, and what it said ((11): the depth, not the walks' places)
 
 2026-12-31. Bench only, second lot only. NOTHING OF A LOT HAS BEEN RUN WITH THIS: everything under (4) to (8) was written, attacked and mended and tried on made-up yards alone. The twin judges and no map reads it; no lidar is read; nothing is dropped, moved or drawn otherwise. It is a print that asks where the error comes from, before any cure is built.
 
@@ -6592,3 +6592,17 @@ The size of a lot, six maps of 3.5 million dots with 187,640 wall dots each: 18 
 (10) LIMITS. An error of the twin's wall and one that every look shares are the same to this print. W7 is of the dots that won their cube, not of the walks' looks; where no better look stood is few squares past 20 ft. With one or two walks a wall a place and a depth are not told apart. The thinning chooses among walks: a walk's PEAK in the file is of the dots that won their cube, so W3 tells what a cure at the writing of the file could do, not what the walks' looks are. Walls of fold 3 stay closed. The trusted walls are the twin's best seen; of the others it says nothing. One lot. Whether the made-up yards' noise is like a walk's own is not proved.
 
 GUESS BEFORE THE RUN (SPECULATION, written so it can be shown wrong): R1 holds; R2 between 15 and 40%; R3 closed; R4 depth, R5 haze; R6 no sign of either. (Written before the attack of (6b) and left as it was; only "cleared" has its new word.)
+
+(11) THE RUNS, 2027-01-01 (wdd1: nj0 and nj4 as kept; wdm1 made nj5, which is nj4's words and `surface`; wdd2: nj5 with the looks and the empty air). HARD, second lot, 19 walls. W0 the same in all three.
+
+THE WORDS, the same in nj0, nj4 and nj5 wherever they could be told: R1 THE REACH HOLDS. R2 THEY ARE BAD WALL DOTS (other things 6%). R3 A WALK'S PLACE IS CLOSED. R4 DEPTH, AND THE WALK'S WANDER, AND IT LEANS 5 in behind. R5 HAZE: NO by its own mark (the middle a square foot is 9.9 in off at 80 and not 4). R6 NO SIGN OF EITHER. R7 first HAZE AND STRAYS (its own rule does not say so, so nothing is built on that line) OR RANGE AND FILLED DEPTH (its own rule does).
+
+- A WALK'S PLACE is not it. The best one number a walk a wall could do, learnt from the twin itself, leaves 0.96 to 0.99 of the 80 (the mark was 0.85); learnt from the walks alone 0.98 to 0.99. Sideways own-heights is CLOSED. In the bill it has 0 of 100 once the looks are known.
+- THE DEPTH. 72% of the wall's own dots are FILLED depth (100,900 of 140,300); only 5% are raw looks from under 10 ft, and those are the good ones. Off their own walk's peak on that wall, at 80: under 10 ft raw 10.3 in, filled 19.5; 10 to 20 ft raw 17.9, filled 21.5; past 20 ft raw 22.4, filled 25.7. The angle hardly matters (20 to 23 in at any).
+- THE WANDER. Ten seconds of near looks against another ten of the same walk on the same wall: peaks 9.8 in apart, where two halves of one look are 2.9 apart. At 10 to 20 ft 14.3, past 20 ft 18.7.
+- THE DRAWING. The wall's own layer is 80% full where it is densest: more walks can add nothing to it, and do add strays beside it. Dots that half or more of the other looks bear out 4.6 / 11.0 / 23.6 in off, those under a quarter bear out 18.6 / 28.2 / 35.8, those nobody else looked at 12.4 / 24.5 / 37.5; blocks that 10 pictures or more saw 15.5 at 80, blocks one saw 37.4. What is drawn bold (74%) is at 80 no better than all of it: 20.2 against 22.4.
+- THE BILL with the looks: haze and strays 37 (26 to 50), range and filled depth 29 (7 to 49), a spell of walking 12 (0 to 29), a stretch by one walk 10, other things 9, all walks alike 2, a walk on that wall 0.
+
+THE GUESS BEFORE THE RUN was right on R1, R3, R4 and R6, wrong on R2 (few other things, not 15 to 40%) and on R5.
+
+WHAT FOLLOWS, by (8): not a shift of any kind. The cure R4 allows is that a far or filled dot is drawn quieter where a better look stands within the same foot, which drops and moves nothing. And from 6.105, R8 and W5: the old 80 and 95 of this judge are never again a pass rule by themselves.
