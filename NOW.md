@@ -1,3 +1,7 @@
+## 2027-01-01 20:05 UTC
+- 6.121 (W7 live-line questions) built+reviewed in wt6, npm test running (npm-621.log), then push + scan deploy. lq2/lq1 ONLY after the owner answered the 12.
+- NEXT JOB 6.122 = ground drawn as ONE SURFACE in the 3D view: rule in rule-6122.md; build in wt10; bench first (gs2, gs1). Reserve: pines print; note on fences before go-live in reserve-pines.md.
+
 ## 2027-01-01 19:30 UTC
 - workflow wf_45dd5d60-253 running: (a) wt6: W7 questions of the LIVE roof edge lines (6.121), not to be shown until the earlier 12 are answered; (b) survey + pick of the next AR work (read-only). Owner asked again for the go-live yes.
 
