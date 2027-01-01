@@ -7085,3 +7085,23 @@ SETTLED
 - "As it is" is the depth as today's mender leaves it. 488,208 cells was step 0's check, by wm4's; another number here voids nothing.
 - ONE WORD A WALK. If the judge dies, it alone is asked again, of the same depth and the same words (learnt=<run>).
 - A bar missed by a hair is printed with one figure more, never rounded to look held.
+
+(15) THE TRIAL, RUN ONCE (lt1, 2027-01-01, walk 1798666624082). THE WORD OF (6)'S TABLE: CLOSED. K2 FAILS, THE OTHER FIVE HOLD. HARD:
+| | asked | came out |
+|---|---|---|
+| K1 filled wall cells trusted | 35% | 65.8%, 34 walls |
+| K2 looks 40 s apart | .85 or less | .89 (.74 to 1.06 over the walls): 14.2 in apart as it is, 12.6 by the net; 177 pairs, 19 walls |
+| K3 marks not given, at 80 | .60 or less | .28: 22.9 -> 6.4 in, 1,692 marks (by 6.116's guard .41) |
+| K4 the twin, at 80 | .90 or less | .45 (.28 to .63): 14.4 -> 6.5 in, at 50 5.0 -> 3.2; nearer on 18 of 18 walls |
+| K6 haze | .80 or less | .70 (.65 to .76); 36 to 60 in off .50; cover 1.07 |
+| K5 beside the best rival | 1.2 times | 1.6 (30% against the upright sheet's 18%; 1.2 or more in 81 of 100 draws) |
+- MIND: K6 with today's middles held for both is .80, a hair over the bar, as (13) warned.
+- The tool was in order, no window unwritten; the net's own scale and the marks' agree within 8% at 90%. Where the filled depth could not be shown right (183 photos): 34.5 -> 5.1% off at 80.
+- As good on the marks as between them, nearly: 1.3 times as far off between. Worth an error of some 2 to 3% of the distance by the planted ones.
+- K2's OTHER READINGS, all in no rule: by range .76 / .69 / 1.09 (under 10 ft, 10 to 20, 20 to 30); .66 on cells borne out without the other look; better on 12 of 19 walls, the middle wall .92. THE PHONE'S OWN SURE DEPTH, by the same measure on the same walls: 11.7 in apart. So .82 is about what sure depth would give, and the bar of .85 leaves next to nothing under it.
+- 27 min for 395 windows (5.6 s each, where 3.2 to 3.8 was reckoned; 40 allowed), 2.6 GB, $0.
+
+WHAT IS MADE OF IT
+- The word stands: by this table no map is made, and no bar is moved.
+- Two things were written BEFORE this run and speak to just this case. 6.116 (its planted faults): "a loosely laid walk can KILL K2 .. Where K3 and K4 go on beside a K2 that kills, it is the walk's place that is to be looked at, and the line of raw cells' looks says how loose it is." And the owner, 2026-12-31: a change clearly better at what it was made for is not closed because a side count moved; "the side count is looked into". (6)'s table had no line for either. That is a fault of the table, and it is mended in a section of its own (6.119), before any more walks are asked, not here.
+- That K2 failed for the walk's place and not for the net's depth is SPECULATION until 6.119 asks it.
