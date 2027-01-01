@@ -1134,11 +1134,12 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth, 
   ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
 fi
 GRAPH=""
-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
-if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run> [hang=yes] [surface=yes]
+for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run> [hang=yes] [surface=yes] [fill=yes]
   [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>+<map>.. clean=<run> tie=<run>"; exit 1; }
+  [[ -z "${FILLED:-}" || ( "$MADE" == *+* && -z "${HANG:-}${SURF:-}" ) ]] || { echo "fill=yes wants made=<A>+<B>, and neither hang=yes nor surface=yes beside it"; exit 1; }
   python -I scan/tools/tune_dots.py --selftest | tail -1; node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || exit 1; F=()
-  for M in ${MADE//+/ }; do node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" && F+=("$M=maps-$M/mapcloud.bin"); [ -z "${SURF:-}" ] || tar -xf "got/maps-$M.tar" "maps-$M/surface.npz"; rm -f "got/maps-$M.tar"; done
+  for M in ${MADE//+/ }; do node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" && F+=("$M=maps-$M/mapcloud.bin"); [ -z "${SURF:-}" ] || tar -xf "got/maps-$M.tar" "maps-$M/surface.npz"; [ -z "${FILLED:-}" ] || tar -xf "got/maps-$M.tar" "maps-$M/dot-from.npz" 2> /dev/null || echo "  $M: made without the study word dot-from"; [ -z "${FILLED:-}" ] || tar -xf "got/maps-$M.tar" "maps-$M/fill-said.json" 2> /dev/null || true; rm -f "got/maps-$M.tar"; done
   if [ -n "${HANG:-}" ]; then      # hang=yes: THE STRAYS AWAY FROM WALLS, a count and the words of docs/TWIN-TUNING.md 6.103 (every number fixed there), with both captures' air; the usual print is left to a run without it
     node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" > /dev/null || { echo "not kept: the air of $CLEAN"; exit 1; }; [ "${#F[@]}" -gt 0 ] || { echo "none of these maps is kept: $MADE"; exit 1; }
     python -I scan/tools/tune_dots.py --hang "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" "${F[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
@@ -1147,7 +1148,12 @@ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune
     node scan/tools/tune-r2.mjs get got "$CLEAN-air-locked.npz" "$CLEAN-air-second.npz" > /dev/null || { echo "not kept: the air of $CLEAN"; exit 1; }; [ -f "maps-$MADE/surface.npz" ] || { echo "no surface.npz in the map $MADE (one map, made with the study word surface)"; exit 1; }
     python -I scan/tools/tune_dots.py --surface "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" "maps-$MADE/mapcloud.bin" "maps-$MADE/surface.npz" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
   fi
-  python -I scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}" 2>&1 | cut -c1-890; exit 0
+  python -I scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}" 2>&1 | cut -c1-890
+  # fill=yes: after all that, of the second map beside the first (A+B), whose haze it was: by walk, and by the photos the bars asked and the rest (docs/TWIN-TUNING.md 6.119 (7), (14)). A third that is B without the newest walk's new depth (fill=<run>+part) tells whose the gain is; any other is passed over
+  if [ -n "${FILLED:-}" ]; then
+    [ "$(tr '+' '\n' <<< "$MADE" | wc -l)" = "${#F[@]}" ] || { echo "not every map of $MADE is kept: whose haze it was is not asked"; exit 1; }
+    python -I scan/tools/fill_learnt.py split "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]%/mapcloud.bin}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
+  fi; exit 0
 fi
 if [ "$WHAT" = onphoto ]; then # the walks' picture from above laid on the aerial photo without a hand (on_photo.py): made=<map>
   for w in "$@"; do case "$w" in made=*|selftest=yes) ;; *) echo "onphoto takes made=<map> and selftest=yes, not $w"; exit 1 ;; esac; done; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>"; exit 1; }

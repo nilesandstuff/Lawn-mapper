@@ -11,7 +11,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
 #   place    each walk laid in the twin by its photos (I3), from the locate run named in words: locate=full1
 #   tie      the clean twin laid on the map by those photos (words: clean=c1 placed=<the place run's name>)
 #   make     THE BENCH: everything the maps are given made again from the packed walks, a go for each word
-#            name:old=..,mend=..,study=..,only=..,frozen=.. (scan/tools/tune-make.sh), kept as maps-<name>.tar; the
+#            name:old=..,new=..,mend=..,study=..,only=..,frozen=..,sky=..,far=..,lidar=..,fill=.. (scan/tools/tune-make.sh; a word it does not know stops the map), kept as maps-<name>.tar; the
 #            maps themselves are not touched
 #   score    the scorecard (M0) on what the maps are given now and on each made=<name>+<name>. Needs a clean twin
 #            (S13) named in words: clean=c1, and tie=<run> for the placing by the photos
@@ -311,6 +311,7 @@ jobs:
             if [[ "$WORDS" == *mend=yes* || "$WORDS" == *mend=drop* ]]; then node scan/tools/tune-r2.mjs get got "mend-$W.tar" && tar -xf "got/mend-$W.tar" -C base && rm -rf got; fi
             if [[ "$WORDS" == *mend=new* ]]; then node scan/tools/tune-r2.mjs get got "mend2-$W.tar" > /dev/null && tar -xf "got/mend2-$W.tar" -C base && rm -rf got || { echo "no mend2-$W: task lag new=yes first"; exit 1; }; fi
           done
+          bash scan/tools/fill-get.sh base "$WORDS" || exit 1      # (fill=: the nets' kept depth, 6.119 (7); nothing without the word)
           for S in $WORDS; do case "$S" in graph=*) bash scan/tools/tune-graph-in.sh "${S#graph=}" base || exit 1 ;; esac; done
           for S in $WORDS; do
             case "$S" in graph=*) continue ;; esac

@@ -361,6 +361,8 @@ STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
 #   own-line      how strongly the 3D view draws a dot of ground or built: as today, but small and faint too where a better place stands on its own line of sight (own_line.py; docs/TWIN-TUNING.md 6.115; way back in TUNE_OLD: ownline). One byte a dot more at the end of
 #                 mapcloud.bin, hdr.line; no dot is dropped, moved or renamed and no other file changes. Needs asked-share
+#   dot-from      WHICH PHOTO EACH DOT IS FROM (fill_learnt.py dots_from; docs/TWIN-TUNING.md 6.119 (7), (14)): whether the judges' bars asked that photo, whether the depth was filled, and where a raw cell stood from its camera, in a file of its own, dot-from.npz, for
+#                 tune-measure.sh dots fill=yes. Bench only, wants tune-make.sh's folders (raw-<walk>, mend2-<walk>); it changes no file
 #   surface       ONE SURFACE OF THE WALKS (one_surface.py; docs/TWIN-TUNING.md 6.105): where three spells or more saw the same ground or wall, their raw depth fused into one patch a 3 in cube, in a file of its own, surface.npz, for tune_dots.py. Bench only; it
 #                 changes no file and needs asked-share
 LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look", "tops-by-look", "inside-by-walls"}      # the ones that need the sight lines (sight_lines)
@@ -1386,6 +1388,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             LINE_ = OWNL.of_walks(walks, pos, used, SHARE_, STUDY_SAID.append)
         except Exception as e_:
             STUDY_SAID.append(f"ITS OWN LINE: not done, the 3D file is as without the word ({type(e_).__name__}: {str(e_)[:160]}).")
+    if "dot-from" in STUDY:                # (6.119 (7): which photo each dot is from, in a file of its own beside this one)
+        try:
+            __import__("fill_learnt").dots_from(path, walks, used, STUDY_SAID.append)
+        except Exception as e_:
+            STUDY_SAID.append(f"WHICH PHOTO EACH DOT IS FROM: not kept ({type(e_).__name__}: {str(e_)[:160]}).")
     pl = []
     for q, ps_ in enumerate(Ps):
         for of_, (k_, pe, pn, ph) in enumerate(ps_):
