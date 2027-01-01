@@ -394,7 +394,7 @@ class Walk:
     def pictures(self):
         """The pictures' grids, raw and smoothed, each with its own depth frame's camera: every other cell each way."""
         z = self.z; by = {}; F, N = [], dict(asked=0, raw=0, smooth=0, no_time=0, off=0, unread=0, yard=0, handed=0)
-        for r in np.flatnonzero(z["ok"]):
+        for r in np.flatnonzero(z["ok"] & (z["how"] != 5)):      # (5: a camera by its moment alone, near and not exact)
             by.setdefault(str(z["name"][r]), {})[str(z["kind"][r])] = r
         for name, q in by.items():
             stem = os.path.join(self.grids, name.rsplit(".", 1)[0]); raw = q.get("rdepth", q.get("depth")); rk = "rdepth" if "rdepth" in q else "depth"; pi = self.pic.get(name, -1); k = self.keys.get(name); held = None; lab = lc = yard = None; N["asked"] += 1

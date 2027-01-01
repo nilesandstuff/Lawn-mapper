@@ -161,7 +161,7 @@ try {
   const n = of('.jpg');
   // each picture's key says how its depth was put into the picture's own frame (app.js keyFrame): sent before that is noted, a study reads it wrong
   const mute = KEYS.filter((k) => k.re == null).length, un = KEYS.filter((k) => k.re === 0).length;
-  console.log(`keys ${KEYS.length}: ${mute} without the note of their depth's frame, ${un} whose depth's frame was not known`);
+  console.log(`keys ${KEYS.length}: ${mute} without the note of their depth's frame, ${KEYS.filter((k) => k.sre == null).length} without their smoothed depth's, ${un} whose depth's frame was not known`);
   if (KEYS.length < n - 1 || mute) faults.push(`${KEYS.length} keys for ${n} pictures, ${mute} without the note of their depth's frame`);
   if (n < 5) faults.push(`only ${n} pictures were kept`);
   for (const e of ['.depth', '.rdepth', '.sdepth', '.sem']) if (Math.abs(of(e) - n) > 1) faults.push(`${of(e)} ${e} for ${n} pictures`);

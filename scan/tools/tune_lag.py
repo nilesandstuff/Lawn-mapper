@@ -537,6 +537,15 @@ def solve_grids(B, grids, said=print):
                     best = e, g, L, a
         return best
 
+    def ask_time(row, raw_row):
+        """The moment a grid without a camera lies best from, and how the picture's own frame does beside it: put on the row"""
+        k = B["keys"][row["key"]]; kind, tk = row["kind"], k["t"]; stem = os.path.join(grids, k["name"].rsplit(".", 1)[0]); d, conf = read_grid(f"{stem}.{kind}"); Pw = [around(tk)]; use = np.where(conf >= SURE, d, 0) if kind == "rdepth" else d
+        if kind == "sdepth" and raw_row is not None and raw_row["ok"]:
+            Pr, _, cr, _ = grid_points(raw_row, f"{stem}.rdepth"); Pw.append(Pr[cr >= SURE])
+        Pw = np.concatenate(Pw); page = raw_row["page"] if raw_row is not None and raw_row["how"] == 1 else tr.at(tk)[1][0]; q = by_time(tk, page, use, Pw) if len(Pw) >= 15 else None; row["why"] = "no sure points round it" if len(Pw) < 15 else "no moment seen over them"
+        if q:
+            own = off_by(four(k["_R"], k["_C"]), k["_L"], k["_C"], use, Pw)[0] if k.get("re") is not None else np.nan; row.update(how=5, when=q[3] - tk, like=q[0], mine=own, at5=(q[1].copy(), q[2], page.copy()))
+
     # TODAY'S PAGE (a key with "re") writes each grid in the picture's frame when it still holds the frame the depth came
     # from, and says how it went with the FIRST grid only, .depth (app.js inPicture). So a .depth is what its key says, and so
     # is an .rdepth that holds the same millimetres (the same snapshot). Of a NEWER snapshot, .rdepth and .sdepth may well be
@@ -610,7 +619,7 @@ def solve_grids(B, grids, said=print):
             e_old = min(q[0] if q else np.inf, off_by(row["gl"], row["lens"], Ck, d, Pw)[0] if apart_(row["gl"], pic) else np.inf)
             if row["told"] or (e_new < .1 and np.isfinite(e_old) and e_old > 1.25 * e_new):
                 row.update(ok=True, how=4, gl=pic.copy(), lens=k["_L"].copy(), page=k["_C"].copy(), sure=9. if row["told"] else e_old / max(e_new, 1e-3))
-        if kind == "sdepth" and k.get("re") != 1 and raw_row is not None and raw_row["how"] == 1:
+        if kind == "sdepth" and not row["told"] and k.get("re") != 1 and raw_row is not None and raw_row["how"] == 1:
             # ARCORE'S SMOOTHED DEPTH has no batch to match by value. Its snapshot is .rdepth's or a later one; where the
             # camera was sure the two depths are nearly alike, so each later camera is tried against the sure points
             a0 = int(np.flatnonzero(good == raw_row["batch"])[0]); Pr, _, cr, _ = grid_points(raw_row, f"{stem}.rdepth"); near = np.flatnonzero(np.abs(gt - tk) < NEAR_S)
@@ -618,13 +627,7 @@ def solve_grids(B, grids, said=print):
             if q:
                 e, a, nxt = q; row.update(gl=gl_[a].copy(), lens=sol[good[a]]["L"].copy(), page=raw_row["page"].copy(), batch=int(good[a]), sure=float(nxt / e), how=2, like=e, own=bool(not apart(a, a0)))
         if not row["ok"] and row["how"] == 0 and not row["filled"]:
-            # NO CAMERA BY A SNAPSHOT'S OWN POINTS: by the moment alone (told apart below, once all are asked)
-            Pw = [around(tk)]; use = np.where(conf >= SURE, d, 0) if kind == "rdepth" else d
-            if kind == "sdepth" and raw_row is not None and raw_row["ok"]:
-                Pr, _, cr, _ = grid_points(raw_row, f"{stem}.rdepth"); Pw.append(Pr[cr >= SURE])
-            Pw = np.concatenate(Pw); page = raw_row["page"] if raw_row is not None and raw_row["how"] == 1 else Ck; q = by_time(tk, page, use, Pw) if len(Pw) >= 15 else None; row["why"] = "no sure points round it" if len(Pw) < 15 else "no moment seen over them"
-            if q:
-                own = off_by(pic, k["_L"], k["_C"], use, Pw)[0] if k.get("re") is not None else np.nan; row.update(how=5, when=q[3] - tk, like=q[0], mine=own, at5=(q[1].copy(), q[2], page.copy()))
+            ask_time(row, raw_row)                                 # NO CAMERA BY A SNAPSHOT'S OWN POINTS: by the moment alone (told apart below, once all are asked)
         if row["ok"] and row["how"] == 1 and kind == "rdepth":
             # AND THE MOMENT ALONE, where the camera is known: how far off is it?
             Pt = around(tk, but=row["gl"]); q = by_time(tk, row["page"], np.where(conf >= SURE, d, 0), Pt) if len(Pt) >= 15 and len(S["when"]) < 150 else None
@@ -642,19 +645,25 @@ def solve_grids(B, grids, said=print):
                 S["try"].append((q[0], q[2] / q[0], not apart(q[1], a0), degs(R_[q[1]], R_[a0])))
     # a smoothed grid is taken when it is as like as the walk's own best are and its camera clearly the likeliest. Told
     # apart: the raw grid's own snapshot is compared cell for cell; a later one over a cell's width, and has to be surer
+    again = []
     for same in (True, False):
         G = [r for r in rows if r["how"] == 2 and r["own"] == same]; bar = 1.6 * np.median([r["like"] for r in G]) if G else 0
         for r in G:
             r["ok"] = bool(r["like"] < bar and r["sure"] > (1.12 if same else 1.5))
+            if not r["ok"]:
+                r["how"] = 0; again.append(r)
+    raws = {r["key"]: r for r in rows if r["kind"] == "rdepth"}
+    for r in again:                                                # (no batch's camera was clearly the likeliest: any moment of the track is asked, as of the others)
+        ask_time(r, raws.get(r["key"]))
     # by its moment: as like as such grids are in the middle of this walk, 1.6 times; and the picture's own frame either clearly worse
     # (then it is moved), or as good (then it is there already, or stands where no moment can be told from another). Between: left
     for kind in ("rdepth", "depth", "sdepth"):
-        G = [r for r in rows if r["how"] == 5 and r["kind"] == kind]; bar = min(.08, 1.6 * np.median([r["like"] for r in G])) if G else 0
+        G = [r for r in rows if r["how"] == 5 and r["kind"] == kind]; bar = .03 if len(G) < 10 else min(.08, 1.6 * np.median([r["like"] for r in G]))      # (a few say nothing of their own middle: what it came to on seven walks, 2027-01-01)
         for r in G:
             g, L, page = r.pop("at5"); own = r["mine"]
             if r["like"] < bar and (not np.isfinite(own) or own > 1.25 * r["like"]):
                 r.update(ok=True, gl=g, lens=L, page=page, sure=own / r["like"] if np.isfinite(own) else 1.)
-            elif r["like"] < bar and own <= 1.1 * r["like"]:
+            elif min(r["like"], own) < bar and own <= 1.1 * r["like"]:
                 k = B["keys"][r["key"]]; r.update(ok=True, how=6, gl=four(k["_R"], k["_C"]), lens=k["_L"].copy(), page=k["_C"].copy(), sure=1.)
             else:
                 r.update(how=0, try5=(g, L, page), why="unlike every moment" if r["like"] >= bar else "its own frame nearly as good")
@@ -794,7 +803,7 @@ def mend(raw, grids, z, out):
             else:
                 o = into_picture(*args, conf=G[1] if kind == "rdepth" else None)
                 if not (o[0] > 0).any():
-                    N["empty"] += 1; continue
+                    N["empty"] += 1      # (all of it seen past the picture's edge: no depth is the true answer and is written, or the old grid would stand)
                 np.concatenate([[NX, NY], whole(o[0].astype(float) * 1000)] + ([whole(255 * o[1].astype(float))] if kind == "rdepth" else [])).astype("<u2").tofile(to)
             did[name][kind] = ("moved", i); N["moved"] += 1
 
@@ -840,7 +849,7 @@ def report(B, rows, S, raw, say=print):
         r = [x for x in rows if x["kind"] == kind]
         if r:
             h = np.bincount([x["how"] for x in r], minlength=7); ok = sum(x["ok"] for x in r)
-            say(f"  .{kind}: {len(r):,} grids, {ok:,} with their camera ({P(ok, len(r))}): the same snapshot as a batch {h[1]:,}; " + (f"chosen by likeness to the raw depth {sum(x['ok'] for x in r if x['how'] == 2):,} of {h[2]:,} tried, {sum(x['how'] == 2 and x['ok'] and not x['own'] for x in r):,} of them a later snapshot's ({pcts([x['like'] * 100 for x in r if x['how'] == 2])}% unlike, {pcts([x['sure'] for x in r if x['how'] == 2], '%.2f', (20, 50, 80))} times better than the next); " if h[2] else "")
+            say(f"  .{kind}: {len(r):,} grids, {ok:,} with their camera ({P(ok, len(r))}): the same snapshot as a batch {h[1]:,}; " + (f"chosen by likeness to the raw depth {sum(x['ok'] for x in r if x['how'] == 2):,} kept, {sum(x['how'] == 2 and x['ok'] and not x['own'] for x in r):,} of them a later snapshot's ({pcts([x['like'] * 100 for x in r if x['how'] == 2])}% unlike, {pcts([x['sure'] for x in r if x['how'] == 2], '%.2f', (20, 50, 80))} times better than the next); " if h[2] else "")
                 + f"already in the picture's frame, said by a batch {h[3]:,}, by the page's own key or the neighbours' points {h[4]:,}; by its moment on the track alone {h[5]:,} moved, {h[6]:,} no moment better than the picture's own; not found {len(r) - ok:,}" + (f"; the smoothed depth handed over for raw: {sum(x['filled'] for x in r):,}" if kind == "rdepth" else ""))
     sh = np.array(S["share"])
     if len(sh):
@@ -869,7 +878,7 @@ def report(B, rows, S, raw, say=print):
             R = [r for r in rows if r["kind"] == kind]; w = {}
             for r in R:
                 if not r["ok"]:
-                    w[r.get("why", "a later snapshot's, not told")] = w.get(r.get("why", "a later snapshot's, not told"), 0) + 1
+                    w[r.get("why", "not told")] = w.get(r.get("why", "not told"), 0) + 1
             for l, G in (("moved", [r for r in R if r["how"] == 5]), ("no moment better", [r for r in R if r["how"] == 6]), ("left", [r for r in R if "try5" in r])):
                 if G:
                     say(f"    .{kind} by its moment, {l} ({len(G):,}): unlike by {pcts(100 * np.array([r['like'] for r in G]))}%, the picture's own frame {pcts(100 * np.array([r['mine'] for r in G if np.isfinite(r['mine'])]))}%; its moment after the picture's {pcts(1000 * np.array([r['when'] for r in G]), '%.0f', (5, 20, 50, 80, 95))} ms")

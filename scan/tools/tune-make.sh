@@ -56,7 +56,7 @@ if [ "$FROZEN" != yes ]; then
     if [[ "$MEND" == new* ]]; then
       [ -d "mend2-$W" ] && M="--mend mend2-$W" || { echo "  $W: no mend2 here"; exit 1; }
     elif [ "$MEND" != no ]; then [ -d "mend-$W" ] && M="--mend mend-$W" || echo "  $W: no mended grids here"; [ "$MEND" = drop ] && M="$M --drop"; fi
-    echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" $M || echo "  $W: left as the pack has it"
+    echo -n "$W"; node scan/tools/tune-move.mjs "$D" "raw-$W" $M || { echo "  $W: left as the pack has it"; [[ "$MEND" != new* ]] || exit 1; }
     [ "$MEND" != new ] || node -e 'const f = require("fs"), [d, w] = process.argv.slice(1), W = JSON.parse(f.readFileSync(`${w}/ways.json`)), NO = "unlike every moment"; let a = 0, b = 0; for (const [n, k] of Object.entries(W)) { const s = `${d}/${n.replace(/\.[^.]+$/, "")}`, raw = k.rdepth === NO; if (raw) a++; else if (k.sdepth === NO) b++; for (const e of raw ? ["rdepth", "sdepth", "sem", "depth"] : k.sdepth === NO ? ["sdepth"] : []) f.rmSync(`${s}.${e}`, { force: true }); } console.log(`    unlike every moment: ${a} pictures whose raw depth is left out, ${b} more without their filled depth, of ${Object.keys(W).length}`);' "$D" "mend2-$W"
   done
 fi

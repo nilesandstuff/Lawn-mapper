@@ -1809,7 +1809,8 @@ function frameWork(f) {
         lap('twin: a picture\'s depth grids, in its own frame');
       }
     }
-    if (flushDue(st.twin, now)) sendTwin(flush(st.twin, now, liveOf(L, w, { recordOnly: !!st.recordOnly, heldOut: !!st.walk?.refHold, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
+    // (not between a picture and its last grid, which still writes on the picture's key; a page that is never free sends all the same, 15 s later)
+    if (flushDue(st.twin, now) && (!SOON.list.length || flushDue(st.twin, now - 15000))) sendTwin(flush(st.twin, now, liveOf(L, w, { recordOnly: !!st.recordOnly, heldOut: !!st.walk?.refHold, points: pointsKept(), gpsTrail: trailKept(), geoTrail: geoKept(), anchors: st.anchors ? anchorsKept(st.anchors) : null, prev: prevKept() })));
   }
   lap('twin: track, and every 15 s what piled up made ready to send');
   // PLACED BY THE MAP'S EARLIER WALK (walkref.js, SCAN-H32): every PREV_EVERY, this walk's points so far against it
@@ -3184,7 +3185,7 @@ function keySmooth(f, name, g, from = null) {
     const { nx, ny } = KEY_DEPTH, c = f.pose.position, a = new Uint16Array(2 + nx * ny);
     a[0] = nx; a[1] = ny;
     let n = 0;
-    const R = inPicture(D, g, name, nx, ny, 65);
+    const R = inPicture(D, g, name, nx, ny, 65, true);
     if (R) { for (let k = 0; k < nx * ny; k++) if (R.dist[k] > 0) { a[2 + k] = Math.round(R.dist[k] * 1000); n++; } }
     else for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const p = D.at((i + 0.5) / nx, (j + 0.5) / ny);
@@ -3204,20 +3205,23 @@ function keySmooth(f, name, g, from = null) {
  *  sms and sre (2027-01-01; docs/TWIN-TUNING.md 6.117). A snapshot of a frame the page was never given says by itself where its camera
  *  stood (keyframe.js frameFrom). */
 const FRAMES = frameRing(120);
-function inPicture(D, g, name, nx, ny, far) {
+function inPicture(D, g, name, nx, ny, far, smooth = false) {
   try {
     if (!D?.at || !D.kind || D.t == null || !g?.view || !g?.proj) return null;   // the app's depth only (it says its frame's time)
-    const fr = keyFrame(D, g, name);
+    const fr = keyFrame(D, g, name, smooth);
     return fr ? intoPicture(D, fr, { view: g.view, proj: g.proj }, nx, ny, { far }) : null;
   } catch { return null; }
 }
-/** The camera frame a depth came from, or null; and the picture's key told (re, dms, dturn), the first time only. */
-function keyFrame(D, g, name) {
+/** The camera frame a depth came from, or null; and the picture's key told (re, dms, dturn; of the smoothed depth's own grid sre,
+ *  sms), the first time only. Found once for a picture and a snapshot, so that .depth, which is .rdepth's sure cells alone, can never be laid another way. */
+function keyFrame(D, g, name, smooth = false) {
   try {
     if (!D?.kind || D.t == null || !g?.view || !g?.proj) return null;
-    const fr = FRAMES.at(D.t, 1) || frameFrom(D, g.proj, KEY_DEPTH.nx, KEY_DEPTH.ny, { step: 3 }), key = st.twin?.keys?.find((k) => k.name === name);
+    const had = (g.frames ||= {}), id = `${D.kind} ${D.t}`;
+    if (!(id in had)) had[id] = FRAMES.at(D.t, 1) || frameFrom(D, g.proj, KEY_DEPTH.nx, KEY_DEPTH.ny, { step: 3 });
+    const fr = had[id], key = st.twin?.keys?.find((k) => k.name === name);
     const ok = fr && invert(g.view) && invert(g.proj);   // what intoPicture needs
-    if (D.kind === 'smooth') { if (key && key.sre == null) { key.sre = ok ? 1 : 0; if (g.t != null) key.sms = Math.round(D.t - g.t); } }
+    if (smooth) { if (key && key.sre == null) { key.sre = ok ? 1 : 0; if (g.t != null) key.sms = Math.round(D.t - g.t); } }
     else if (key && key.re == null) {
       key.re = ok ? 1 : 0;
       if (ok) { if (g.t != null) key.dms = Math.round(D.t - g.t); key.dturn = +turnBetween(fr.view, g.view).toFixed(2); }
