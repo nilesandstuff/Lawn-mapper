@@ -7850,6 +7850,7 @@ GUESSES: the name 11 in 100, a poor one (SELDOM NAMED, 30, is what the crowns sa
 - It was asked twice before, in other words: row W30 (13 of 214 ft) and row W46 (a quarter of the feet reached, 2.6 / 7.3 / 20.6 in) of docs/SMALL-GAINS.md.
 - One bar of the design could not be met by anything: a walk left out has its own middle 13 to 16 in off at 80.
 - The design gave itself 1 in 4 or 5. The attack gave it under 1 in 50 as written, 1 in 15 mended.
+- CORRECTED 2027-01-02, (13): "8.4 / 22.2 / 30.0 off the twin's wall" is NOT a distance from the twin, and is not to be used: the tool left the whole lot aside. The line beside it, off their OWN wall (3.6 / 11.0 / 22.6), and the 54 in 100 stand.
 
 #### (2) W7'S 11.3 IN, READ RIGHTLY
 Row W7's 11.3 in was quoted as "the walks are 11 in off the walls". It is not that. It is how far two WALKS stand from EACH OTHER on one wall: half the mean square of the differences, then the root, over 62 pairs (`apart(..., squared=True)`). The twin is not in it. It says that one walk on one wall is poor; it says nothing of several walks together.
@@ -7872,6 +7873,7 @@ WHAT sha7 DOES NOT SAY:
 - Nothing of a wall's SHAPE. One walk's wall is turned 7.7 in end to end in the middle case (18.6 at 80) and bowed 8.7 (20.2 at 80), three in four of them outward in the middle. A whole wall's middle can be right with both ends wrong; hence the 4 ft pieces below.
 - It was no fair race: another map, five walks against seven, 17 walls against 19, and the twin told it which wall each look belonged to. The dots of a map of its own time stood 7.1 / 12.1 in off by their plain middle, with seven walks.
 - That the thinning is to blame was never shown.
+- CORRECTED 2027-01-02, (13): the table's last row (10.3 to 12.5 by the dots) and the "some 12 by the dots" under it are not to be used, nor the "7.1 / 12.1" just above, which came the same way. The first three rows stand. So the loss asked about here was for the most part never there.
 
 #### (4) THE PRINT
 Same pieces of wall, same walks, same photos. THE TWIN SAYS ONLY WHERE TO LOOK: each foot it may judge, in pieces of 4 ft and as whole walls. NOTHING IS TAKEN OUT: no wall's middle, no shift of a walk or of the lot. In two maps: the six walks, and the five older of them.
@@ -8004,6 +8006,75 @@ TOLD, and no rule (six walks, 56 pieces of wall, in off the twin at 50 / 80 / 95
 - So two kept numbers are in doubt, sha7's 3.1 by the looks and W8's 12.4 by the dots, and the cause is looked for before either is used again.
 THE HOLES (7), a count that does not lean on the check: with only confirmed dots 81 in 100 of the wall's square feet that have a dot keep one (80.6 on today's map), and 75 of the ground's (79 with one surface). UNDER THE BAR OF 90. A "clear view" button must say that about a fifth of the wall and a fifth to a quarter of the ground goes. What is left is 13.8 in thick on walls where every dot is 32.3; the ground with one surface .8 in where every dot is 10.6.
 GUESSES: VOID had 6 in 100; the holes' bar 45, missed.
+
+#### (13) THE TWO PAIRS OF NUMBERS THAT DID NOT AGREE (2027-01-02; both tools' faults found by code and made-up yards; the print that asks the real cells is written and tried, NOT RUN)
+
+THE ANSWER IN SHORT. sha7's 3.1 in by the near looks is the one to believe of the first pair, wall_looks.py's 3 to 4 in by the dots of the second. The 8.7 and the 12.4 are both the work of their tools. How much of each on this lot is not proved till the run below.
+
+WHICH NUMBER STANDS FOR WHAT:
+| number | what it is | its standing |
+|---|---|---|
+| sha7: 3.1 in over 17 walls | whole walls by looks that truly stood within 16 ft, each given to the wall its sight line met | stands. It is of photos whose raw depth could be put right, some 6 in 10 of them; and a plain middle (see THE PLAIN MIDDLE, below) |
+| wl2: 8.7 over 19, and the whole of "(a) the near looks" in (12), pieces and walls | looks that READ under 16 ft, given to the nearest wall | NOT THE NEAR LOOKS. Not to be used, and "no better than haze" says nothing of the looks |
+| W8: 12.4 over 19 (10.3 on nj0, 12.2 on nj5), and W5's "off the twin's own plane" | the dots' distance from the twin and a shift of the whole lot that the tool itself makes | not to be used |
+| wl2: 3.2 over 17 (3.9 with the farthest in; the five 3.1 and 4.0 over 15) | whole walls by the dots, where 100 near votes were too | stands, and only for such walls |
+| wl2: 4 ft pieces by the dots 2.1 / 8.1 / 21.6 | on 195 of 214 ft | stands, on the same terms |
+
+##### THE FIRST PAIR: TWO CHOICES IN wall_looks.py (HARD: code and made-up yards)
+- "Nearer than 16.4 ft" asked the distance the phone READ. Of a wall truly 18 to 24 ft away that lets in only the cells that read far too near, and those stand 20 to 30 in before it.
+- A cell went to the nearest judged wall within 60 in, whichever wall the photo looked at. So the next wall round a corner counts too.
+- One put right without the other does not help. In ten yards where 3 of 12 walls were never seen from near: planted 2.6; sha7's way 2.6 on 9 walls; wall_looks' way 5.1 (2.6 to 8.3) on 12; both put right 2.7 on 9. Where every wall was seen near, all ways read 2.7 to 2.9.
+- FROM THE LOGS: sha7 found 17 of 20 walls with 100 good near cells where wall_looks found 19. So two of its walls at least had too few, or had them only in the photos sha7 left out.
+- THE PLAIN MIDDLE, found by the check of this section: sha7's 3.1 and the 8.7 are each wall's PLAIN middle. Of haze alone that stands near the twin's wall whatever the truth, so a small one proves nothing by itself: a made-up lot whose near looks were ALL haze read 1.7 in, and the first print gave it the word THE LOOKS' OWN WAY. sha7's own looks were not haze: a photo's cells scatter 4 to 5 in under 13 ft and 9 at 13 to 16 ft, where haze would scatter some 27. So its 3.1 stands, somewhat flattered at most: of looks a good third of which lie on the wall, 6 in off reads 5, 12 reads 10. The print now tells the same walls by where the looks lie thickest as well, and the word asks both.
+- ONE MORE DIFFERENCE, against (4)'s "mended or not is no step": sha7 left 1,497 photos out whole and the filled depth of 900 more; the map wl5 has them all. In the yards that hardly moved a whole wall.
+
+##### THE SECOND PAIR: THE HEIGHTS TAKEN OFF IN THE WRONG PLACE (HARD: code and made-up yards)
+- The 3D file counts heights from the lot's middle ground, the twin's tie from the lidar's zero. tune_dots.py held() and laid(), and wall_dots_why.py after them, turn the dots into the twin's frame first and take the difference off afterwards, along the twin's own upright. The twin leans 0.12 degrees against the walks' gravity (the tie's own log). So the difference times the lean stays behind as one sideways shift of everything: 8 in for each 330 ft of height.
+- One made-up file read by both tools: planted 3.3 in; with the lean and no height difference W8 reads 3.3; with both, 4.7, 9.6 and 14.9 as the heights go farther apart. wall_looks.py reads 3.5 each time: it goes across level and asks the map for no height.
+- W8 ITSELF TOLD SUCH A SHIFT: 15.7 in, and 8.4 left of the 12.4 without it. A made-up lot with that lean, heights 623 ft apart and five walls nobody stood near reads the same way: a shift of 16.0, 7.2 left.
+- BUT A SHIFT TOLD IS NO PROOF OF IT. Two lots with NO lean and three walls nobody saw near told ones of 7.5 and 8.7 in. And on the lot itself nj0 told 11.3 in where nj4 and nj5 told 15.7 and 15.8, with the same lean and heights, which the fault alone cannot do: the fit is loose by some inches (walks laid 8 in apart brought 16.0 down to 12.4 in the yards), or the maps differ. Only the run tells how much of it is the fault: it takes the lot's heights to lie some 600 to 650 ft above the file's zero.
+- FOUND WHILE SETTLING IT, a likely cause of the 8.4: W8 asks every wall with 200 dots, wall_looks only walls with near votes as well. In the yards where three walls were never seen near and NOTHING LEANED, W8 read 9.2 and 10.8; the nine walls seen near stood 3.5 off, the other three 19.4 and 10.4.
+- THE PEAK IS NOT MADE BY THE WINDOW: walls planted 6, 12, 18 and 24 in off came back within a third of an inch with 62 to 75 in 100 of the dots even haze; at 30 in it reads 27. Haze alone read 16.5 and 18.5 in root mean square in wl2's pieces, not 3. The window moved 12 in either way on the real dots: 8.1 and 6.6 for 8.1 at 80. A warning: real strays come in clumps, and a clump thicker than the wall would take the PEAK.
+
+WHAT ELSE THE HEIGHTS TOUCH, and it is NOT MENDED: every print of task `dots` goes through held() (the usual wall number, hang, surface, own-line, own-heights' and the ground sheet's judges). The usual number has each wall's own middle taken out, and in the yard it moved by little: 10.8 / 24.4 / 33.2 to 11.3 / 24.5 / 36.9. The ground is asked by its height, so a foot aside matters only on slopes and at steps. Two maps judged side by side carry the same shift, so which was the better is most likely unharmed: SPECULATION. tune_dots.py is not changed here, being in use. THE MEND THERE: take the zero off along the map's own upright and not the twin's, in the four places that subtract `[0, zero, 0]` (held, laid, haze_of; wall_dots_why.one): `zero * B[:3, 2] / B[1, 2]`. wall_looks.py's count of holes is mended now, so its 81 and 75 in 100 will be told anew.
+
+##### THE RUN THAT ASKS THE REAL CELLS (written and tried before it is run; no map is made)
+THE QUESTION: on the real cells and dots, do those two faults give the 8.7 and the 12.4, and nothing else?
+HOW: the kept watch holds how far off each cell was read but not where its photo stood. That is solved back from the cells: each lies its own distance from one place. In three made-up yards through surfaces.py whole, 2,010 photos, all came back, 0.1 in off at 80 in 100 and 0.4 at 99. A photo whose cells all lie on one plane is left out, having two such places.
+It prints, for the six and the five: the near looks as in (12), then with each choice put right alone, then both; the 4 ft pieces by looks so chosen, beside haze and the file's dots; the lean and the shift it makes; W8 and W5 by their own code as they were and with the heights put right; the dots on walls truly seen near and on the others; and how many feet of wall the dots put within 3, 6 and 12 in.
+
+THE WORDS, FIXED BEFORE THE RUN. The near looks, by the five:
+| seen | word | what follows |
+|---|---|---|
+| a place for 60 in 100 of the cells, 3 to 7 ft over the ground in the middle; the old way still over 5.5 on those photos; both put right within 2.5 in of sha7's middle and 5.5 or less, by the plain middle AND by where they lie thickest (of haze the first would pass), on 12 walls or more | THE LOOKS' OWN WAY | sha7's 3.1 stands for the lot, unmended photos and all; "(a)" is read from the new line only |
+| both put right, still over 5.5 by the plain middle | NOT THAT | the photos whose depth was not put right come next: task `shapes`, the five, learn=mend beside learn=drop |
+| else | NOT TOLD | sha7's number is used for what it is, and no more. Where only the thickest place is over 5.5, the looks lie in haze or in two sheets, and no wall is set by them |
+
+The dots, by the six:
+| seen | word | what follows |
+|---|---|---|
+| W8 as it was under 9 | NOT TOLD | it has not come back on this map |
+| with the heights right 5.5 or less | THE HEIGHTS | whole walls stand that far off, all W8's walls |
+| 2 in or more won, and the dots on walls truly seen near 5.5 or less | THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR | the good number is for the walls seen near alone |
+| only the second of these | WALLS NOBODY SAW FROM NEAR | the same |
+| else | STILL OPEN | neither dots' number is used |
+
+THE WORD OF (6) IS NOT OPENED AGAIN by this: it stays VOID. Whether the near looks, rightly chosen, are nearer than the dots is told, and is no rule.
+
+TRIED: six made-up lots, each cause planted alone and together, and none, and near looks that are haze: each gave its own word. Beside the self-test: ground that rises and falls by 3 and by 6 in otherwise than the walk had it puts a photo's place 2 to 4 in off and changes no word; walks laid 8 in apart put whole walls 4.0 in off for 2.7 and change no word; the count of holes comes out as planted on a twin that leans. A clump of strays 26 in behind a wall takes the dots' thickest place once it holds more of them than the wall (6 in 10 did, 4 in 10 did not): then every number here is wrong together and nothing in the print says so. The whole self-test passes in about two and a quarter minutes.
+DISPATCH: S12, task `shapes`, run `wl3`, pack 1798666624082, walks empty, words `why=looks made=wl6+wl5 clean=c2 tie=tlm holes=wl0`. Free runner, $0. SPECULATION: some 10 minutes.
+GUESSES, mine: the near looks THE LOOKS' OWN WAY 65 in 100, NOT THAT 20, NOT TOLD 15. The dots THE HEIGHTS 40, AND WALLS NOBODY SAW 25, STILL OPEN 20, NOT TOLD 10, the walls alone 5.
+
+##### DOES IT OPEN THE DOOR TO A WALL DRAWN AS A FACE?
+IT REMOVES ONE REASON AGAINST, AND NOT THE OTHERS. Nothing is built, and nothing is designed.
+- WHAT FALLS: "whole walls stand a foot off". A straight wall of the twin, set at the one distance where all its dots lie thickest, would stand 1.4 / 3.5 / 8.4 in off over 17 walls (HARD, wl2).
+- ON HOW MUCH: at most the 195 of the 214 ft that the six's wider near looks reach, and most likely fewer once "near" is asked rightly: the run says. Of the map's 400 ft of wall the twin can judge only the 214; of the rest nothing is known.
+- PARTS OF A WALL DO NOT FOLLOW THE WHOLE. Of those 195 ft one fifth, some 39 ft, lie over 8 in off, and one twentieth, some 10 ft, over 21 in (by pieces of 4 ft). W5's square feet off their own wall say the same and are not touched by the fault.
+- THE TWIN DID HALF THE WORK. It said which dots belong to which wall, how the wall is turned and where it ends. A face drawn from the dots alone has to find all three. One walk's wall is turned 7.7 in end to end in the middle case, and the made-up joints stood open over 6 in at 20 to 53 in 100.
+- THE RISK, said plainly: a clean face looks equally sure everywhere. On what we know, about 1 ft in 5 of it would be over 8 in wrong, and nothing in the dots has yet been shown to say which. The run tells one sign only (how well a piece's dots pile up), and no rule hangs on it.
+- SO: not now. After the run it is worth asking again if both words clear, for walls seen from near alone, and the first question is whether the dots can tell their good pieces from their bad without the twin.
+
+NOT CHECKED: any real map, the twin or the tie's numbers, all private; so the lot's height difference and which way the lean points are not known here. The other tools' old numbers were not told again.
 
 ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
 

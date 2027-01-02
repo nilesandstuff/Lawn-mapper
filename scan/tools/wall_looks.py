@@ -7,7 +7,7 @@ DO THE WALKS' NEAR LOOKS STAND NEARER THE WALLS THAN THE 3D FILE'S DOTS, AND WHE
 
 THE TWIN SAYS ONLY WHERE TO LOOK: each foot of wall it may judge (held_twin.py), in pieces of 4 ft and whole. Nothing is taken out of any distance: no wall's middle, no shift of a walk or of the lot.
 THE WATCH: surfaces.py with the study word `wall-looks` hands over every cell it takes for built, photo by photo, and each is followed through the map's own rules to its dot in the 3D file, or to the step where it stays behind: by that code and no second telling of it. With the word the map is the same to the byte.
-(a) is the near looks, one vote a photo a 3 in step along the wall; (b) the dots the file kept; between them one step at a time. NOTHING IS DROPPED OR MOVED. The walk kept unread is refused by name here as well. Log: counts, inches, shares.
+(a) is the near looks, one vote a photo a 3 in step along the wall; (b) the dots the file kept; between them one step at a time. NOTHING IS DROPPED OR MOVED. MIND (6.124 (13)): (a) takes 16 ft as the phone READ it and the NEAREST wall, and is not sha7's near looks; two_numbers() at the end asks by the sight line. The walk kept unread is refused by name here as well. Log: counts, inches, shares.
 """
 import json
 import os
@@ -41,6 +41,7 @@ PAGE = .25                                 # only confirmed dots leave at most t
 SHA7 = (-.6, 3.1)                          # S12 shapes sha7, the five older walks, whole walls from under 16 ft: the middle and the root mean square, the worst wall left out
 LIKE = (2.5, 5.5)                          # mine may stand so far from that middle, and be so large at most
 TIMES, KEEP = 400, .90
+MISS, PLACED = .15, .60                    # (13): a photo's place is known if its cells miss it by so much (m) at most in the middle; so much of the cells must have one
 CELL = np.dtype([("w", "u1"), ("pic", "u4"), ("x", "f4"), ("z", "f4"), ("h", "f4"), ("r", "f4"), ("kind", "u1"), ("q", "u1"), ("fill", "u1"), ("phone", "u1"), ("out", "u1"), ("cube", "u4"), ("row", "i4")])
 GROUPS = ("the names let in", "the range", "the height band", "one vote a photo", "one dot a 3 in cube of its walk", "the map's rules after that", "one dot a cube over the walks")
 NEXT = {
@@ -319,6 +320,108 @@ def word_of(six, five, say=say):
     say(f"THE WORD (6.124 (6)): {s}."); return w
 
 
+# ---------------------------------------------------------------- two numbers that did not agree (6.124 (13))
+
+def upright(W, D):
+    """THE 3D FILE WITH ITS HEIGHTS PUT WHERE THE TWIN'S TIE EXPECTS THEM, before anything is turned: the file counts them from the lot's middle ground, the tie from the lidar's zero. tune_dots.held() takes that off AFTER the turn and along the twin's upright alone, so with a twin that
+    leans by a hair the rest stays behind as one shift of the whole lot -> (the file so, by how much it was raised (m), how far across the map that shift is (in), the lean (degrees))"""
+    import tune_dots as TD
+    up = W.B[:3, 2]; zero = TD.held(W.T, W.M, D)["at"]["zero"]; D = dict(D, P=D["P"] + [0, 0, -zero / up[1]]); more = TD.held(W.T, W.M, D)["at"]["zero"]; D["P"] = D["P"] + [0, 0, -more / up[1]]; n = W.M[:3, 1] / np.linalg.norm(W.M[:3, 1])
+    return D, -(zero + more) / up[1], float(np.hypot(up[0], up[2]) * abs(zero + more) / up[1] * np.cbrt(np.linalg.det(W.M[:3, :3])) / IN), float(np.degrees(np.arccos(min(1., abs(n[2])))))
+
+
+def camera_of(P, r, draws=400):
+    """Where one photo stood: each of its cells lies r from it -> (place, the middle miss (m)), or None. Cells on one flat wall leave two places, one each side: then None, unless they miss otherwise"""
+    if len(P) < 30:
+        return None
+    if len(P) > draws:
+        k = np.random.default_rng(len(P)).choice(len(P), draws, replace=False); P, r = P[k], r[k]
+    m = P.mean(0); Q = P - m; s, V = np.linalg.eigh(np.cov(Q[:, :2].T)); V = np.r_[V[:, 0], 0.]; L = []
+    c0 = np.linalg.lstsq(np.c_[-2 * Q, np.ones(len(Q))], r ** 2 - (Q ** 2).sum(1), rcond=None)[0][:3]; c0 = c0 * min(1., 12 / max(1e-9, np.linalg.norm(c0))); flat = c0 - V * (c0 @ V); h = max(abs(c0 @ V), np.sqrt(max(.25, np.median(r) ** 2 - (flat ** 2).sum())))
+    for c in (flat + h * V, flat - h * V):
+        for _ in range(25):
+            d = c - Q; q = np.maximum(np.linalg.norm(d, axis=1), 1e-6); e = q - r; w = np.sqrt(1 / np.maximum(1., np.abs(e) / .05)); J = np.r_[(d / q[:, None]) * w[:, None], [[0, 0, .01]]]; by = np.linalg.lstsq(J, np.r_[-e * w, 0.], rcond=None)[0]; by *= min(1., 1. / max(1e-9, np.linalg.norm(by))); c = c + by
+            if np.abs(by).max() < 1e-4:
+                break
+        L.append((float(np.median(np.abs(np.linalg.norm(c - Q, axis=1) - r))), c))
+    L.sort(key=lambda v: v[0]); (a, c), (b, c2) = L
+    return None if a > MISS or b < 2 * a and np.linalg.norm(c - c2) > .5 else (c + m, a)
+
+
+def cameras(K, D):
+    """Every photo's place on the map, from its own built cells: the kept watch holds how far off each was read, not where the photo stood. The ground's height under a cell by the file's dots -> (the height of every cell in the file's own, the place of each cell's photo or nan, told)"""
+    row = np.flatnonzero(K["row"] >= 0); sq = lambda i: (np.floor(K["e"][i]).astype(np.int64) << 32) + np.floor(K["n"][i]).astype(np.int64); u, j = np.unique(sq(row), return_inverse=True); g = D["P"][K["row"][row], 2] - K["h"][row]; o = np.lexsort((g, j.ravel())); n = np.bincount(j.ravel()); mid = g[o][np.cumsum(n) - n + n // 2]
+    from scipy.spatial import cKDTree
+    at = np.c_[np.bincount(j.ravel(), K["e"][row]) / n, np.bincount(j.ravel(), K["n"][row]) / n]; t = cKDTree(at); P = np.c_[K["e"], K["n"], K["h"]].astype(np.float64); d, i = t.query(P[:, :2], k=min(4, len(u)), workers=-1); d, i = d.reshape(len(P), -1), i.reshape(len(P), -1); w = 1 / np.maximum(d, .3) ** 2; P[:, 2] += (w * mid[i]).sum(1) / w.sum(1)
+    key = (K["w"].astype(np.int64) << 32) | K["pic"]; o = np.argsort(key, kind="stable"); v, st = np.unique(key[o], return_index=True); O = np.full((len(P), 3), np.nan); miss, high = [], []
+    for a, b in zip(st, np.r_[st[1:], len(o)]):
+        k = o[a:b]; c = camera_of(P[k], K["r"][k].astype(np.float64))
+        if c is not None:
+            O[k] = c[0]; miss.append(c[1]); high.append(c[0][2] - np.median(P[k, 2] - K["h"][k]))
+    return P, O, dict(photos=len(v), placed=len(miss), miss=np.array(miss), high=np.array(high))
+
+
+def met(W, P, O, up):
+    """The wall of the twin each cell's own line of sight meets first, as tune_shapes.py looked_at() asks it -> its face (-1 none), its piece (-1: a foot that may not be judged), how far off that wall the cell lies (in, + out), how far the wall truly was (m), how far along it (m)"""
+    import tune_clean as TC
+    F, C = W.T.T["f"], W.T.T["c"]; n = len(P); face, piece, off, true, u = np.full(n, -1), np.full(n, -1), np.full(n, np.nan), np.full(n, np.nan), np.zeros(n); ok = np.flatnonzero(np.isfinite(O).all(1)); s = np.cbrt(np.linalg.det(W.M[:3, :3])); to = lambda X: (X + [0, 0, up]) @ W.B[:3, :3].T + W.B[:3, 3]  # noqa: E731
+    for a in range(0, len(ok), 400000):
+        k = ok[a:a + 400000]; o, p = to(O[k]), to(P[k]); d = p - o; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9); q = W.T.wall_hits(o, d); m = np.flatnonzero((q["face"] >= 0) & np.isin(q["state"], (TC.FACE, TC.NOJUDGE))); f, c, k = q["face"][m], q["cell"][m], k[m]
+        rel = np.nan_to_num(C["r"][c]) if "r" in C else np.zeros(len(c)); face[k], true[k] = f, q["t"][m] * s; off[k] = (((p[m] - F["centre"][f]) * F["normal"][f]).sum(1) - rel) * s / IN; u[k] = ((o[m] + q["t"][m][:, None] * d[m] - F["centre"][f]) * F["along"][f]).sum(1) + F["half_l"][f]
+        for g in np.intersect1d(np.unique(f), W.faces):
+            j = f == g; piece[k[j]] = W.piece[g][C["cu"][c[j]]]
+    return face, piece, off, true, u
+
+
+def whole_walls(face, d, mask, least=100):
+    """tune_shapes.py's way: each wall's plain middle within 36 in -> (walls, their middle, root mean square with the farthest left out, the same by where they lie thickest). The last is no part of sha7's way: of haze alone the plain middle stands near the twin's wall, and would pass"""
+    k = np.flatnonzero(mask & (np.abs(np.nan_to_num(d, nan=99.)) < WINDOW)); _, p, m, n = peaks(face[k].astype(np.int64), d[k].astype(float)); p, m = p[n >= least], m[n >= least]; rms = lambda v: float(np.sqrt(np.mean(np.sort(np.abs(v))[:-1] ** 2))) if len(v) > 5 else np.nan; return len(m), float(np.median(m)) if len(m) else np.nan, rms(m), rms(p)  # noqa: E731
+
+
+def eight(W, D):
+    """wall_dots_why.py's W8 and W5, by its own code -> the shift of the whole lot, what it leaves, the root mean square, the walls; a square foot off the twin and off its own wall"""
+    import warnings
+    import tune_dots as TD
+    import wall_dots_why as WD
+    L = []
+    with warnings.catch_warnings(), np.errstate(all="ignore"):
+        warnings.simplefilter("ignore"); WD.one("w", D, TD.held(W.T, W.M, D), W.T, W.M, None, None, L.append)
+    t = "".join(L); v = re.search(r"one shift of the whole lot, ([\d.]+) in, with all walls out by [-+\d.]+, leaves ([\d.]+) of the ([\d.]+) in by which (\d+)", t); a = re.search(r"off the twin's own plane ([\d. /]+);", t); b = re.search(r"50 / 80 / 95, in: ([\d. /]+) \(where", t)
+    return dict(shift=float(v[1]), left=float(v[2]), rms=float(v[3]), walls=int(v[4]), twin=a[1] if a else "not told", own=b[1] if b else "not told") if v else None
+
+
+def two_numbers(files, W, say=say):
+    """6.124 (13): which of two pairs of numbers is the walls' -> (the word of the near looks, the word of the dots)"""
+    import tune_dots as TD
+    import wall_dots_why as WD
+    worst = lambda v: float(np.sqrt(np.mean(np.sort(np.abs(v))[:-1] ** 2))) if len(v) > 1 else np.nan  # noqa: E731
+    p3 = lambda v: " / ".join(f"{x:.1f}" if np.isfinite(x) else "none" for x in v); words = ["NOT TOLD", "NOT TOLD"]; turn = np.unique(W.turn, return_inverse=True)[1].ravel()  # noqa: E731
+    say("TWO NUMBERS THAT DID NOT AGREE (6.124 (13); the cells and dots are those above, no map is made; in, + is out of the wall):")
+    for nm, d, want in files:
+        K, D = load(d, want); E, up, across, lean = upright(W, D); P, O, C = cameras(K, D); who, near_d, u0 = W.before(K["e"], K["n"], K["h"]); face, piece, off, true, u1 = met(W, P, O, up)
+        mine = np.where(who >= 0, W.turn[np.maximum(who, 0)], -1); judged = np.isin(face, W.faces); base = np.isin(K["kind"], (8, 9)) & (K["phone"] == 0) & (K["h"] > .15); have = np.isfinite(O[:, 0]); read, truly = K["r"] <= NEAR_M, np.nan_to_num(true, nan=99.) <= NEAR_M
+        say(f"  {nm}: WHERE EACH PHOTO STOOD, from its own cells: {C['placed']:,} of {C['photos']:,} photos ({100 * have.mean():.0f} in 100 of the cells), missing by {100 * np.median(C['miss']) / 2.54 if len(C['miss']) else 0:.1f} in in the middle; {p3(np.percentile(C['high'], (10, 50, 90)) / FT) if len(C['high']) else 'none'} ft over the ground at 10 / 50 / 90 (must: 60 in 100 of the cells, and 3 to 7 ft in the middle).")
+        good = have.mean() >= PLACED and len(C["high"]) > 0 and 3 <= np.median(C["high"]) / FT <= 7
+        rows = [("as printed above: 16 ft as READ, the NEAREST wall", mine, near_d, base & (who >= 0) & read), ("the same, only photos whose place is known", mine, near_d, base & (who >= 0) & read & have), ("16 ft as it TRULY was, the nearest wall", mine, near_d, base & (who >= 0) & truly), ("16 ft as read, the wall LOOKED AT", face, off, base & judged & read), ("BOTH: the wall looked at, truly within 16 ft", face, off, base & judged & truly)]; R = [whole_walls(f, x, m) for _, f, x, m in rows]
+        say(f"    {nm}: THE NEAR LOOKS, WHOLE WALLS (walls, their middle, root mean square with the farthest left out, and that by where they lie thickest): " + "; ".join(f"{a[0]}: {n}, {m:+.1f}, {q:.1f}, {t:.1f}" if np.isfinite(q) else f"{a[0]}: {n}, too few" for a, (n, m, q, t) in zip(rows, R)) + ".")
+        Q = dict(K, d=np.where(np.isfinite(off), off, 99.), who=np.where(judged, piece, -1), step=np.floor(u1 / STEP_M).astype(np.int64), photo=(K["w"].astype(np.int64) << 21) | K["pic"], pieces=len(W.size), turn=turn); N = dict(Q, d=np.where(who >= 0, near_d, 99.).astype(float), who=who); low = base & (K["h"] > LOW[0]) & (K["h"] < LOW[1])
+        a = asked(Q, low & truly & (Q["who"] >= 0), True)[0]; rr = np.random.default_rng(7); hz = asked(Q, low & truly & (Q["who"] >= 0), True, np.where(np.abs(Q["d"]) < WINDOW, rr.uniform(-WINDOW, WINDOW, len(off)), 99.))[0]; dots = np.isin(K["used"], (2, 3)) & (who >= 0); b = asked(N, dots, False)[0]; r = np.isfinite(a) & np.isfinite(b); h = r & np.isfinite(hz)
+        say(f"    {nm}: 4 FT PIECES, by where they lie thickest, 50 / 80 / 95 and root mean square: the near looks asked both ways right {p3(far(a[r]))} ({p3(far(hz[h]))} of haze alone), the file's dots in the same {int(r.sum())} pieces {p3(far(b[r]))}; told by such near looks on {int(W.size[np.isfinite(a)].sum())} ft, by the dots on {int(W.size[np.isfinite(b)].sum())}.")
+        if nm == files[-1][0]:      # (the five: sha7 is theirs)
+            n, m, q, t = R[-1]; q0 = R[1][2]; words[0] = "NOT TOLD" if not good or n < 12 or not np.isfinite(q0) else "THE LOOKS' OWN WAY" if abs(m - SHA7[0]) <= LIKE[0] and max(q, t) <= LIKE[1] and q0 > LIKE[1] else "NOT THAT" if q > LIKE[1] else "NOT TOLD"
+        # the dots, whole walls
+        as_is, right = eight(W, D), eight(W, E); B = W.B; i = np.flatnonzero(np.isin(E["used"], (2, 3))); X = WD.near_walls(W.T, E["P"][i] @ B[:3, :3].T + B[:3, 3] - [0, TD.held(W.T, W.M, E)["at"]["zero"], 0], REACH * IN); k = (X["who"] >= 0) & (np.abs(X["d"]) < WINDOW); g, z, _, n = peaks(X["who"][k].astype(np.int64), X["d"][k]); g, z = g[n >= 200], z[n >= 200]
+        k = rows[-1][3] & (np.abs(np.nan_to_num(off, nan=99.)) < WINDOW); g1, n = np.unique(face[k], return_counts=True); near = np.isin(g, g1[n >= 100]); two = lambda v: f"{far(v)[3]:.1f} over {len(v)}" + (f", {worst(v):.1f} with the farthest left out" if len(v) > 5 else "") if len(v) else "none"  # noqa: E731
+        say(f"    {nm}: THE TWIN LEANS {lean:.2f} degrees, and the 3D file's heights start elsewhere than the tie's: taken off after the turn, as tune_dots.py does it, that leaves the whole lot {across:.1f} in aside.")
+        say(f"    {nm}: THE DOTS, WHOLE WALLS, root mean square by W8's own code: " + "; ".join(f"{t} {v['rms']:.1f} over {v['walls']} walls, one shift of {v['shift']:.1f} leaves {v['left']:.1f}; a square foot off the twin {v['twin']}, off its own wall {v['own']}" if v else f"{t} not told" for t, v in (("as it was", as_is), ("heights put right before the turn", right))) + f". The same dots with nothing taken out, heights right: {two(z)}; the walls truly seen from within 16 ft {two(z[near])}; the others {two(z[~near])}.")
+        if nm == files[0][0] and as_is and right:
+            won, fine = as_is["rms"] - right["rms"] >= 2, near.sum() > 5 and worst(z[near]) <= LIKE[1]; words[1] = "NOT TOLD" if as_is["rms"] < 9 else "THE HEIGHTS" if right["rms"] <= LIKE[1] else "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR" if won and fine else "WALLS NOBODY SAW FROM NEAR" if fine else "STILL OPEN"
+        # what a face through the dots would stand on
+        F = asked(dict(N, who=np.where(who >= 0, turn[np.maximum(who, 0)], -1)), dots, False, least=100)[0][turn]; k = np.flatnonzero(dots & (np.abs(near_d) < WINDOW)); hold = np.bincount(who[k], np.abs(near_d[k] - b[who[k]]) <= 6, len(W.size)) / np.maximum(1, np.bincount(who[k], minlength=len(W.size))); t = np.isfinite(b); half = t & (hold >= (np.median(hold[t]) if t.any() else 0)); seen = np.isfinite(a); ft = lambda v, m: " / ".join(f"{int(W.size[m & (np.abs(np.nan_to_num(v, nan=999.)) <= x)].sum())}" for x in (3, 6, 12)) + f" of {int(W.size[m].sum())} ft"  # noqa: E731
+        say(f"    {nm}: HOW MANY FEET OF WALL THE DOTS PUT WITHIN 3 / 6 / 12 in of the twin's (no rule; which dot is which wall's, and how the wall is turned, the twin has said). 4 FT PIECES: all {ft(b, t)}; truly seen from within 16 ft {ft(b, t & seen)}, the others {ft(b, t & ~seen)}; the half whose dots pile up best {ft(b, half)}, the other half {ft(b, t & ~half)}. EACH WALL AT ONE DISTANCE, where all its dots lie thickest: {ft(F, np.isfinite(F))}."); del K
+    say(f"THE WORDS (6.124 (13)): the near looks, {words[0]}; the dots, {words[1]}."); return tuple(words)
+
+
 # ---------------------------------------------------------------- the holes
 
 def holes(name, W, D, sheet=None, say=say):
@@ -330,6 +433,7 @@ def holes(name, W, D, sheet=None, say=say):
     if sheet:
         z, on = (np.fromfile(os.path.join(sheet, name + e), t) for e, t in ((".z", "<i2"), (".on", "u1")))
         assert len(z) == len(on) == len(D["P"]), "the surface is not of this file's dots"
+    D, up, _, _ = upright(W, D); z = None if z is None else z + 100 * up      # (until 2027-01-02 the heights were taken off after the turn: 6.124 (13))
     H = TD.held(W.T, W.M, D); at = H["at"]; X = TD.laid(D, W.M, at); srt, sh = TD.sort_of(D), D["share"]
     F, C, G = W.T.T["f"], W.T.T["c"], W.T.T.get("g"); Q = []
     for f in W.faces:      # (the wall where this map has it, as 6.109 counts: its own middle in)
@@ -347,7 +451,7 @@ def holes(name, W, D, sheet=None, say=say):
     k = drawn(False); b = R["wall"][-1]; say(f"  {name}: of its {len(X):,} dots only confirmed leaves {100 * k.mean():.0f} in 100 (built {100 * k[srt == 1].mean():.0f}, ground {100 * k[srt == 0].mean():.0f}). {'No one surface for this map: it was not made with the truer ground. ' if on is None else ''}THE BUTTON'S BAR (6.124 (7)), {100 * KEEP:.0f} in 100 of the wall's squares kept: {100 * b:.1f}: {'HOLDS' if b >= KEEP - 1e-9 else f'UNDER IT, so its line must say that {100 * (1 - b):.0f} in 100 of the wall goes'}."); return R
 
 
-def read(a, say=say):
+def read(a, say=say, two=True):
     sheet = None
     if "--sheet" in a:
         i = a.index("--sheet"); sheet = a[i + 1]; a = a[:i] + a[i + 2:]
@@ -362,6 +466,8 @@ def read(a, say=say):
     w = word_of(*R, say=say); say("THE HOLES, a count (6.124 (7)):")
     for nm, D in files[:1] + more:
         holes(nm, W, D, sheet if sheet and os.path.exists(os.path.join(sheet, nm + ".z")) else None, say)
+    if two:
+        two_numbers((("THE SIX", six, SIX), ("THE FIVE OLDER", five, SIX[1:])), W, say)
     say(f"  {time.time() - t0:.0f} s."); return w
 
 

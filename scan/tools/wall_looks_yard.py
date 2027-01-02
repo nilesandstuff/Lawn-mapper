@@ -74,11 +74,13 @@ def made(d, ids, seed=1, rough=1.2, place=0., haze=0., names=0., far=0., high=0.
     doc = dict(steps=STEPS, walks=[dict(id=a, photos=216, high=3, placed=True) for a in ids]); np.savez(f"{d}/wall-looks.npz", doc=json.dumps(doc), **{k: R[k].astype(t) for k, t in dict(w="u1", pic="u4", e="f4", n="f4", h="f4", r="f4", kind="u1", q="u1", fill="u1", phone="u1").items()}, cube=cube.astype("u4"), out=out, row=row.astype("i4")); return d
 
 
-def twin(d):
+def twin(d, n=12, lean=0., up=0.):
+    """lean: how far off upright the twin stands (degrees); up: how much higher the tie's heights are than the 3D file's (m)"""
     import held_twin as HT
     import tune_clean as TC
-    M = HT.frame(20, 1., (3., -5.)); c, on = HT.made_twin(d, [((a, b), n, 9 * FT, False, True) for a, b, n in walls()], M); z = dict(np.load(c)); g = np.stack(np.meshgrid(np.arange(-250, 750), np.arange(-700, 250)), -1).reshape(-1, 2)
-    X = np.c_[(g + .5) * TC.SQ, np.zeros(len(g))][:, [0, 2, 1]] @ M[:3, :3].T + M[:3, 3]; k = (X[:, 0] > -3) & (X[:, 0] < 50) & (X[:, 1] > -3) & (X[:, 1] < 32); g = g[k]; n = len(g); o = np.zeros(n); y = -M[2, 3] / M[2, 1] + o
+    M = HT.frame(20, 1., (3., -5.)); a = np.radians(lean); x = np.array([[0, -.64, 0], [.64, 0, -.77], [0, .77, 0]]); M[:3, :3] = M[:3, :3] @ (np.eye(3) + np.sin(a) * x + (1 - np.cos(a)) * x @ x); c, on = HT.made_twin(d, [((a, b), n, 9 * FT, False, True) for a, b, n in walls(n)], M); z = dict(np.load(c)); g = np.stack(np.meshgrid(np.arange(-250, 750), np.arange(-700, 250)), -1).reshape(-1, 2)
+    X = np.c_[(g + .5) * TC.SQ, np.zeros(len(g))][:, [0, 2, 1]] @ M[:3, :3].T + M[:3, 3]; k = (X[:, 0] > -3) & (X[:, 0] < 50) & (X[:, 1] > -3) & (X[:, 1] < 32); g = g[k]; n = len(g); o = np.zeros(n); q = (g + .5) * TC.SQ; y = -(M[2, 0] * q[:, 0] + M[2, 2] * q[:, 1] + M[2, 3]) / M[2, 1]
+    J = json.load(open(on)); J["M"][11] += up; json.dump(J, open(on, "w"))
     z.update(g_ix=g[:, 0], g_iz=g[:, 1], g_y=y, g_gx=o, g_gz=o, g_lo=o, g_hi=o, g_step=o > 1, g_kind=np.full(n, TC.GROUND, "u1"), g_prov=np.full(n, 3, "u1"), g_e_rand=o, g_e_shared=o, g_judges=np.full(n, TC.BIT["ground_height"], np.uint32), g_fold=np.zeros(n, "u1"), f_e_shared=np.zeros(len(z["f_nu"]))); np.savez(c, **z); return c, on
 
 
@@ -119,7 +121,7 @@ def fast(say):
 
 def one(job):
     """One planted yard, read -> what it says"""
-    d, i, c, on = job; nm, k, want = PLANTED[i]; made(f"{d}/{i}/six", WL.SIX, **k); made(f"{d}/{i}/five", WL.SIX[1:], seed=2, **k); log = []; w = WL.read([c, on, f"{d}/{i}/six", f"{d}/{i}/five"], log.append); shutil.rmtree(f"{d}/{i}")
+    d, i, c, on = job; nm, k, want = PLANTED[i]; made(f"{d}/{i}/six", WL.SIX, **k); made(f"{d}/{i}/five", WL.SIX[1:], seed=2, **k); log = []; w = WL.read([c, on, f"{d}/{i}/six", f"{d}/{i}/five"], log.append, i == 0); shutil.rmtree(f"{d}/{i}")
     assert w in (want if isinstance(want, tuple) else (want,)), (nm, want, w, [v for v in log if "OTHER END" in v or "CHECK" in v or "(a) at 80" in v]); clean(log)
     assert ("kept no built dot" in "".join(log)) == bool(k.get("copy")) and (w != "TWO STEPS" or f"{WL.GROUPS[1]}, {WL.GROUPS[2]}" in "".join(log)), nm; return f"  {nm}: {w}"
 
@@ -147,7 +149,7 @@ def steps(say):
 
 def broken(d, c, on, say):
     """What is not the thing asked for gives no word"""
-    log = []; rd = lambda *more: (log.clear(), WL.read([c, on, d + "/six", d + "/five", *more], log.append), clean(log))[1]  # noqa: E731
+    log = []; rd = lambda *more: (log.clear(), WL.read([c, on, d + "/six", d + "/five", *more], log.append, False), clean(log))[1]  # noqa: E731
     made(d + "/six", WL.SIX, far=18.); made(d + "/five", WL.SIX[1:], seed=2); assert rd() == "TURNS ON THE WALKS"
     made(d + "/five", WL.SIX[1:], seed=2, names=19.); assert rd() == "TURNS ON THE WALKS" and WL.GROUPS[0] in log[-1 - [WL.GROUPS[0] in v and "THE WORD" in v for v in log[::-1]].index(True)], "the six name one step, the five another"
     f = d + "/five/wall-looks.npz"; made(d + "/five", WL.SIX[1:], seed=2, far=18.); z = dict(np.load(f))
@@ -164,6 +166,31 @@ def broken(d, c, on, say):
     except SystemExit:
         pass
     say("  the six and the five apart, or naming two steps, the five not to be told, dots not found, looks that are not sha7's, a wrong map, the walk kept unread in any map: no word, or refused")
+
+
+def apart(d, say):
+    """6.124 (13): photos that stood somewhere, cells on their own sight lines. Planted: 5 of 18 walls seen from 17 to 19 ft only, a twin that leans, a tie whose heights start elsewhere; the walls 2.6 in off. And near looks that are haze, whose plain middle stands on the wall: no word. Each cause must come out by its own word, and none where none was planted"""
+    import tune_dots as TD
+    V = walls(18); off = np.random.default_rng(8).normal(0, 2.6, 18); ids = WL.SIX; N = 18
+
+    def lot(at, shy=(), short=0., place=0., seed=1, flat=False, haze=False):
+        r = np.random.default_rng(seed); R = {k: [] for k in ("w", "pic", "e", "n", "h", "r")}; cams = []; pic = 0
+        for i, (a, b, n) in enumerate(V):
+            t = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a)
+            for s in range(24):
+                pic += 1; go = r.uniform(17.2, 19) if i in shy else r.uniform(7, 14); far_ = i in shy; c = np.r_[a + t * r.uniform(0, L) + n * go * FT, r.uniform(4, 5.5) * FT]; k = 300; X = np.c_[a + (r.uniform(0, L, k))[:, None] * t + n * (off[i] + place) * IN, r.uniform(.3, 8.6, k) * FT]; D = X - c; q = np.linalg.norm(D, axis=1); e = (r.normal(0, 10 if far_ else 1.5) + r.normal(0, 14 if far_ else 2, k) - (short if far_ else 0)) * IN * (not flat); e = r.uniform(-50, 50, k) * IN * q / (go * FT) if haze and not far_ else e; P = c + D * ((q + e) / q)[:, None]
+                [R[z].append(x) for z, x in dict(w=np.full(k, s % len(ids)), pic=np.full(k, pic), e=P[:, 0], n=P[:, 1], h=P[:, 2], r=q + e).items()]; cams.append(c)
+        R = {k: np.concatenate(v) for k, v in R.items()}; o = np.argsort(R["w"], kind="stable"); R = {k: v[o] for k, v in R.items()}; m = len(o); g = np.stack(np.meshgrid(np.arange(-20, 180, 2.), np.arange(-20, 90, 2.)), -1).reshape(-1, 2) * FT; z = np.zeros(len(g)); os.makedirs(at, exist_ok=True); w = np.r_[R["w"], np.full(len(g), len(ids) - 1)]
+        write_dots(f"{at}/mapcloud.bin", np.r_[np.c_[R["e"], R["n"], R["h"]], np.c_[g, z]], np.r_[np.full(m, 8), z + 1], np.r_[np.full(m, 2), z + 1], np.full(m + len(g), .9), [(a, (w == q).sum()) for q, a in enumerate(ids)]); J = dict(w="u1", pic="u4", e="f4", n="f4", h="f4", r="f4")
+        np.savez(f"{at}/wall-looks.npz", doc=json.dumps(dict(steps=STEPS, walks=[dict(id=a, photos=72, high=0, placed=True) for a in ids])), **{k: R[k].astype(t) for k, t in J.items()}, kind=np.full(m, 8, "u1"), q=np.full(m, 2, "u1"), fill=np.zeros(m, "u1"), phone=np.zeros(m, "u1"), cube=np.arange(m, dtype="u4"), out=np.zeros(m, "u1"), row=np.arange(m, dtype="i4")); return np.array(cams)
+    shy = (1, 4, 8, 11, 14); (c0, on0), (c1, on1) = twin(d + "/a0", N), twin(d + "/a1", N, .12, 190.); L = []
+    for what, k, t, want in (("walls seen from far only, and a twin that leans", dict(shy=shy), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS")), ("the same, and the far looks 22 in short", dict(shy=shy, short=22.), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR")), ("the far looks alone", dict(shy=shy, short=22.), (c0, on0), ("THE LOOKS' OWN WAY", "WALLS NOBODY SAW FROM NEAR")), ("every wall seen from near", {}, (c0, on0), ("NOT TOLD", "NOT TOLD")), ("every near look 12 in out", dict(place=12.), (c0, on0), ("NOT THAT", "STILL OPEN")), ("the near looks haze, the far ones 22 in short", dict(shy=shy, short=22., haze=True), (c1, on1), ("NOT TOLD", "STILL OPEN"))):
+        cams = lot(d + "/p", **k); W = WL.Feet(*t); log = []; w = WL.two_numbers((("MADE UP", d + "/p", ids),), W, log.append); clean(log); assert w == want, (what, want, w, log)
+        if not L:      # (the places of the photos come back, and the file put upright lies on the twin)
+            K, D = WL.load(d + "/p", ids); P, O, C = WL.cameras(K, D); e = np.linalg.norm(O - cams[K["pic"] - 1], axis=1); assert C["placed"] == C["photos"] and np.nanmax(e) < .1, (C["placed"], np.nanmax(e)); E, up, across, lean = WL.upright(W, D); assert abs(up - 190) < .05 and abs(lean - .12) < .002 and abs(across - 190 * np.radians(.12) / IN) < .3 and abs(TD.held(W.T, W.M, E)["at"]["zero"]) < 1e-3, (up, lean, across)
+        L.append(f"{what}: {w[0]}; {w[1]}")
+    lot(d + "/p", flat=True); K, D = WL.load(d + "/p", ids); O = WL.cameras(K, D)[1]; assert np.isnan(O[:, 0]).all(), "cells on a wall without thickness say a place, and there are two"
+    say("  two numbers that did not agree: " + ". ".join(L) + ". A photo whose cells lie on one plane has no place")
 
 
 def holed(d, c, on, say):
@@ -213,7 +240,7 @@ def whole(say):
 def selftest(*more, say=print):
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="wall-looks-") as d:
-        fast(say); steps(say); c, on = words(d, say); broken(d, c, on, say); holed(d, c, on, say)
+        fast(say); steps(say); c, on = words(d, say); broken(d, c, on, say); holed(d, c, on, say); apart(d, say)
     if "whole" in more:
         whole(say)
     say(f"wall_looks selftest OK ({time.time() - t0:.0f} s)")
