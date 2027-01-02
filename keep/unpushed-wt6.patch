@@ -1,3 +1,30 @@
+diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
+index 2de2f8b7..73dda7b4 100644
+--- a/scan/test/wall-looks.test.js
++++ b/scan/test/wall-looks.test.js
+@@ -18,7 +18,7 @@ case "$1 $2" in
+       maps-*.tar) m="\${f%.tar}"; [ "$m" = "maps-$GONE" ] && exit 1; rm -rf t; mkdir -p t/"$m"; echo x > t/"$m"/mapcloud.bin; [[ "$m" == maps-w* ]] && [ "$m" != "maps-$PLAIN" ] && echo x > t/"$m"/wall-looks.npz; tar -cf "$3/$f" -C t "$m" ;;
+       *) echo '{}' > "$3/$f" ;; esac; done ;;
+ esac`,
+-  python: `echo "python $*" >> "$ASKED_LOG"
++  python: `echo "\${DOTS_HEIGHTS:+OLD }python $*" >> "$ASKED_LOG"
+ case " $* " in *" --selftest "*) echo "selftest OK"; [ "$BROKEN" != 1 ] ;; *" read "*) echo "THE WORD" ;; *) exit "\${WORDS_BAD:-0}" ;; esac`,
+ };
+ const box = (fn) => { const d = mkdtempSync(join(tmpdir(), 'looks-')); try { return fn(d); } finally { rmSync(d, { recursive: true, force: true }); } };
+@@ -38,6 +38,13 @@ const WORDS = ['shapes', 'why=looks', 'made=wl6+wl5', 'clean=c2', 'tie=tlm'];
+ for (const [w, e, why] of [[WORDS, { BROKEN: '1' }, /SELF-TEST FAILED/], [WORDS, { GONE: 'wl5' }, /not kept, or without its 3D view: wl5/], [WORDS, { PLAIN: 'wl6' }, /wl6 was made without the study word/], [[...WORDS, 'holes=wl6'], {}, /named twice/], [[...WORDS, 'graph=lm1'], {}, /not a word why=looks knows/], [['shapes', 'why=looks', 'made=wl6', 'clean=c2'], {}, /why=looks made=<the six/]]) {
+   const r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.ok(!/ read /.test(r.asked), 'nothing is read');
+ }
++{ // the judge of the 3D view's dots, its heights taken off where they belong; heights=old the way of before, heights=both the two beside each other (6.126): the old way is never on by itself
++  const DOTS = ['dots', 'made=wa+wb', 'clean=c2', 'tie=tlm'], judge = (r) => r.asked.split('\n').filter((l) => /^(OLD )?python .*(tune_dots|ground_sheet_judge|heights_beside)\.py/.test(l) && !l.includes('--selftest')).map((l) => l.replace(/^(OLD )?python -I scan\/tools\/(\w+)\.py.*?(--hang)?( got.*)?$/, '$1$2$3'));
++  let r = run('tune-measure.sh', DOTS); assert.equal(r.code, 0, r.out); assert.deepEqual(judge(r), ['tune_dots']); assert.match(r.out, /along the map's own upright/); r = run('tune-measure.sh', [...DOTS, 'heights=old']); assert.deepEqual(judge(r), ['OLD tune_dots']); assert.match(r.out, /THE OLD WAY/);
++  r = run('tune-measure.sh', [...DOTS, 'hang=yes', 'heights=both']); assert.equal(r.code, 0, r.out); assert.deepEqual(judge(r).slice(0, 2), ['tune_dots--hang', 'OLD tune_dots--hang']); assert.match(judge(r)[2], /heights_beside/); r = run('tune-measure.sh', ['dots', 'sheet=yes', ...DOTS.slice(1), 'heights=both']); assert.deepEqual(judge(r).slice(0, 2), ['ground_sheet_judge', 'OLD ground_sheet_judge'], r.out);
++  for (const [w, e, why] of [[[...DOTS, 'heights=new'], {}, /not a word this knows/], [['shapes', ...DOTS.slice(1), 'heights=both'], {}, /words of the task dots/], [['dots', 'sheet=yes', 'made=wa+wb', 'heights=both'], {}, /clean= and tie= with it/], [DOTS, { BROKEN: '1' }, /SELF-TEST FAILED/]]) { r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.deepEqual(judge(r), [], 'nothing is judged'); }
++  for (const f of ['tune_dots', 'wall_dots_why', 'wall_looks', 'own_line', 'own_heights_judge', 'ground_sheet_judge', 'fill_learnt']) assert.ok(!/- \[0, [^,\n]*(zero|far)[^,\n]*, 0\]/.test(readFileSync(join(ROOT, `scan/tools/${f}.py`), 'utf8')), `${f}: a height taken off along the twin's upright again`);
++}
+ { // the map it wants: never with the walk kept unread, and its folders are gone before anything is done with the others
+   const lay = (at) => { writeFileSync(join(at, 'm1-dirs.txt'), ` m1-${WALKS[0]}\nm1-${KEPT}\nm1-${WALKS[1]}\n`); for (const w of [...WALKS, KEPT]) for (const p of ['m1', 'raw', 'mend']) mkdirSync(join(at, `${p}-${w}`)); };
+   for (const w of [['study=default+wall-looks'], ['study=default+wall-looks', `only=${WALKS[0]}+${KEPT}`]]) { const r = run('tune-make.sh', [WALKS[0], 'maps-x', ...w], {}, lay); assert.equal(r.code, 1); assert.match(r.out, /the walk kept unread is among the walks/); assert.ok(!/surfaces|tune-move/.test(r.asked)); }
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
 index b4bef116..a302e305 100755
 --- a/scan/tools/tune-measure.sh
