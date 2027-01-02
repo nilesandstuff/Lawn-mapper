@@ -1,3 +1,9 @@
+## 2027-01-02 01:05 UTC
+- first 12 trees stood in 5 places: not sent. pn2 (same print, spaced pick) then pq3 running in one background command ($S/pn2.log, $S/pq3.log); then send /ask.html?ask=pines if signs have 3+ places.
+
+## 2027-01-02 00:45 UTC
+- 6.125 ask=pines pushed + deployed; asking run pq2 dispatched (log $S/pq2.log); then send the owner /ask.html?ask=pines. After answers: pqj2 judge=pines lot=second.
+
 ## 2027-01-02 00:15 UTC
 - pn1 read and written (6.123 (11)): labeller does not name them; NEXT build ask=pines on /ask.html (6.125) in wt10 (workflow), then run on second lot.
 
