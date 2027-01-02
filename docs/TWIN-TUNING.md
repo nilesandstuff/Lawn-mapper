@@ -7835,6 +7835,162 @@ SPECULATION: the pines are called "tree" by the labeller in use, and were called
 NEXT, and it costs the lot nothing: THE OWNER'S TWELVE (1 named evergreen, 4 so named only by the labeller before, 4 green and not so named, 3 of none). Only their word can say whether the older labeller was right, whether green tells a pine here, and what share of pines goes unnamed. The page's question is to be built (6.125).
 GUESSES: the name 11 in 100, a poor one (SELDOM NAMED, 30, is what the crowns say); the points 15; the older labeller twice as many, 50, right.
 
+### 6.124 NO WALL FACES NOW; AND WHERE THE WALKS' NEARNESS TO THE WALLS IS LOST (written and built 2027-01-01, BEFORE ANY RUN; a print, no map changes; scan/tools/wall_looks.py, wall_looks_yard.py, clear-view.mjs, scan/test/wall-looks.test.js)
+
+"Wall faces" were to be flat sheets drawn in the 3D view through the walks' wall dots. They were designed, then attacked, and are NOT BUILT. The attack's own advice was to ask one cheaper question first: that is the print below.
+
+#### (1) WHY NO FACES: HARD, second lot, from kept files and logs
+- The walls the map HOLDS as lines stand on 60 of the 214 ft the twin can judge, and there 9.4 in out (seven walks; 11.4 with six, 7.8 with five). Of the 400 ft of wall the map has, 340 ft have no wall of the twin to judge them. 269 ft rest on the map's own squares, whose edge lies some 18 in out.
+- The phone's own planes, where they meet the twin: +0.4 in in the middle, 2.7 in either way, on 24 walls. That is good. But 42 of 103 lie along nothing the twin knows, and only 12 ft of judged wall have one.
+- The dots of the 3D file (map nj4), by where they lie thickest in each square foot, off the twin's wall at 50 / 80 / 95 of 100: 8.4 / 22.2 / 30.0 in. Off their OWN wall's middle still 3.6 / 11.0 / 22.6.
+- More dots do not cure it: squares with 30 dots or more are no nearer (3.5 / 11.0 / 22.1). Averaging helps against scatter, and this is not scatter.
+- Some 54 in 100 of a wall's dots lie within 12 in of where they are thickest. The ground had 96 when it was made one surface, and 85 was asked.
+- Pressing only the nearest dots flat leaves the far end as it is. So a face would look finished and stand as wrong as before.
+- At the joints of made-up walls 20 to 53 in 100 stood over 6 in apart.
+- It was asked twice before, in other words: row W30 (13 of 214 ft) and row W46 (a quarter of the feet reached, 2.6 / 7.3 / 20.6 in) of docs/SMALL-GAINS.md.
+- One bar of the design could not be met by anything: a walk left out has its own middle 13 to 16 in off at 80.
+- The design gave itself 1 in 4 or 5. The attack gave it under 1 in 50 as written, 1 in 15 mended.
+
+#### (2) W7'S 11.3 IN, READ RIGHTLY
+Row W7's 11.3 in was quoted as "the walks are 11 in off the walls". It is not that. It is how far two WALKS stand from EACH OTHER on one wall: half the mean square of the differences, then the root, over 62 pairs (`apart(..., squared=True)`). The twin is not in it. It says that one walk on one wall is poor; it says nothing of several walks together.
+
+#### (3) WHAT sha7 AND ITS OLDER SISTERS SAY OF WHOLE WALLS
+S12 `shapes`, run sha7: five walks, looks from under 16 ft pooled over the walks, BEFORE the thinning to one dot a cube. HARD:
+| measured | by | root mean square, in |
+|---|---|---|
+| whole walls, middle -0.6, from -4.0 to +1.8 | near looks, sha7, 17 walls, the worst left out | 3.1 |
+| whole walls | near looks, sh4, sh6, sh8 (an older laying of the same five), 17 walls | 2.9 |
+| whole walls, before the walks were laid together | near looks, sh5 | 7.2 |
+| whole walls | the 3D file's dots, 19 walls | 10.3 to 12.5 |
+
+The looks' scatter grows with how far off they were taken: 4.3 in under 6.5 ft, 4.5 to 10 ft, 5.2 to 13, 8.8 to 16.4, 14.0 to 26, 15.6 beyond.
+
+So: about 3 in by the near looks, some 12 by the dots. SPECULATION: that the way from looks to dots loses it. That is what is asked now.
+
+WHAT sha7 DOES NOT SAY:
+- Nothing of ONE walk on one wall: 26 of those ran from -19.6 to +6.6 in (middle -2.2).
+- Nothing of a wall's SHAPE. One walk's wall is turned 7.7 in end to end in the middle case (18.6 at 80) and bowed 8.7 (20.2 at 80), three in four of them outward in the middle. A whole wall's middle can be right with both ends wrong; hence the 4 ft pieces below.
+- It was no fair race: another map, five walks against seven, 17 walls against 19, and the twin told it which wall each look belonged to. The dots of a map of its own time stood 7.1 / 12.1 in off by their plain middle, with seven walks.
+- That the thinning is to blame was never shown.
+
+#### (4) THE PRINT
+Same pieces of wall, same walks, same photos. THE TWIN SAYS ONLY WHERE TO LOOK: each foot it may judge, in pieces of 4 ft and as whole walls. NOTHING IS TAKEN OUT: no wall's middle, no shift of a walk or of the lot. In two maps: the six walks, and the five older of them.
+- (a) THE NEAR LOOKS: looks from under 16.4 ft, from 0.5 to 6.5 ft up, named wall, with nothing of the phone's own labels against it. One vote a photo each 3 in along the wall.
+- (b) THE DOTS the 3D file kept: one a 3 in cube.
+- Each at 50 / 80 / 95 of the pieces and root mean square, by where they lie THICKEST (the densest 6 in, then twice the middle of what lies within 12 in) and, in brackets, by the plain middle. Within 36 in of the twin's wall, either side.
+- Told beside: raw depth and filled apart; one walk's looks or two and more; whole walls; only confirmed dots; the bad end by drawing whole walls anew 400 times; chance.
+
+FROM (a) TO (b), ONE STEP AT A TIME. Each has its count and its distance:
+| the step | what changes |
+|---|---|
+| the names let in | every name the file calls built (floors, railings, roofs from under; what the phone's own label speaks against) |
+| the range | to 26 ft, then to 39 |
+| the height band | any height |
+| one vote a photo | every cell counts |
+| one dot a 3 in cube of its walk | one cell a cube, first by lot, then the one the map picks: so "one a cube" is told apart from "which one" |
+| the map's rules after that | what surfaces.py throws out or calls not built |
+| one dot a cube over the walks | the cubes several walks share |
+
+WHICH STEP IS TO BLAME IS NOT READ OFF THAT WAY DOWN. The distance at 80 is full once a fifth of the pieces are bad, so the first bad step takes the whole loss and the later ones show none (found by the check of this print: half the walls lost by names and half by range gave "the names", 98 in 100). The way down is told, by the 80 and by the plain mean. THE WORD GOES BY THE FILE'S END: the file's own dots with ONE step undone, the rest as it is, in the same pieces.
+| the step undone | what the file would hold |
+|---|---|
+| the names | its dots named wall, with nothing of the phone's own label against them |
+| the range | its dots seen from within 16.4 ft |
+| the height band | its dots under 6.5 ft up |
+| one vote a photo | its dots, one vote a photo |
+| one dot a cube of its walk | every cell of each of its dots' cubes |
+| the map's rules | and what the rules took, put back |
+| one dot a cube over the walks | and what other walks' dots took, put back (not where the dot that took it was itself called not built) |
+
+That is what a mend of that step could win, and no more. Each step is also taken by itself from (a), told only.
+
+- BY THE MAP'S OWN CODE: with the study word `wall-looks` surfaces.py hands each built cell to a watch as it goes, and the cell is followed to its dot or to where it is lost. There is no copy of the rules. With the word the map is the same to the byte.
+- MENDED OR NOT is no step: looks and dots come from the same mended depth.
+- HOW FAINT a dot is drawn moves nothing; it is asked as "only confirmed dots".
+- A photo's vote is where ITS cells lie thickest, not their middle. Found while building: the middle of haze stands near the middle of the window, so a middle would make haze look near the wall.
+
+#### (5) CHANCE, AND THE WINDOW
+- Each piece's own cells are strewn evenly over the same 72 in and read the same way. In the made-up yards haze's PLAIN MIDDLE stands only 1 to 7 in off at 80, for the window pulls it to the truth; its THICKEST place stands 20 to 26 in off. So the word goes by the thickest place only.
+- The window is moved 12 in to each side and all is read again.
+
+#### (6) THE WORD, FROZEN BEFORE THE RUN
+Read from above; the first that fits is the word.
+| what is seen | the word | what follows |
+|---|---|---|
+| under 99 in 100 of the built dots found among the cells watched; or the five's whole walls were measured and are not sha7's (middle within 2.5 in of -0.6, root mean square 5.5 or less) | VOID | the cause is found first; no number is read for a rule |
+| fewer than 20 pieces on 8 walls told at every step | NOT TOLD | a walk close along the walls is wanting |
+| (a) at 80 over 0.60 of what haze gives | HAZE | its distance is no wall's; waits for a walk that goes in close |
+| the six are told, but the five have too few pieces, or too few whole walls to be held to sha7 | NOT TOLD | nothing checks the six, so they name no step alone |
+| the six and the five say different things: near or not, or ANOTHER STEP, or one of them no step | TURNS ON THE WALKS | nothing is built on it |
+| (a) at 80 is over 0.80 of (b), or under 2 in nearer | CLOSED | no step of the file is to blame. Closed until a walk goes in close |
+| nearer, but not by half, or not at the bad end (0.80 or less), or not with the window moved (0.65 or less) | SOMEWHAT | the step that won back the most when undone goes on the list of small gains |
+| half or less, and only confirmed dots leave a quarter or less of the way | THE PAGE HAS IT | nothing new in the file; the holes (7) are what is left |
+| half or less, but with some step undone fewer than 20 pieces on 8 walls keep dots | STEP NOT TOLD | that step cannot be ruled out, so none is named |
+| half or less, and another step undone wins three quarters or more of what the best one wins (the best winning half or more) | TWO STEPS hold the same bad looks | nothing is built by this print; they are told apart first |
+| half or less, and ONE STEP, UNDONE IN THE FILE'S OWN DOTS, wins back half or more of what lies between (a) and (b), and wins the most in 60 of 100 drawings of whole walls | THAT STEP | it is done better in the file, off by default: below |
+| half or less, and no step does | SEVERAL STEPS | no single mend; the two largest in one trial map only if the owner wants it |
+
+This table was MENDED on 2027-01-02, still before any run: as first written it named a step by what it took on the way down "alone, from either end", did not ask whether the six and the five named the same one, and the code let the six name one unchecked when the five could not be told.
+
+WHAT IS BUILT FOR EACH STEP, off by default, judged by the DRAWN view against today AND against only confirmed dots:
+- the names: what was let in gets a mark of its own, and can be drawn fainter.
+- the range: how far off a dot was seen is written beside it; a far one is drawn less sure.
+- the height band: nothing. The walls' upper parts are looked into first.
+- one vote a photo: a dot drawn by how many photos stand behind it.
+- one dot a cube, of its walk or over the walks: the cube's dot is chosen by its looks.
+- the map's rules: the one among them is found by its own count, and turned back in a trial map.
+
+NOTHING A WALK SAW WELL IS DROPPED BY ANY OF THESE. The file may say how sure a dot is; no more.
+
+#### (7) THE COUNT OF HOLES, for a one-tap "clear view"
+Drawn today, with only confirmed dots, and with the ground as one surface as well: how many of the twin's square feet of wall, and of ground, that have a dot of their own sort within a foot today keep one; and how thick walls and ground are then. "Only confirmed" is the page's own rule, so a dot nobody else looked at is left out with the doubtful (trees and low plants aside).
+THE BAR: 90 in 100 of the wall squares that have a dot today keep one. Then the button may be built: it sets both, is off by default, and says what it hides. UNDER THE BAR it may still be built, and its line must say how much goes. THE BUTTON IS NOT BUILT.
+
+#### (8) TRIED ON MADE-UP YARDS, BEFORE ANY RUN
+- Each of the seven steps planted alone gave its own word (the rules twice, two ways). Looks and dots alike: CLOSED. Haze alone: HAZE. The far looks a little off: SOMEWHAT. A fault that only confirmed dots cure: THE PAGE HAS IT.
+- Half the walls lost by names, half by range: SEVERAL STEPS. What stands high off, and seen so by the far photos only: TWO STEPS, the range and the height band.
+- No step named: the six by range and the five by names; six and five apart; the five's near looks on too few walls, or on none; dots not found; looks unlike sha7's.
+- A walk that kept no dot of its own (all its cubes went to others) is not asked whether its dots were found, and the log says so.
+- FOUND WHILE PLANTING: while the five's whole walls are as sha7 has them, near looks are right even as plain cells and at any height. So "one vote a photo" or "the height band" ALONE could only be the word if the fault goes either way by turns along a wall; where far photos bring it, the range holds the same looks and the word is TWO STEPS.
+- Refused: a map without the watch, a map of other walks, the walk kept unread in any, one named for the holes included.
+- The holes: 67 in 100 kept where 67 were planted.
+- Whole through surfaces.py, three made-up walks: with the word and without, five files and the log the same to the byte; all 79,769 built dots tied to their own cell.
+- The bench runs it first, each time (about a minute), and reads nothing if it fails. STEP NOT TOLD is tried on numbers, not by a yard.
+
+#### (9) THE RUNS, free runner, $0
+1. task `make`, run `wl1`, pack 1798666624082, walks as in the last make of that pack. Words `graph=lm1` and three maps: `wl6` (nj4's words, and `wall-looks`, `only=` the six), `wl5` (the same, `only=` the five older), `wl0` (the words the live map has today, `only=` the six; no watch). 35 to 55 minutes by the other makes' logs.
+2. task `shapes`, run `wl2`, words `why=looks made=wl6+wl5 clean=c2 tie=tlm holes=wl0`. Some 5 minutes: a minute of it the self-test. SPECULATION: the time on real cells.
+
+Kept: three made maps, private. The watch's file lies inside them (where each built cell lies; never in a log). Nothing of this runs in the live update, so a new walk costs nothing more.
+
+#### (10) ODDS, MINE, BEFORE THE RUN
+Redone with the mended table, which names a step less readily:
+| the word | in 100 |
+|---|---|
+| SOMEWHAT | 23 |
+| TURNS ON THE WALKS | 17 |
+| one step | 12: the range 7, the names 3, the other five 2 |
+| TWO STEPS | 10 |
+| NOT TOLD | 9 |
+| SEVERAL STEPS, or STEP NOT TOLD | 8 |
+| CLOSED | 8 |
+| VOID | 6 |
+| HAZE | 4 |
+| THE PAGE HAS IT | 3 |
+
+The wall squares' bar of 90 met: 45 in 100.
+
+#### (11) WHAT WOULD MISLEAD
+- The near looks are not a thing the file could simply keep: most of a yard has no look from under 16 ft. A distance here is for the walls the twin knows, on one lot.
+- The twin says which wall a look belongs to. That helps (a) and (b) alike, but both look better than a map would without it.
+- THE WALK KEPT UNREAD. It is refused by name in the watch, in the reader and in the bench's words, and these maps are made without it. Two things stay: the laying `lm1` was solved with it among the seven; and the `make` step, as always, fetches the whole pack to the runner's disk. With this word its folders are deleted before any map is begun. A map made with it among its walks is REFUSED for the holes as well: leaving its own dots out would not do, for the other walks' "confirmed" may rest on it. So the holes are counted on wl6 and wl0; and of `wl0`, which has no watch to refuse it, `only=` is what keeps it out.
+- The five are five of the six: the two agreeing is no second proof, only a check that the newest walk does not make the word.
+- "Only confirmed" leaves out what nobody else looked at; that is not the same as wrong.
+
+NOT CHECKED: any real walk, map or the store; the memory with real cells; whether 20 pieces are told at every step; how the view looks.
+
+ACCEPTED BEFORE THE RUN by the core session, the table of (6) as it stands now: 20 pieces on 8 walls for an undone step stays, and TWO STEPS builds nothing by itself.
+
 ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
 
 #### (1) WHY

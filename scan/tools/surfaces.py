@@ -325,7 +325,7 @@ if "default" in STUDY:      # the word default: the default's words, and whateve
 # for tree-agree=4), since the map update's own `old` takes letters only. A word that is no study word is somebody else's and does nothing here.
 _off = set(os.environ.get("TUNE_OLD", "").replace(",", " ").split())
 STUDY = {w_ for w_ in STUDY if w_.split("=")[0].replace("-", "") not in _off}
-PINES = __import__("pine_trail").Watch() if "pines" in STUDY else None      # (bench only, docs/TWIN-TUNING.md 6.123: where the name "evergreen" is lost between the photos and the map; it looks on and changes nothing)
+PINES = __import__("pine_trail").Watch() if "pines" in STUDY else __import__("wall_looks").Watch() if "wall-looks" in STUDY else None      # (bench only, docs/TWIN-TUNING.md 6.123: where the name "evergreen" is lost between the photos and the map; and 6.124: where the walks' near looks at walls are lost on the way to the 3D file; they look on and change nothing)
 # WHAT THE LIDAR MAY NOT DECIDE ALONE, NOR A WALK THAT DID NOT LOOK (2026-12-25, docs/LIDAR-GATES.md; the owner: "I never want anything thrown out because the
 # lidar says there's nothing there, or vice versa"). Each a study word, none in the default:
 #   solid-seen    a WHOLE lidar building the walks looked at and saw through is no wall, and goes where its roof was seen through as well (row 2)
@@ -1963,6 +1963,8 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
             CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
                                 gat_.astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
                                 hole[m].astype(np.uint8), np.round(conf[m] * 255).astype(np.uint8), sig_))
+            if hasattr(PINES, "looks_at"):        # (wall-looks: before one a cube is kept)
+                PINES.looks_at(CLOUD_CELLS[-1], lab[m])
             if len(CLOUD_CELLS) >= 40:
                 t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
         if k["name"] in ylab:

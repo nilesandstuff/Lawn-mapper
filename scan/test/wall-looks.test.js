@@ -1,0 +1,62 @@
+/**
+ * THE WALKS' NEAR LOOKS AGAINST THE 3D FILE'S DOTS, the way in (tune-measure.sh shapes why=looks; tune-make.sh study=..+wall-looks; docs/TWIN-TUNING.md 6.124), run with stand-ins for the store: the walk kept unread is in no asking and no map of it is
+ * made; nothing is told of a map that is not the one asked for; and the ground laid out as one surface for the count of holes (clear-view.mjs). The counting itself is tried by scan/tools/wall_looks_yard.py, which the bench runs before it reads anything. node scan/test/wall-looks.test.js
+ */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), KEPT = '1798409126535', WALKS = ['1700000000001', '1700000000002'], BASH = spawnSync('sh', ['-c', 'command -v bash']).stdout.toString().trim(), NODE = process.execPath;
+const STUBS = {
+  node: `echo "node $*" >> "$ASKED_LOG"
+case "$1 $2" in
+  *"tune-r2.mjs get") mkdir -p "$3"; for f in "\${@:4}"; do case "$f" in
+      maps-*.tar) m="\${f%.tar}"; [ "$m" = "maps-$GONE" ] && exit 1; rm -rf t; mkdir -p t/"$m"; echo x > t/"$m"/mapcloud.bin; [[ "$m" == maps-w* ]] && [ "$m" != "maps-$PLAIN" ] && echo x > t/"$m"/wall-looks.npz; tar -cf "$3/$f" -C t "$m" ;;
+      *) echo '{}' > "$3/$f" ;; esac; done ;;
+esac`,
+  python: `echo "python $*" >> "$ASKED_LOG"
+case " $* " in *" --selftest "*) echo "selftest OK"; [ "$BROKEN" != 1 ] ;; *" read "*) echo "THE WORD" ;; *) exit "\${WORDS_BAD:-0}" ;; esac`,
+};
+const box = (fn) => { const d = mkdtempSync(join(tmpdir(), 'looks-')); try { return fn(d); } finally { rmSync(d, { recursive: true, force: true }); } };
+const run = (tool, words, env = {}, before = () => {}) => box((d) => {
+  const bin = join(d, 'bin'), at = join(d, 'at'), log = join(d, 'asked.txt'); mkdirSync(bin); mkdirSync(at); writeFileSync(log, ''); symlinkSync(join(ROOT, 'scan'), join(at, 'scan'));
+  for (const [n, s] of Object.entries(STUBS)) { writeFileSync(join(bin, n), `#!${BASH}\n${s}\n`); chmodSync(join(bin, n), 0o755); }
+  before(at); const r = spawnSync(BASH, [`scan/tools/${tool}`, ...words], { cwd: at, encoding: 'utf8', input: '', env: { PATH: `${bin}:${process.env.PATH}`, ASKED_LOG: log, PACK: '1796674435810', RUN: 'x1', WALKS: '', ...env } });
+  return { code: r.status, out: r.stdout + r.stderr, asked: readFileSync(log, 'utf8'), there: (f) => existsSync(join(at, f)), left: spawnSync('ls', [at], { encoding: 'utf8' }).stdout };
+});
+const WORDS = ['shapes', 'why=looks', 'made=wl6+wl5', 'clean=c2', 'tie=tlm'];
+
+{ // as it is launched
+  const r = run('tune-measure.sh', [...WORDS, 'holes=h1+h2']); assert.equal(r.code, 0, r.out); assert.match(r.out, /THE WORD/); const a = r.asked.split('\n');
+  assert.match(a[0], /wall_looks\.py --selftest/); assert.ok(!r.asked.includes(KEPT) && !/study-r2|raw-|mend-|parts/.test(r.asked), 'the twin, its tie and made maps, and nothing of a walk');
+  assert.ok(a.some((l) => l.endsWith('clear-view.mjs sheet wl6=maps-wl6/mapcloud.bin h1=maps-h1/mapcloud.bin h2=maps-h2/mapcloud.bin'))); assert.ok(a.some((l) => l.endsWith('read got/c2-clean.npz got/tlm-twin-map.json maps-wl6 maps-wl5 --sheet sheet h1=maps-h1 h2=maps-h2')), r.asked);
+}
+for (const [w, e, why] of [[WORDS, { BROKEN: '1' }, /SELF-TEST FAILED/], [WORDS, { GONE: 'wl5' }, /not kept, or without its 3D view: wl5/], [WORDS, { PLAIN: 'wl6' }, /wl6 was made without the study word/], [[...WORDS, 'holes=wl6'], {}, /named twice/], [[...WORDS, 'graph=lm1'], {}, /not a word why=looks knows/], [['shapes', 'why=looks', 'made=wl6', 'clean=c2'], {}, /why=looks made=<the six/]]) {
+  const r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.ok(!/ read /.test(r.asked), 'nothing is read');
+}
+{ // the map it wants: never with the walk kept unread, and its folders are gone before anything is done with the others
+  const lay = (at) => { writeFileSync(join(at, 'm1-dirs.txt'), ` m1-${WALKS[0]}\nm1-${KEPT}\nm1-${WALKS[1]}\n`); for (const w of [...WALKS, KEPT]) for (const p of ['m1', 'raw', 'mend']) mkdirSync(join(at, `${p}-${w}`)); };
+  for (const w of [['study=default+wall-looks'], ['study=default+wall-looks', `only=${WALKS[0]}+${KEPT}`]]) { const r = run('tune-make.sh', [WALKS[0], 'maps-x', ...w], {}, lay); assert.equal(r.code, 1); assert.match(r.out, /the walk kept unread is among the walks/); assert.ok(!/surfaces|tune-move/.test(r.asked)); }
+  const r = run('tune-make.sh', [WALKS[0], 'maps-x', 'study=default+wall-looks', `only=${WALKS.join('+')}`], {}, lay); assert.match(r.out, /no map beside the pack/); assert.ok(!r.left.includes(KEPT) && r.left.includes(`raw-${WALKS[1]}`), r.left);
+  assert.ok(run('tune-make.sh', [WALKS[0], 'maps-x', `only=${WALKS.join('+')}`], {}, lay).left.includes(KEPT), 'without the word the folder is as it was');
+  const src = readFileSync(join(ROOT, 'scan/tools/wall_looks.py'), 'utf8'), pt = readFileSync(join(ROOT, 'scan/tools/pine_trail.py'), 'utf8'); assert.match(pt, new RegExp(`^NEVER = "${KEPT}"`, 'm')); assert.match(src, /^NEVER = PT\.NEVER$/m); assert.match(src, /if NEVER in ids \+ there:/); assert.match(src, /if n == NEVER:/); assert.match(src, /if NEVER in \[a for a, _ in D\["walks"\]\]:/);
+}
+{ // the watch is hooked on once, by its word, and the pines' watch does not answer to it
+  const s = readFileSync(join(ROOT, 'scan/tools/surfaces.py'), 'utf8'); assert.match(s, /__import__\("wall_looks"\)\.Watch\(\) if "wall-looks" in STUDY else None/); assert.equal(s.match(/PINES\.looks_at\(/g).length, 1); assert.ok(!/looks_at/.test(readFileSync(join(ROOT, 'scan/tools/pine_trail.py'), 'utf8'))); assert.ok(!/^STUDY_DEFAULT.*wall-looks/m.test(s), 'off by default');
+}
+{ // the ground as one surface, laid out dot by dot: pressed where the page presses it, a map of today's ground gets none, and one made with the walk kept unread is refused
+  const file = (f, extra) => { const P = [], walk = []; for (const q of [0, 1]) for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let i = 0; i < 12; i++) { P.push([x * 30.48 + 15, y * 30.48 + 15, i === 11 ? 200 : [0, 4, -4][i % 3]]); walk.push(q); }
+    const n = P.length, hdr = Buffer.from(JSON.stringify({ n, middle: [0, 0], grid: { i0: 0, j0: 0, w: 3, h: 3, cellM: 0.3048 }, asked: 1, over: 1, seen: 1, walks: [{ id: WALKS[0], n: n / 2 }, { id: WALKS[1], n: n / 2 }], ...extra })), pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]), head = Buffer.alloc(8); head.write('MCL1'); head.writeUInt32LE(hdr.length, 4);
+    const pos = Buffer.from(Int16Array.from(P.flat().map(Math.round)).buffer), col = Buffer.from(P.flatMap(() => [9, 9, 9, 1])); writeFileSync(f, gzipSync(Buffer.concat([pad(Buffer.concat([head, hdr])), pad(pos), col, pad(Buffer.alloc(n, 1)), pad(Buffer.alloc(9)), pad(Buffer.alloc(9)), pad(Buffer.alloc(n)), pad(Buffer.alloc(n, 5)), pad(Buffer.alloc(n, 200))]))); return n; };
+  box((d) => {
+    const go = (...a) => spawnSync(NODE, [join(ROOT, 'scan/tools/clear-view.mjs'), ...a], { encoding: 'utf8' }), n = file(join(d, 'a.bin'), { under: 'sheet', heights: 'own-heights' }); let r = go(join(d, 's'), `a=${join(d, 'a.bin')}`); assert.equal(r.status, 0, r.stdout + r.stderr);
+    const on = readFileSync(join(d, 's/a.on')), z = readFileSync(join(d, 's/a.z')); assert.equal(on.length, n); assert.equal(z.length, 2 * n); for (let i = 0; i < n; i++) { const high = i % 12 === 11; assert.equal(on[i], high ? 0 : 1); assert.equal(z.readInt16LE(2 * i), high ? 200 : 0); }
+    file(join(d, 'b.bin'), {}); r = go(join(d, 's'), `b=${join(d, 'b.bin')}`); assert.equal(r.status, 0); assert.match(r.stdout, /no one surface/); assert.ok(!existsSync(join(d, 's/b.on')));
+    file(join(d, 'c.bin'), { under: 'sheet', heights: 'own-heights', walks: [{ id: WALKS[0], n: n / 2 }, { id: KEPT, n: n / 2 }] }); r = go(join(d, 's'), `c=${join(d, 'c.bin')}`); assert.equal(r.status, 1); assert.match(r.stdout, /REFUSED: this map holds the walk kept unread/); assert.ok(!existsSync(join(d, 's/c.on')));
+  });
+}
+console.log('wall-looks: ok');

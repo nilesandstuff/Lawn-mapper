@@ -37,6 +37,7 @@
 # (its buildings taken out, its ground, plants and low structures kept). The true file then only JUDGES (inside-judge.mjs: of the lidar's houses how much is solid, and what is solid outside them), and
 # is what lidar-built.json in the out folder still is. lidar=judged: the maps as ever, with the same line, to hold the others against. (The walks stand where the lidar once helped to put them.)
 # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
+# study=..+wall-looks (docs/TWIN-TUNING.md 6.124): the same map to the byte, and beside it wall-looks.npz, every cell the walks took for built before one a cube is kept, and where each was lost on the way to the 3D file; only= must leave the walk kept unread out. For tune-measure.sh shapes why=looks
 set -uo pipefail
 MAP="$1"; OUT="$2"; shift 2
 OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no; SKY=""; FAR=""; LID=""; FILL=""
@@ -54,6 +55,9 @@ DIRS=$(xargs < m1-dirs.txt)      # (S4 writes a space before the first)
 if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi
 [ -n "$DIRS" ] || { echo "none of those walks is in the pack"; exit 1; }
 for W in ${ONLY//+/ }; do case " $DIRS " in *" m1-$W "*) ;; *) echo "only= names $W, which is no walk of this pack: NO MAP IS MADE"; exit 1 ;; esac; done      # (one wrong figure made a map of five walks for one of six)
+if [[ "+$STUDY+" == *+wall-looks+* ]]; then      # (that print is never made with the walk kept unread, docs/TWIN-TUNING.md 6.118 (8): out of the list by only=, and out of the folder)
+  case " $DIRS " in *" m1-1798409126535 "*) echo "wall-looks, and the walk kept unread is among the walks: name the others by only=. NO MAP IS MADE"; exit 1 ;; esac; rm -rf m1-1798409126535 raw-1798409126535 mend-1798409126535 mend2-1798409126535
+fi
 F=${DIRS%% *}
 [ -f "m1-$MAP/yard-kinds.json" ] && [ ! -f "$F/yard-kinds.json" ] && cp "m1-$MAP/yard-kinds.json" "$F/"
 [ -f "m1-$MAP/meta.json" ] || { echo "no map beside the pack"; exit 1; }
@@ -87,7 +91,7 @@ one() {
   [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { export TUNE_NEW="castreach=${FAR%%:*} plantfar=9999 $TUNE_NEW"; python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar "$LF"; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
   [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0
 }
-rm -f m1-inside.npz "$F/surface.npz" "$F/dot-from.npz"; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
+rm -f m1-inside.npz "$F/surface.npz" "$F/dot-from.npz" "$F/wall-looks.npz"; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
 export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
 for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
 # sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
@@ -102,7 +106,7 @@ rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "ra
 node scan/tools/ground-fix.mjs "$F/surfaces-map.json" "$BUILTF" --laid m1-laid.txt | cut -c1-890
 [ -z "$LID" ] || node scan/tools/inside-judge.mjs "$F/structures.json" m1-lidar.json "$LID" | cut -c1-890
 [ -n "$LID" ] && [ -s m1-inside.npz ] && { python scan/tools/inside_why.py m1-inside.npz m1-lidar.json 2>&1 | cut -c1-890; cp m1-inside.npz "$OUT/"; }      # (why a house stays open)
-for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz surface.npz dot-from.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
+for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz surface.npz dot-from.npz wall-looks.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
 cp m1-lidar.json "$OUT/lidar-built.json" || true; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
 echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
 ls "$OUT" | wc -l | sed 's/$/ files made./'
