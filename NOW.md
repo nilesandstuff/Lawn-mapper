@@ -1,3 +1,6 @@
+## 2027-01-02 01:30 UTC
+- 6.124 pushed; wl1 (make) then wl2 (shapes why=looks) running in one background command ($S/wl1.log, wl2.log). Then write 6.124 result by its table (6) and the holes (7).
+
 ## 2027-01-02 01:05 UTC
 - first 12 trees stood in 5 places: not sent. pn2 (same print, spaced pick) then pq3 running in one background command ($S/pn2.log, $S/pq3.log); then send /ask.html?ask=pines if signs have 3+ places.
 
