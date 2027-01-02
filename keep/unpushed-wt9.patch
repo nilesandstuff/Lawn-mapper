@@ -430,7 +430,7 @@ index 1a7960d2..1c27d89b 100755
      node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
 diff --git a/scan/tools/ground_even.py b/scan/tools/ground_even.py
 new file mode 100644
-index 00000000..dc68d88b
+index 00000000..5fedcb7b
 --- /dev/null
 +++ b/scan/tools/ground_even.py
 @@ -0,0 +1,215 @@
@@ -460,7 +460,7 @@ index 00000000..dc68d88b
 +TAG = "built things for the fused model"      # (tune-make.sh lets lines with these words through)
 +FT, IN, SQ, TILE = .3048, .0254, .3048, 12
 +OFF, TRUE, LOW = 4 * IN, 3 * IN, 6 * IN       # a dot this far off the floor of the walk left out is off it; one this near is true; how much lower than both its sides a low place lies, the two added
-+RATE, AGAIN, MORE, LOWS, AT80, AT_ENDS, COVER, WALK = (3 / 4, 4 / 3), .9, .05, .05, .13, .2, .99, .10      # the bars of 6.129 (4)
++RATE, AGAIN, MORE, LOWS, AT80, AT_ENDS, COVER, WALK, OWN, COIN = (3 / 4, 4 / 3), .9, .05, .05, .13, .2, .99, .10, .8, .75      # the bars of 6.129 (4)
 +UNREAD = "1798409126535"                      # the walk kept unread: no file that holds it is read here
 +LEAST = 1000                                  # dots, or the bar is NOT TOLD
 +
@@ -549,14 +549,14 @@ index 00000000..dc68d88b
 +    while runs < lots and len(X) and N["new"] and abs(N["lot_new"] / N["new"] - 1) > .1 and p != N["lot_p"]:
 +        N["lot_p"] = p; runs += 1; T = {k: R[k] for k in K[:3]} | asked(lambda k, F, X, up: coin.random(len(X)) < p, E); l = np.concatenate([ASK.evenly(less(T, q, j)) < .5 for q, j in of]) & ~was; N |= dict(lot_new=int(l.sum()), lot_low=pc(off[l] <= -OFF), lot_own=pc(own[l & can] <= -OFF)); p = min(.97, p * N["new"] / max(1, N["lot_new"]))
 +    W_["E2"] = word(N["new_low"] >= AGAIN * N["over_high"] - 1e-9, min(new.sum(), over.sum()) >= LEAST); W_["E3"] = word(N["same"] - N["alike"] >= 100 * MORE - 1e-9 and often, N["matched"] >= LEAST and len(byq) > 1); W_["E4"] = word(N["low_now"] - N["low_was"] <= 100 * LOWS + 1e-9, N["low_n"] >= LEAST)
-+    W_["E10"] = word(N["new_own"] >= AGAIN * N["over_own"] - 1e-9, min((new & can).sum(), (over & can).sum()) >= LEAST); W_["E11"] = word(N["new_low"] - N["lot_low"] >= 100 * MORE - 1e-9, min(N["new"], N["lot_new"]) >= LEAST and .8 <= N["lot_new"] / max(1, N["new"]) <= 1.25); W_["E12"] = word(N["rise"] <= 100 * WALK + 1e-9, len(walks) > 1)
++    W_["E10"] = word(N["new_own"] >= OWN * N["over_own"] - 1e-9, min((new & can).sum(), (over & can).sum()) >= LEAST); W_["E11"] = word(N["new_low"] - N["lot_low"] >= 100 * MORE - 1e-9, min(N["new"], N["lot_new"]) >= LEAST and .8 <= N["lot_new"] / max(1, N["new"]) <= 1.25 and N["lot_p"] <= COIN)      # (a coin that falls against nearly always is the rule itself); W_["E12"] = word(N["rise"] <= 100 * WALK + 1e-9, len(walks) > 1)
 +    say(f"THE NEWLY DOUBTED GROUND DOTS, BY A WALK LEFT OUT ({TAG}; 6.129; {len(X):,} times one of the others' ground dots lay on the floor of a walk left out; a print): E2 ARE THEY REALLY LOW: of {N['new']:,} newly doubted {N['new_low']:.0f}% lie 4 in or more under that walk's floor; of {int(over.sum()):,} doubted today for lying over, "
 +        f"{N['over_high']:.0f}% lie 4 in or more over it (must: {AGAIN} of that or more): {W_['E2']}. Of those not doubted {N['kept_off']:.0f}% are 4 in off either way.")
 +    say(f"THE NEWLY DOUBTED GROUND DOTS, 2 ({TAG}): E3 MORE THAN BEING LOW: beside dots that lie as low under the others' own middle and are not doubted: {N['same']:.0f}% against {N['alike']:.0f}% of {N['matched']:,} lie 4 in or more under the walk left out (must: {100 * MORE:.0f} points more, and more in two thirds of the walks left out; by walk {', '.join(f'{v:+.0f}' for v in byq) or 'none with 200'}): {W_['E3']}. "
 +        f"E4 TRUE LOW GROUND KEPT: of the dots within 3 in of that walk's floor, doubted today and now: where the floor is a hollow or the foot of a step, 6 in, {N['low_was']:.1f}% and {N['low_now']:.1f}% of {N['low_n']:,} (must: {100 * LOWS:.0f} points more at most): {W_['E4']}; elsewhere {N['rest_was']:.1f}% and {N['rest_now']:.1f}% of {N['rest_n']:,}.")
-+    say(f"THE NEWLY DOUBTED GROUND DOTS, 3 ({TAG}): E10 LOW IN THEIR OWN WALK, its own middle taken off in each 12 ft place, so that a walk standing low as a whole proves nothing: {N['new_own']:.0f}% of the newly doubted 4 in or more under, {N['over_own']:.0f}% of today's doubted for over as far over (must: {AGAIN} of that or more): {W_['E10']}. "
++    say(f"THE NEWLY DOUBTED GROUND DOTS, 3 ({TAG}): E10 LOW IN THEIR OWN WALK, its own middle taken off in each 12 ft place, so that a walk standing low as a whole proves nothing: {N['new_own']:.0f}% of the newly doubted 4 in or more under, {N['over_own']:.0f}% of today's doubted for over as far over (must: {OWN} of that or more): {W_['E10']}. "
 +        f"E12 NO WALK'S TRUE GROUND LOST, its dots within 3 in so told, by walk in the map's order: how high it stands over the rest, in, and doubted today and now: " + ("; ".join(f"{w}: {h:+.1f}, {a:.0f}% {b:.0f}%" for w, h, a, b, _ in walks) or "none with 300") + f" (must: {100 * WALK:.0f} points more at most in any): {W_['E12']}.")
-+    say(f"THE NEWLY DOUBTED GROUND DOTS, 4 ({TAG}): E11 BETTER THAN BY LOT: the same looks against the same dots by a coin ({N['lot_p']:.2f} a look, {runs} tries), {N['lot_new']:,} newly doubted, of them {N['lot_low']:.0f}% lie 4 in or more under the walk left out, where the rule has {N['new_low']:.0f}% (must: {100 * MORE:.0f} points more): {W_['E11']}. In their own walk {N['lot_own']:.0f}% and {N['new_own']:.0f}%. The rule spoke in {100 * seen[0] / max(1, seen[1]):.0f}% of {seen[1]:,} looks that could. {time.time() - t0:.0f} s.")
++    say(f"THE NEWLY DOUBTED GROUND DOTS, 4 ({TAG}): E11 BETTER THAN BY LOT: the same looks against the same dots by a coin ({N['lot_p']:.2f} a look, {runs} tries), {N['lot_new']:,} newly doubted, of them {N['lot_low']:.0f}% lie 4 in or more under the walk left out, where the rule has {N['new_low']:.0f}% (must: {100 * MORE:.0f} points more; not told over {COIN} a look): {W_['E11']}. In their own walk {N['lot_own']:.0f}% and {N['new_own']:.0f}%. The rule spoke in {100 * seen[0] / max(1, seen[1]):.0f}% of {seen[1]:,} looks that could. {time.time() - t0:.0f} s.")
 +    return W_, N
 +
 +
@@ -651,7 +651,7 @@ index 00000000..dc68d88b
 +    main(sys.argv[1:])
 diff --git a/scan/tools/ground_even_yard.py b/scan/tools/ground_even_yard.py
 new file mode 100644
-index 00000000..6b742bb3
+index 00000000..be4fa804
 --- /dev/null
 +++ b/scan/tools/ground_even_yard.py
 @@ -0,0 +1,150 @@
@@ -730,8 +730,8 @@ index 00000000..6b742bb3
 +    assert len(i) > 20 and spot is not None and ASK.hides(k, F, X(6), up).mean() > .95 and not ASK.hides(k, F, X(3), up).any() and not ASK.hides(k, F, X(-6), up).any() and not ASK.hides(k, F, X(14), up).any()
 +    assert not ASK.hides(k | dict(ground=np.zeros((NY, NX), bool)), F, X(6), up).any(), "not ground by its name"
 +    edge = k | dict(ground=(p[:, 0] > .15).reshape(NY, NX)); j = np.abs(p[i, 0]) < .1; assert not ASK.hides(edge, F, X(6), up)[j].any(), "ground to one side alone: a kerb's or a step's"
-+    q = p[i[np.argmin(np.hypot(p[i, 0], p[i, 1] - 1.3))], :2]; z = p.copy(); rim = np.hypot(*(p[:, :2] - q).T) > .9 * IN; z[~rim, 2] = -6 * IN; t = np.where(down, np.linalg.norm(z - c, axis=1), 0.); hole = k | dict(r=t.reshape(NY, NX)); x = np.r_[q, -6 * IN][None]      # (the floor's cells pushed down in a hole two inches across)
-+    assert not ASK.hides(hole, F, x, up[:1]).any() and ASK.hides(k, F, x, up[:1]).all(), "the nearest cell is the hole's own bottom"
++    j = i[np.argmin(np.hypot(p[i, 0], p[i, 1] - 1.3))]; z = t.copy(); z[j] *= (c[2] + 6 * IN) / c[2]; x = (c + d[j] * z[j])[None]      # (one cell alone sees the bottom of a small hole, 6 in down)
++    assert ASK.hides(k, F, x, up[:1]).all() and not ASK.hides(k | dict(r=z.reshape(NY, NX)), F, x, up[:1]).any(), "a small hole has its rim all round: the nearest cell is its own bottom"
 +
 +
 +def made_file(path, like, change, even):
