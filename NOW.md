@@ -1,3 +1,6 @@
+## 2027-01-02 ~13:40 UTC
+- 6.129 (ground-even) committed in wt9, rebased; background: npm test, push, S12 make ge ($S/ge.log) then gu ($S/gu.log), words in $S/even-words.txt. Then READ E10 E11 E12 first; if they hold: dots gd1-gd4 per 6.129 (7).
+
 ## 2027-01-02 ~13:15 UTC
 - WALLS PAGE UP (ws1 53269329789; scan deploy 53269172592 at d6c9b603): walls.html?lot=second, link SENT to owner. Answers private walls-said.json. Take away: eyes "take=walls lot=second". wt10 clean and free. 6.129 wgr07kkuw still in wt9.
 
