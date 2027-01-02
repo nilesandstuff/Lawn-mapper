@@ -1,3 +1,152 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index b9cc21c3..1f8ebb4a 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -60,6 +60,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
+ #   dots     the 3D view's dots against the clean twin (tune_dots.py; docs/TWIN-TUNING.md 6.71): words made=<map>+<map>.. clean=<run> tie=<run>; hang=yes: the strays away from walls, a count and its words (6.103; make's study word asked-far is its other half, and is a print too)
+ #            sheet=yes: the ground drawn as one surface (docs/TWIN-TUNING.md 6.122): words sheet=yes made=<as live>+<the bundle>[+<told>..] and, on the lot with a twin, clean=<run> tie=<run> leave=<walk>; a print, some minutes, nothing kept. why=level beside it: why the floor stands higher or lower (6.128)
++#            even=yes made=<without>+<with> [clean= tie=]: two maps made alike but for the study word ground-even (6.129): are ground dots doubted as readily for lying under the ground as over it
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+ #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
+ #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index d539bd2d..abaaf66a 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -8547,3 +8547,113 @@ GUESSES: the faint dots 70, several 15: the word missed, the cause right. Larger
+ NEXT: (2) 1 itself, the asking, is tried: 6.129. If the ground dots are asked alike from over and under, the faint should lie as often under as over, and it is then seen whose middle was wrong. It is a fault in the map's own doubt and is worth mending whatever becomes of the drawing.
+ THE OWNER'S WORD MAY BRING THE CHOICE BACK SOONER: a third of an inch on a trial page, off at first, is theirs to mind or not (2026-12-31: a side count is looked into, and the trial view is put before them). Told to them.
+ 
++
++### 6.129 GROUND DOTS ASKED ALIKE FROM OVER AND FROM UNDER (written and built 2027-01-02, after two readers and made-up yards, BEFORE ANY RUN; the 3D view's file alone, no map; study word ground-even of surfaces.py, OFF; scan/tools/asked.py, ground_even.py, ground_even_yard.py; S12 `make`, then `dots` with even=yes)
++
++In short: a ground dot is drawn faint where the other looks refuse it. One that lies OVER another look's ground is refused from every side, one that lies UNDER it only from its own side. So the doubt falls mostly on high dots, and the low strays stay drawn whole. Here such a look refuses a ground dot under its own ground from any side too. NO DOT IS DROPPED, and no lidar and no twin says which are doubted. Nothing below has been run on a lot.
++
++#### (1) THE QUESTION
++Is a dot doubted as readily for lying under the ground as for lying over it, once it is asked so; are the dots then newly doubted really low; and does true low ground (a hollow, the foot of a step) keep its dots?
++
++HARD:
++- Second lot, 6.128 (12): of the faint ground dots 3 to 12 in off the surface, 1.8 (nj4) and 2.1 (nj8) lie over for one under; first lot (uj4) 1.5. The borne-out ones lie as often under as over.
++- THE COUNT IS NOT THE FAULT'S SIZE, for more dots lie over than under to begin with. By the RATE (doubted of those over, against doubted of those under): 1.54, 1.76 and 1.30. That is what is judged here.
++- Why, in the code: a look "sees past" a dot over its ground from wherever it stands. A dot under its ground is only "stopped short of", and asked.py counts that from within 30 degrees of the dot's own line of sight alone. That limit is right for walls and plants, which truly hide things. Ground hides only what is under ground.
++- Who reads the share: the 3D view and the readers of its file, and `dedupe`, which keeps the better borne out dot of a 3 in cube. No map, no ground of a walk, no reference, no shade and no water reads it.
++
++#### (2) THE RULE
++A look that neither agrees with a ground dot nor sees past it counts against it, from any side, if the look's OWN ground stands over the dot at that place:
++- at least 3 of its cells that its labeller calls turf, porous or paved, and that face up (within 37 degrees), within 6 in of the dot on the flat, on three of the dot's four sides;
++- each carried to the dot by its own tilt; the middle one over the dot by more than the allowance a dot over the ground has (3 in and 2.5% of the distance along the line of sight, told in height), and by less than a foot.
++ASKED SO: dots the map used as ground that are not named low plants, rock, tree, built, floor, roof, pool or evergreen. Every other dot is asked as today. A dot can only become MORE doubted. One that nobody else looked at stays "nobody" unless what is now heard is against it.
++
++WHY THIS FORM AND NOT THE OTHERS (made-up yards of a second reader: hollows, a pit, steps, a deck, low plants, strays both ways):
++| form | what it did |
++|---|---|
++| refused from any side along the line of sight, no more asked | mends the lean, but a 24 in pit's true dots doubted went from 23 to 77 in 100, and those at the foot of an 18 in step from 36 to 57: the lip hides them |
++| the same, only where what hides it is within a foot | the lean hardly mended: 2.1 to 4.0 to 1 |
++| over, too, from its own side only | even, but by finding less: of the strays over, 10 in 100 found in place of 53 |
++| no names asked, no foot's limit | as good on a lawn; decks, pits and low plants suffer |
++| THE ONE BUILT: all round, by name, under a foot | 3.4 to 6.7 to 1 became 1.1 to 3.1 (19 kinds of yard); strays under found, 9 to 29 in 100 before, 38 to 58 after |
++THE THREE SIDES and the limit are there for kerbs, steps and pits: their edge is ground, but on one or two sides of the dot, or far over it.
++
++#### (3) WHAT IS MADE, AND THE WAY BACK
++Two maps in one run, alike but for the word. `asked` on both prints 6.71's own judge. `even-why` prints E2 to E4. The header of the 3D file says `even`. Off, every byte is today's (held by a test on drawn walks, against the code as it was before this too). If it ever goes live, TUNE_OLD `groundeven` takes it back.
++
++#### (4) THE BARS, FROZEN
++| bar | must | why |
++|---|---|---|
++| E0 nothing else | the map's other files the same; of the dots that are not ground dots none lost, none with another share | the code's own promise; missing it is a fault, not a result |
++| E1 alike | the rate of doubting over, against under, for dots 3 to 12 in off their square foot's middle: 0.75 to 1.33, and nearer 1 than without | the question itself. Rates, for the counts carry how many lie over at all. Both lots stand at 1.3 to 1.8 today |
++| E2 really low | each walk left out in turn, its own ground the floor: of the newly doubted, the share lying 4 in or more UNDER it at least 0.9 of the share of today's doubted-for-over lying 4 in or more OVER it; 1,000 dots each | the new doubt is to be as good as the old one. Right rule on 16 yards: 0.95 to 1.12 |
++| E3 more than being low (THE NULL) | the newly doubted are 4 in or more under the left-out walk's floor at least 5 points in 100 oftener than dots as low, by the inch, and NOT doubted; so in two thirds of the walks left out | else the rule says no more than "it is low", which needs no asking. Yards: 9 to 24 points |
++| E4 low ground kept, by a walk left out | of dots within 3 in of its floor in a hollow or at the foot of a step (6 in), doubted: 5 points more at most; 1,000 dots | a look over a lip is the one way this rule can do harm. Yards: 1.5 to 4.0 |
++| E5 cover | square feet with a ground dot drawn whole: 99% or more of without | the view is not to get holes |
++| E6 off the twin | ground dots drawn whole, off the twin's ground: at 80 in 100 no more than 0.13 in farther, at 50 and 95 no more than 0.2 | 0.13 is its own chance (6.126) |
++| E7 low ground kept, by the twin | as E4, the twin's ground the floor: 5 points more at most; 1,000 dots | E4's walks can smooth a hollow away; the twin is another witness |
++| E8 6.71's rule 3 | drawn whole nearer the twin than every ground dot at 50, 80 and 95 | what the share is for |
++| E9 6.71's rule 1, ground | in the `asked` print of the map with the word, dots with half or more are there for the left-out walk 15 points oftener than those under a quarter | the same |
++E0 to E5 and E9 on BOTH lots; E6 to E8 on the second, the first has no twin. Under the least asked: NOT TOLD, no pass and no stop.
++
++E9 IS HALF BLIND HERE, said before: its judge knows "there" and "seen past", never "under my ground". A dot rightly doubted for lying low counts there as "there". So the word can only narrow it (drawn yards: under a quarter 38 to 45 in 100 and 34 to 45, half or more unmoved). The first lot had 18 points when 6.71 was read, so it may miss there though the rule is right. What then: (5).
++
++THE OTHER NULL, BY LOT: on the yards, looks refusing by lot in place of by their ground. It never passed E1 or E5, and failed E2 in 6 of 16. MIND: it passed E2 to E4 together in 10 of 16. So those three alone do not prove this rule; E1 and E5 are needed beside them. "Any ground about, from any side" failed E4 in 9 of 16.
++
++#### (5) WHAT EACH OUTCOME DOES
++| outcome | then |
++|---|---|
++| E0 fails | VOID, all of it; the code is mended and run again |
++| all hold, both lots | the word joins the bundle that waits for the owner's look (groundeven its way back), told in one line: more low strays are faint. Not live before their yes |
++| E2 or E3 fails on a lot | CLOSED: the new doubt is no better than being low. No row in SMALL-GAINS |
++| E4 or E7 fails | off. Which places (hollow, step, pit) is read first; a mend is a section of its own, its bars first |
++| E1 alone fails, above 1.33 | it mends a part; off, and the fact is written: names missing or too few looks all round. Below 0.75 it doubts too much: off |
++| E5, E6, E8 alone fail | a side count: looked into (real, or chance), and the owner is shown the two maps (2026-12-31). Off till then |
++| E9 alone fails, E2 and E3 hold on that lot | foretold above. Not closed: the owner is shown the two maps. Off till then |
++| the lots differ | one word serves both: off, the reason written |
++| something is NOT TOLD and nothing fails | off; what walk would tell it is said |
++No number here moves after the run.
++
++#### (6) WHAT BECOMES OF 6.122's D4 (the floor standing 0.31 in higher as one surface, bar 0.3)
++THIS IS A NEW MAP AND NOT A SECOND TRY OF THE OLD ONE. 6.122's word on nj4 stands. The SAME bars of 6.122, none moved, are asked anew of a map made with the word, and of its twin map made without.
++- D4 GETS SMALLER BY THE MAKING. Low dots that go faint no longer pull the bold ones' middle down, and D4 is the distance of that middle from the surface. On the yards the whole dots came up by 0.13 to 0.24 in, whatever was right. So D4 HOLDING IS NO PROOF THE ASKING IS RIGHT. The proof is E2, E3, E4 and E7, whose witnesses are a walk left out and the twin's shape. They are read FIRST.
++| ge1, with the word | then |
++|---|---|
++| (5)'s bars hold on both lots, and all of 6.122's bars hold on ge1, step 0 on the first lot's | the page's choice "one surface" comes back, off by default, only for a file whose header says `even` |
++| (5)'s bars do not all hold | D4 is told and brings nothing back, whatever it says |
++| they hold and D4 fails | the asking stands by itself as in (5). The lean was not the whole cause; the choice stays off. Low plants are next |
++| D4 holds on ge0 as well, without the word | the lean was not what moved it (six walks and not seven did, or chance: its bar lies near its own noise). Written so. The choice for `even` files follows the first row; for others 6.122's word stays |
++The owner may still bring the choice back sooner (6.128 (12)).
++
++#### (7) THE RUNS (S12, the free runner, $0), in this order
++1. `make`, run `ge`, pack 1798666624082, walks `1798666624082,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444`, two maps of the SIX walks (each map refuses the walk kept unread). Some 35 min:
++```
++graph=lm1 ge0:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+even-why,only=1798666624082+1796846156385+1796674435810+1796506957481+1796332044737+1796247961444 ge1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+ground-even,only=1798666624082+1796846156385+1796674435810+1796506957481+1796332044737+1796247961444
++```
++2. `make`, run `gu`, pack 1796420902873, walks `1796420902873,1795556910374,1795557888788,1795720228639,1795728070119,1795728472189,1795742769217,1795807198787,1795807963134,1795898565063`. Some 30 min:
++```
++graph=ly5 gu0:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+even-why gu1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+ground-even
++```
++3. `dots`, walks EMPTY, a few minutes each:
++| run | pack | words |
++|---|---|---|
++| gd1 | 1798666624082 | `even=yes made=ge0+ge1 clean=c2 tie=tlm` |
++| gd2 | 1796420902873 | `even=yes made=gu0+gu1` |
++| gd3 | 1798666624082 | `sheet=yes why=level made=wl0+ge1+ge0 clean=c2 tie=tlm` |
++| gd4 | 1796420902873 | `sheet=yes why=level made=uj0+gu1+gu0` |
++READ IN THE LOGS: in 1 and 2, of ge0 and gu0, the two lines THE NEWLY DOUBTED GROUND DOTS (E2, E3, E4); of ge1 and gu1, THE GROUND DOTS ASKED ALIKE (how many, and the seconds), the line "ground: there for the left-out walk" (E9), and the last line, E0's half for the other files. In gd1 and gd2 the rest. wl0 is kept (made as the live map, six walks).
++
++#### (8) COST PER NEW WALK, if it ever goes live
++The asking took 21% longer on a drawn yard where EVERY dot was ground (1.2 million dots, 480 pictures: 111 and 134 s on this machine, one core). Today's asking is 2 to 4 minutes of a map update, so under a minute more, on the free runner, $0. No file more, no byte more but the header's word. The phone could not do it: it does not hold the pictures of the other walks.
++
++#### (9) SPECULATION: what I expect, so it can be shown wrong
++E0: 95. E1 on both lots: 70 (going under 0.75 is the risk, for the lean is small here). E2: 75. E3: 65. E4: 80. E5: 90. E6: 80. E7: 75. E8: 97. E9: second lot 95, first 55. All hold on both: 25. Newly doubted: 3 to 8 in 100 ground dots. D4 on ge1 at 0.3 or less: 80; on ge0 too: 40.
++
++#### (10) WHAT IT CANNOT SAY, AND WHAT WAS NOT CHECKED
++- No real walk, picture or 3D file was opened. That cells named ground are many enough round a dot on a real lawn is a GUESS from the code.
++- Right rule, 16 yards of this kind: E2, E3, E4 and E5 held in all; E1 in 9 when it still asked only 1.5 to 1 (it asks 1.33 since, so in fewer). Those yards began at 2.8 to 8.6 to 1, the lots at 1.3 to 1.8. E1 was tightened for that reason, before any run.
++- DEPTH THAT SMOOTHS HOLLOWS IS THE WEAK SPOT. On the second reader's yards with such depth, all walks alike, true low ground doubted rose from 9 to 20 and from 14 to 26 in 100, mostly in hollows, and E4 did not see it (the left-out walk smooths them too). E7 is the guard, and only on the second lot.
++- Two walks whose floors stand 5 or 6 in apart: the lower one's true ground is doubted more than today, as the higher one's always was. This makes the two alike; it does not say which is right. `own-heights` takes off slow differences after the asking, not before it. Asking at the heights it gives would be a section of its own.
++- "Nobody else looked" shrinks a little, always towards doubt.
++- The left-out floor has each 12 ft place's middle taken off, so a whole place lying low is not seen by E2 to E4.
++- The workflow itself and Python 3.12: tried on 3.11 and with stand-ins for the store. The memory of `even-why` on a real map (600,000 dots, by walk) is reckoned, some half a GB, not measured.
++- docs/LIDAR-GATES.md: no row; no lidar is read. docs/SMALL-GAINS.md: no row before a run.
+diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
+index 59ec3580..b90a1088 100644
+--- a/scan/test/wall-looks.test.js
++++ b/scan/test/wall-looks.test.js
+@@ -58,6 +58,14 @@ for (const [w, e, why] of [[WORDS, { BROKEN: '1' }, /SELF-TEST FAILED/], [WORDS,
+   assert.ok(run('tune-make.sh', [WALKS[0], 'maps-x', `only=${WALKS.join('+')}`], {}, lay).left.includes(KEPT), 'without the word the folder is as it was');
+   const src = readFileSync(join(ROOT, 'scan/tools/wall_looks.py'), 'utf8'), pt = readFileSync(join(ROOT, 'scan/tools/pine_trail.py'), 'utf8'); assert.match(pt, new RegExp(`^NEVER = "${KEPT}"`, 'm')); assert.match(src, /^NEVER = PT\.NEVER$/m); assert.match(src, /if NEVER in ids \+ there:/); assert.match(src, /if n == NEVER:/); assert.match(src, /if NEVER in \[a for a, _ in D\["walks"\]\]:/);
+ }
++{ // GROUND DOTS ASKED ALIKE FROM OVER AND UNDER (6.129): a map of it is never made with the walk kept unread; the task reads the two maps it is given and nothing else, its self-test first; off by default. The rule itself: scan/tools/ground_even_yard.py
++  const lay = (at) => { writeFileSync(join(at, 'm1-dirs.txt'), ` m1-${WALKS[0]}\nm1-${KEPT}\nm1-${WALKS[1]}\n`); for (const w of [...WALKS, KEPT]) for (const p of ['m1', 'raw', 'mend']) mkdirSync(join(at, `${p}-${w}`)); };
++  for (const word of ['ground-even', 'even-why']) { let r = run('tune-make.sh', [WALKS[0], 'maps-x', `study=default+asked-share+${word}`], {}, lay); assert.equal(r.code, 1); assert.match(r.out, /the walk kept unread is among the walks/); assert.ok(!/surfaces|tune-move/.test(r.asked)); r = run('tune-make.sh', [WALKS[0], 'maps-x', `study=default+${word}`, `only=${WALKS.join('+')}`], {}, lay); assert.match(r.out, /no map beside the pack/); assert.ok(!r.left.includes(KEPT), r.left); }
++  const E = ['dots', 'even=yes', 'made=wa+wb'], ran = (q) => q.asked.split('\n').filter((l) => /ground_even\.py/.test(l)).map((l) => l.replace(/^.*ground_even\.py /, '')), F = 'beside wa=maps-wa/mapcloud.bin wb=maps-wb/mapcloud.bin';
++  let r = run('tune-measure.sh', E); assert.equal(r.code, 0, r.out); assert.deepEqual(ran(r), ['--selftest', F]); r = run('tune-measure.sh', [...E, 'clean=c2', 'tie=tlm']); assert.deepEqual(ran(r), ['--selftest', `${F} --twin got/c2-clean.npz got/tlm-twin-map.json`]); assert.ok(!/tune_dots|ground_sheet_judge/.test(r.asked)); assert.notEqual(run('tune-measure.sh', E, { WORDS_BAD: '3' }).code, 0);
++  for (const [w, e, why] of [[['dots', 'even=yes', 'made=wa'], {}, /made=<without the word>/], [[...E, 'sheet=yes'], {}, /no other word of this task/], [[...E, 'clean=c2'], {}, /made=<without the word>/], [E, { BROKEN: '1' }, /SELF-TEST FAILED/], [E, { GONE: 'wb' }, /not kept, or without its 3D view: wb/], [['shapes', 'even=yes', 'made=wa+wb'], {}, /words of the task dots/]]) { r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.ok(!ran(r).some((l) => l.startsWith('beside'))); }
++  const s = readFileSync(join(ROOT, 'scan/tools/surfaces.py'), 'utf8'), g = readFileSync(join(ROOT, 'scan/tools/ground_even.py'), 'utf8'); assert.ok(!/^STUDY_DEFAULT.*(ground-even|even-why)/m.test(s), 'off by default'); assert.match(g, new RegExp(`^UNREAD = "${KEPT}"`, 'm'));
++}
+ { // the watch is hooked on once, by its word, and the pines' watch does not answer to it
+   const s = readFileSync(join(ROOT, 'scan/tools/surfaces.py'), 'utf8'); assert.match(s, /__import__\("wall_looks"\)\.Watch\(\) if "wall-looks" in STUDY else None/); assert.equal(s.match(/PINES\.looks_at\(/g).length, 1); assert.ok(!/looks_at/.test(readFileSync(join(ROOT, 'scan/tools/pine_trail.py'), 'utf8'))); assert.ok(!/^STUDY_DEFAULT.*wall-looks/m.test(s), 'off by default');
+ }
 diff --git a/scan/tools/asked.py b/scan/tools/asked.py
 index 82e285fa..0b1c2f7b 100644
 --- a/scan/tools/asked.py
@@ -217,12 +366,73 @@ index c29ca7a6..5c333a06 100644
                  if "surface" in STUDY:
                      CLOUD_MAP[-1]["surf"] = (list(ASK_GOOD), sc_a)
                  if CEIL_WORDS & STUDY:
+diff --git a/scan/tools/tune-make.sh b/scan/tools/tune-make.sh
+index 7a38d10e..0300b09d 100644
+--- a/scan/tools/tune-make.sh
++++ b/scan/tools/tune-make.sh
+@@ -30,6 +30,8 @@
+ #   Put it beside a map without it in one run: the last line is S0 of 6.110 and D0 of 6.111. Judged by tune-measure.sh shapes why=split; small_judge.py table <the runs' logs>. small_seen.py, deck_level.py; docs/TWIN-TUNING.md 6.110, 6.111)
+ # (study=default+asked-share+tops+own-line: the same map to the byte but for the 3D file's last part, a byte a dot, how each dot of ground or built stands on its own line of sight, and in the log a line ITS OWN LINE. The page draws it small and faint where a better place stands on that line.
+ #   Judged before anything is made, on a map made with the word surface: tune-measure.sh dots surface=yes, the lines OWN LINE. own_line.py; docs/TWIN-TUNING.md 6.115)
++# (study=default+asked-share+tops+ground-even: the same map to the byte but for which ground dots of the 3D file are doubted, and so which one of a 3 in cube is kept: one under another look's ground is doubted from every side, as one over it always was. +even-why beside it or without it: a print, each walk
++#   left out says whether the dots so doubted are really low. Put it beside a map without it in one run: the last line is 6.129's E0. Judged by tune-measure.sh dots even=yes. ground_even.py; docs/TWIN-TUNING.md 6.129)
+ # (study=default+pines: the same maps to the byte, and beside the 3D file pines.npz, what became of every cell of a plant on its way to the squares and to the dots. Only pines.sh makes and reads it; pine_trail.py; docs/TWIN-TUNING.md 6.123)
+ # (Until 2026-12-23 3 pm UTC the bench passed an empty one, which surfaces.py reads as NONE: the runs of before then
+ # made walls and ground without the live rules. docs/TWIN-TUNING.md 6.12.)
+@@ -55,6 +57,9 @@ DIRS=$(xargs < m1-dirs.txt)      # (S4 writes a space before the first)
+ if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi
+ [ -n "$DIRS" ] || { echo "none of those walks is in the pack"; exit 1; }
+ for W in ${ONLY//+/ }; do case " $DIRS " in *" m1-$W "*) ;; *) echo "only= names $W, which is no walk of this pack: NO MAP IS MADE"; exit 1 ;; esac; done      # (one wrong figure made a map of five walks for one of six)
++if [[ "+$STUDY+" =~ [+](ground-even|even-why)[+] ]]; then      # (nor is this one, 6.129, while it is on the bench)
++  case " $DIRS " in *" m1-1798409126535 "*) echo "ground-even, and the walk kept unread is among the walks: name the others by only=. NO MAP IS MADE"; exit 1 ;; esac; rm -rf m1-1798409126535 raw-1798409126535 mend-1798409126535 mend2-1798409126535
++fi
+ if [[ "+$STUDY+" == *+wall-looks+* ]]; then      # (that print is never made with the walk kept unread, docs/TWIN-TUNING.md 6.118 (8): out of the list by only=, and out of the folder)
+   case " $DIRS " in *" m1-1798409126535 "*) echo "wall-looks, and the walk kept unread is among the walks: name the others by only=. NO MAP IS MADE"; exit 1 ;; esac; rm -rf m1-1798409126535 raw-1798409126535 mend-1798409126535 mend2-1798409126535
+ fi
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 1a7960d2..1c27d89b 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -58,6 +58,8 @@
+ #                         reaches, its bumps and a walk left out, by the dot files alone; then by the twin. The order of made= says what each map stands for. With no clean= (the first lot, which has no twin) step 0 alone, and its last line speaks for that lot only. leave=: walks taken out before anything is counted. A print: nothing is kept, no map reads it. Its self-tests first, under a minute
+ #                         why=level beside sheet=yes (ground_sheet_level.py; the rule and what follows from each answer, frozen: docs/TWIN-TUNING.md 6.128): after all that, WHY the floor stands higher or lower as one surface (D4 of 6.122): D4 in its steps, the faint dots' say, whose middle is the wrong one by the twin's shape,
+ #                         and the surface the dots drawn whole make alone asked the same bars. A print, in no word of 6.122; some two minutes more a map. Without a twin, what the dots alone say
++#                         even=yes made=<without the word>+<with it> [clean=<run> tie=<run>] instead: two maps made alike but for the study word ground-even (ground_even.py; the rule, frozen: docs/TWIN-TUNING.md 6.129): are the ground dots doubted as readily for lying under as over, is no other dot
++#                         touched, and, by the twin, are those drawn whole as near the ground as before. A file holding the walk kept unread is refused. A print, nothing kept, two minutes
+ #                         heights=both beside any of these: the judge asked twice of the same maps, its heights taken off where they belong and as until 2027-01-02, line beside line, and last the lines whose words are others (heights_beside.py; the rule, frozen: docs/TWIN-TUNING.md 6.126). heights=old: the old way alone. Both leave when the old rulings have been told again
+ #   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
+ #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
+@@ -1155,8 +1157,8 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
+ fi
+ GRAPH=""
+-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; sheet=yes) SHEET=yes ;; why=level) LEVELWHY=yes ;; leave=*) LEAVE="${w#*=}" ;; heights=old|heights=both) HEIGHTS="${w#*=}" ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+-[ -z "${SHEET:-}${LEAVE:-}${HEIGHTS:-}${LEVELWHY:-}" ] || [ "$WHAT" = dots ] || { echo "sheet=yes, why=level, leave= and heights= are words of the task dots"; exit 1; }
++for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; sheet=yes) SHEET=yes ;; why=level) LEVELWHY=yes ;; even=yes) EVEN=yes ;; leave=*) LEAVE="${w#*=}" ;; heights=old|heights=both) HEIGHTS="${w#*=}" ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
++[ -z "${SHEET:-}${LEAVE:-}${HEIGHTS:-}${LEVELWHY:-}${EVEN:-}" ] || [ "$WHAT" = dots ] || { echo "sheet=yes, why=level, even=yes, leave= and heights= are words of the task dots"; exit 1; }
+ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run> [hang=yes] [surface=yes] [fill=yes] [heights=old|both]
+   # the judge, whichever: with heights=old its heights taken off as until 2027-01-02, with heights=both once each way and the two prints line beside line (docs/TWIN-TUNING.md 6.126). Its own end is this one's, the old way's only beside it
+   judged() { local C; case "${HEIGHTS:-}" in
+@@ -1166,6 +1168,13 @@ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune
+   [ "${HEIGHTS:-}" != both ] || python -I scan/tools/heights_beside.py --selftest || { echo "THE SELF-TEST FAILED: nothing read"; exit 1; }
+   [ -z "${HEIGHTS:-}" ] || [ -n "$CLEAN" ] || { echo "heights= asks the twin's judge: clean= and tie= with it"; exit 1; }
+   [ -z "${LEVELWHY:-}" ] || { [ -n "${SHEET:-}" ] && [ -z "${HEIGHTS:-}" ]; } || { echo "why=level goes beside sheet=yes, and without heights="; exit 1; }
++  if [ -n "${EVEN:-}" ]; then      # even=yes: GROUND DOTS ASKED ALIKE FROM OVER AND UNDER (docs/TWIN-TUNING.md 6.129, frozen): the map made with the study word ground-even beside the same made without, the first of made= the one without. Nothing is kept: the print is all of it
++    [ -z "${SHEET:-}${LEAVE:-}${LEVELWHY:-}${HEIGHTS:-}${HANG:-}${SURF:-}${FILLED:-}" ] && [[ "$MADE" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}$ && ( -z "$CLEAN$TIE" || ( "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ) ) ]] || { echo "dots even=yes made=<without the word>+<with it> [clean=<run> tie=<run>], and no other word of this task beside it"; exit 1; }
++    python -I scan/tools/ground_even.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt; F=()
++    [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "the twin $CLEAN or its tie $TIE is not kept: NOTHING READ"; exit 1; }
++    for M in ${MADE//+/ }; do { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }; rm -f "got/maps-$M.tar"; F+=("$M=maps-$M/mapcloud.bin"); done
++    python -I scan/tools/ground_even.py beside "${F[@]}" ${CLEAN:+--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"} 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
++  fi
+   if [ -n "${SHEET:-}${LEAVE:-}" ]; then      # sheet=yes: THE GROUND DRAWN AS ONE SURFACE (docs/TWIN-TUNING.md 6.122, frozen): step 0 by the dot files alone, and where clean= and tie= name a twin, step 1 by it. Nothing is kept: the print is all of it
+     [ -n "${SHEET:-}" ] && [ -z "${HANG:-}${SURF:-}${FILLED:-}" ] && [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "${LEAVE:-0000000000000}" =~ ^[0-9]{13}([+][0-9]{13})*$ && ( -z "$CLEAN$TIE" || ( "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ) ) ]] || { echo "dots sheet=yes made=<as live>+<the bundle>[+<told>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]], and no hang=, surface= or fill= beside it"; exit 1; }
+     node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
 diff --git a/scan/tools/ground_even.py b/scan/tools/ground_even.py
 new file mode 100644
-index 00000000..89d1cd13
+index 00000000..99745c18
 --- /dev/null
 +++ b/scan/tools/ground_even.py
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,198 @@
 +#!/usr/bin/env python3
 +"""
 +GROUND DOTS ASKED ALIKE FROM OVER AND FROM UNDER (core session, 2027-01-02; the rule, frozen before any run: docs/TWIN-TUNING.md 6.129). A study word of surfaces.py, OFF.
@@ -249,7 +459,8 @@ index 00000000..89d1cd13
 +TAG = "built things for the fused model"      # (tune-make.sh lets lines with these words through)
 +FT, IN, SQ, TILE = .3048, .0254, .3048, 12
 +OFF, TRUE, LOW = 4 * IN, 3 * IN, 6 * IN       # a dot this far off the floor of the walk left out is off it; one this near is true; how much lower than both its sides a low place lies, the two added
-+RATE, AGAIN, MORE, LOWS, AT80, AT_ENDS, COVER = (2 / 3, 1.5), .9, .05, .05, .13, .2, .99      # the bars, in the order of 6.129 (4)
++RATE, AGAIN, MORE, LOWS, AT80, AT_ENDS, COVER = (3 / 4, 4 / 3), .9, .05, .05, .13, .2, .99      # the bars, in the order of 6.129 (4)
++UNREAD = "1798409126535"                      # the walk kept unread: no file that holds it is read here
 +LEAST = 1000                                  # dots, or the bar is NOT TOLD
 +
 +
@@ -306,7 +517,7 @@ index 00000000..89d1cd13
 +word = lambda ok, told=True: "NOT TOLD" if not told else "HOLDS" if ok else "FAILS"  # noqa: E731
 +
 +
-+def left_out(P, C, walk, spell, looks, ground, say, most=900000):
++def left_out(P, C, walk, spell, looks, ground, say, most=600000):
 +    """Each walk in turn left out: its own ground, from its dots under 13 ft, is the floor the OTHERS' dots are held to, and their shares are told without it. Over and under are asked alike here: no look of the walk left out is asked what it sees past or stops at. -> {bar: word}, and the numbers"""
 +    t0 = time.time(); g = np.flatnonzero(ground); near = g[np.linalg.norm(P[g] - C[g], axis=1) <= ASK.NEAR]; i = np.sort(np.random.default_rng(6129).choice(g, min(len(g), most), replace=False)); W = len(looks)
 +    R = ASK.ask(P[i], C[i], walk[i], spell[i], looks, by=True, ground=np.ones(len(i), bool)); K = ("yes", "through", "short", "eyes", "ethrough", "eshort"); tot = {k: R[k].sum(0) for k in K}; rows = []
@@ -335,7 +546,7 @@ index 00000000..89d1cd13
 +    """tune_dots.py's own reading of the 3D file, and whether it was made with the word"""
 +    import gzip
 +    import json
-+    import tune_dots as TD
++    TD = __import__("tune_dots")      # (the judges are the bench's alone, 3.12: named so, the live update, which comes to this file by surfaces.py, is not taken to read them; tools/py311.test.js)
 +    with gzip.open(path) as f:
 +        b = f.read(8); h = json.loads(f.read(int.from_bytes(b[4:8], "little")))
 +    return dict(TD.read(path), even=h.get("even", ""), grid=h["grid"])
@@ -362,8 +573,7 @@ index 00000000..89d1cd13
 +
 +def by_twin(D, T, M):
 +    """Off the twin: the ground dots drawn whole and every one (tune_dots.py `held`), and of those within 3 in of it, how many are doubted in the twin's low places and elsewhere"""
-+    import ground_sheet_judge as GJ
-+    import tune_dots as TD
++    GJ, TD = __import__("ground_sheet_judge"), __import__("tune_dots")
 +    g = np.flatnonzero(is_ground(D["kind"], D["used"])); f = D["share"][g] < .5; H = TD.held(T, M, dict(P=D["P"][g], used=np.ones(len(g), np.uint8))); r, e = H["ground"]; p3 = lambda x: np.percentile(x, (50, 80, 95)) if len(x) >= 50 else np.full(3, np.nan)  # noqa: E731
 +    G = D["grid"]; zero = H["at"]["zero"]; P = D["P"][g] - [0, 0, zero]; F = Floor(P); Y = np.full((G["h"], G["w"]), np.nan); c, q = (F.k >> 32) - (1 << 30) - G["i0"], (F.k & 0xffffffff) - (1 << 30) - G["j0"]; k = (c >= 0) & (q >= 0) & (c < G["w"]) & (q < G["h"]); Y[q[k], c[k]] = F.h[k]
 +    if not np.isfinite(Y).any():
@@ -377,6 +587,8 @@ index 00000000..89d1cd13
 +    (na, A), (nb, B) = ((n, read(f)) for n, f in (a, b)); W = {}; say(f"GROUND DOTS ASKED ALIKE FROM OVER AND UNDER (docs/TWIN-TUNING.md 6.129): {nb} beside {na}, made without the word. Nothing of the lidar or the twin had a say in which dots are doubted.")
 +    if A["even"] or not B["even"]:
 +        raise SystemExit(f"{na} must be made without ground-even and {nb} with it: NOTHING READ")
++    if any(n == UNREAD for D in (A, B) for n, _ in D["walks"]):
++        raise SystemExit("a file holds the walk kept unread: NOTHING READ")
 +    x, y = others(A), others(B); lost, won = not_in(x, y), not_in(y, x)
 +    W["E0"] = word(not lost); say(f"  E0 WALLS, PLANTS AND THE REST: of {len(x[1]):,} dots that are not ground dots, {lost:,} lost or with another share (must: 0), {won:,} more (a cube that a ground dot, now doubted, gave up): {W['E0']}.")
 +    F, G = of_file(A), of_file(B); nr = lambda v: abs(np.log(max(v, 1e-9)))  # noqa: E731
@@ -387,8 +599,7 @@ index 00000000..89d1cd13
 +    W["E5"] = word(G["bold"] >= COVER * F["bold"]); say(f"  E5 COVER: square feet with a ground dot drawn whole {F['bold']:,} -> {G['bold']:,} (must: {100 * COVER:.0f}% or more): {W['E5']}; with one that half or more of the looks bear out {F['sure']:,} -> {G['sure']:,}; of {F['squares']:,} and {G['squares']:,} with any.")
 +    if twin:
 +        import json
-+        from tune_clean import Clean
-+        T, M = Clean(twin[0]), np.array(json.load(open(twin[1]))["M"], float).reshape(4, 4); f, g = (by_twin(D, T, M) for D in (A, B)); s = lambda v: " / ".join(f"{z:.2f}" for z in v); u = g["bold"] - f["bold"]  # noqa: E731
++        T, M = __import__("tune_clean").Clean(twin[0]), np.array(json.load(open(twin[1]))["M"], float).reshape(4, 4); f, g = (by_twin(D, T, M) for D in (A, B)); s = lambda v: " / ".join(f"{z:.2f}" for z in v); u = g["bold"] - f["bold"]  # noqa: E731
 +        W["E6"] = word(u[1] <= AT80 + 1e-9 and max(u[0], u[2]) <= AT_ENDS + 1e-9, min(f["n"], g["n"]) >= 3000); say(f"  E6 OFF THE TWIN'S GROUND, 50 / 80 / 95 in: drawn whole {s(f['bold'])} -> {s(g['bold'])} (must: at 80 no more than {AT80} farther, its own chance, and {AT_ENDS} at 50 and 95): {W['E6']}. Every one {s(f['every'])} -> {s(g['every'])}.")
 +        W["E8"] = word((g["bold"] < g["every"]).all(), g["n"] >= 3000); say(f"  E8 6.71's rule 3 again: those drawn whole nearer the twin than every ground dot, at all three: {W['E8']}.")
 +        W["E7"] = word(g["low"][1] - f["low"][1] <= 100 * LOWS + 1e-9, min(f["low"][0], g["low"][0]) >= LEAST); say(f"  E7 TRUE LOW GROUND KEPT, by the twin: of the ground dots within 3 in of it, doubted: in a hollow or at the foot of a step, 6 in, {f['low'][1]:.1f}% -> {g['low'][1]:.1f}% of {g['low'][0]:,} (must: {100 * LOWS:.0f} points more at most): {W['E7']}; elsewhere {f['rest'][1]:.1f}% -> {g['rest'][1]:.1f}% of {g['rest'][0]:,}.")
@@ -398,7 +609,7 @@ index 00000000..89d1cd13
 +
 +def against(a, b):
 +    """solids_beside.py, in the making: two maps' folders, the second made with ground-even -> E0 over every file but the 3D view's, and its line; None where that is not what they are"""
-+    import own_ground_judge as OJ
++    OJ = __import__("own_ground_judge")
 +    try:
 +        if any(read(os.path.join(d, "mapcloud.bin"))["even"] != e for d, e in ((a, ""), (b, "ground-even"))):
 +            return None
