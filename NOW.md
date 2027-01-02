@@ -1,3 +1,6 @@
+## 2027-01-02 ~12:10 UTC
+- 6.127 (8) step 1 reader committed in wt10 (rebased); background: npm test, push, run wj1 (S12 shapes, why=faces from=wf1 clean=c2 tie=tlm; log $S/wj1.log). 6.129 workflow wgr07kkuw still building in wt9.
+
 ## 2027-01-02 ~10:45 UTC
 - 6.128 (12): SEVERAL; choice stays off. Workflow 6.129 (asked.py: ground dots heard alike from over and under) in wt9. Owner may say "put it back" (1/3 in): then OFFERED=true + scan deploy.
 
