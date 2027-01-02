@@ -1,3 +1,16 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index e6dbb16c..44093bbb 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -59,7 +59,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   undersides  a roof's edge from the phone's own depth, seen from below: where an eave's underside, gutter or fascia ends (eave_edges.py; the frozen rule docs/TWIN-TUNING.md 6.84): words made=<map> graph=<run> clean=<run> tie=<run> on a lot with a twin, else lot=first; stands=<walk> (that walk's word alone); kept as undersides-<run>.json, and drawn on each walk's photos (eave_look.py: that walk's private part edgelook-undersides.json, shown by /edges.html). draw=<run> alone: only the drawing, of a run already kept (a minute), of all its walks or of those named in walks. carry=yes with the same words: WHOLE roof edges (eave_carry.py; the frozen rule 6.85), those lines carried on by where the building's name ends in photos with no distance there, and edges over held walls by names alone; kept as eave-carry-<run>.json, drawn as edgelook-carry.json; an hour or two; carry=yes draw=<run>: only its drawing. carry=yes why=<run> with that run's own words: two questions of it (eave_why.py; 6.85 (14)): what the carried feet far from the lidar's edge are, where the edge of the rest of the held wall is lost, and the height between walks; judges nothing; kept as eave-why-<run>.json. carry=yes missed=<run> with that run's own words: the edges it missed (eave_missed.py; the frozen rule 6.88): an edge that one walk shows by the building's name and its own depth bears out, a carried edge stopped at a corner, how far off a carried foot may lie; no word when that run does not come out again; kept as eave-missed-<run>.json, drawn as edgelook-missed.json; carry=yes missed=yes draw=<run>: only its drawing; carry=yes together=<run>+<run>+<run>: the one word of three such runs. carry=yes missed=<run> show=<1 to 40> with that run's own words: the photos of the feet still missed, drawn to be looked at (eave_show.py), kept as eave-show-<run>.tar, private, and nothing else; carry=yes locked=<run>+<run>+<run>: three of those, 40 photos at most, in one file locked with scan/tools/look-cert.pem, handed on as the artifact `batch` for a day (the owner's yes to one batch, 2026-12-28)
+ #               (carry=yes with replays=<replay>:<capture>[+..] with=<the six walks' kept run> placed=<the run that put the replays on the map> and that run's own words: what two more walks add (eave_replays.py, docs/TWIN-TUNING.md 6.92 (5)); wrong=<none | 11+14>: which of the eye's stretches 11, 12, 14 and 15 are WRONG WALL; kept as eave-replays-<run>.json, nothing drawn)
+ #   dots     the 3D view's dots against the clean twin (tune_dots.py; docs/TWIN-TUNING.md 6.71): words made=<map>+<map>.. clean=<run> tie=<run>; hang=yes: the strays away from walls, a count and its words (6.103; make's study word asked-far is its other half, and is a print too)
+-#            sheet=yes: the ground drawn as one surface (docs/TWIN-TUNING.md 6.122): words sheet=yes made=<as live>+<the bundle>[+<told>..] and, on the lot with a twin, clean=<run> tie=<run> leave=<walk>; a print, some minutes, nothing kept
++#            sheet=yes: the ground drawn as one surface (docs/TWIN-TUNING.md 6.122): words sheet=yes made=<as live>+<the bundle>[+<told>..] and, on the lot with a twin, clean=<run> tie=<run> leave=<walk>; a print, some minutes, nothing kept. why=level beside it: why the floor stands higher or lower (6.128)
+ #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
+ #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
+ #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
 index 0d9c3430..3ff6cddd 100644
 --- a/scan/public/ground-sheet.js
@@ -57,6 +70,48 @@ index 0d9c3430..3ff6cddd 100644
    for (let c = 0; c < cells; c++) {
      if (to[c] < 0) continue;
      const m = many[c], b = to[c], a = b - m * 3;      // (`to` stands at the square's end now)
+diff --git a/scan/test/ground-sheet.test.js b/scan/test/ground-sheet.test.js
+index 5b8ee252..0db0bfac 100644
+--- a/scan/test/ground-sheet.test.js
++++ b/scan/test/ground-sheet.test.js
+@@ -92,6 +92,10 @@ try {
+   assert.ok(npy('a', 'sort').subarray(k).every((v) => v === 255) && !npy('a', 'on8').subarray(k).some(Boolean)); assert.deepEqual(z('a', 'z8').subarray(0, k), z('b', 'z8')); assert.deepEqual(z('a', 'null8').subarray(0, k), z('b', 'null8')); assert.deepEqual([...z('b', 'z8')], [...groundSheet(readDots(less)).z], 'what the page would draw');
+   // the second try within 4 in is the module's own surface too, its dots picked afresh: none moved over a foot, and not the same ones as within 8 in
+   { const V = readDots(less), G = groundSheet(V, { join: BARS.narrow }), y = z('b', 'z4'), on = npy('b', 'on4'); assert.deepEqual([...y], [...G.z]); assert.deepEqual([...on], [...G.on]); assert.ok(y.every((v, i) => Math.abs(v - V.pos[i * 3 + 2]) <= RULE.near * IN)); assert.ok(z('b', 'null4').every((v, i) => on[i] || v === V.pos[i * 3 + 2])); assert.equal(R.said[1].join4.reach, G.on.reduce((s, v, i) => s + (G.sort[i] === 1 ? v : 0), 0) / G.sort.filter((v) => v === 1).length); }
++  // --level (6.128): the surface the dots drawn whole make alone is told and written beside, and nothing of the map's own word, lines or files is another
++  { const W = made(...lot(() => 0, { per: 4 })); for (let i = 0; i < W.hdr.n; i += 7) { W.asked[i] = 40; W.pos[i * 3 + 2] += 10; } const f = put('faint.bin', file(W)), go = (o, level) => { const s = []; return [main(join(d, o), [], [['b', f]], (v) => s.push(v), false, level), s]; }, [, plain] = go('pl', false), [L, s5] = go('lv', true), V = readDots(f), G = groundSheet(V, { voters: Uint8Array.from(V.asked, (v) => (v >= 100 ? 1 : 0)) });
++    assert.deepEqual(s5.filter((v) => !/^ {2}b(-bold, |: BESIDE IT)/.test(v)), plain); assert.ok(s5.length > plain.length + 5 && L.said[0].bold.word === 'HOLDS' && Math.max(...s5.map((v) => v.length)) < 890);
++    const rd = (o, nm, k) => { const b = readFileSync(join(d, o, nm, `${k}.npy`)); return b.subarray(10 + b.readUInt16LE(8)); }, same = (x, y) => assert.ok(x.equals(Buffer.from(y.buffer, y.byteOffset, y.byteLength))); same(rd('lv', 'b-bold', 'z8'), G.z); same(rd('lv', 'b-bold', 'mid'), G.mid); for (const k of ['z8', 'on8', 'mid', 'null8', 'z4']) assert.ok(rd('lv', 'b', k).equals(rd('pl', 'b', k)), k); same(rd('lv', 'b', 'sq'), G.sq); assert.ok(quantiles([...groundSheet(V).mid].map((v, c) => v - G.mid[c]).filter((v) => !Number.isNaN(v)), [0.5])[0] > 0.3, 'the faint ones pull the floor up'); }
+   // a map that fails is not written out, and both failing closes it
+   const bad = put('bad.bin', file(made(...lot(() => 0, { per: 0.5 })))), s2 = [], Q = main(join(d, 'q'), [], [['a', bad], ['b', bad]], (v) => s2.push(v)); assert.ok(!Q.ask && /CLOSED \(6\.122 \(3\)\): the twin is not asked/.test(s2.at(-1))); assert.throws(() => readFileSync(join(d, 'q', 'a', 'on8.npy')));
+   // A LOT WITH NO TWIN: two maps that fail close nothing, for the page hangs on the other lot; one that holds is named by the kind of file it is
+@@ -108,5 +112,10 @@ try {
+   const src = (p) => readFileSync(new URL(p, import.meta.url), 'utf8'), mod = src('../public/ground-sheet.js'); assert.ok(!/\b(document|window|fetch|THREE)\b|^import/m.test(mod.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.match(src('../public/together-view.js'), /bool weak = asked < 99\.5;/); assert.match(src('../tools/ground-sheet.mjs'), /const FAINT = 100;/);
+   for (const p of ['../tools/surfaces.py', '../public/app.js', '../../public/lib/walk-ground.js', '../../public/shade/fuse.js']) assert.ok(!/ground-sheet/.test(src(p)), p); assert.ok(!/RULE|12 \* IN|\bjoin(ed)?\(mid/.test(src('../tools/ground_sheet_judge.py')), 'no second copy of the surface in Python (D5 reads anew which dots are ground, and how far one may move, as a check)');
+ }
++{
++  // WHO HAS A SAY (6.128): a dot without one is pressed like the rest and moves no piece's height or colour; a square of none but such has no piece, and is still counted among those that hold a ground dot
++  const D = [...[...Array(6)].map(() => [5.5, 5.5, 0]), ...[...Array(5)].map(() => [5.5, 5.5, 6, 1, 1, 40]), ...[...Array(6)].map(() => [9.5, 9.5, 3, 1, 1, 40])], T = made(D, [['1', D.length]]), v = Uint8Array.from(T.asked, (a) => (a >= 100 ? 1 : 0)), at5 = (o) => { const G = groundSheet(T, o); return [G.mid[5 * N + 5], G.mid[9 * N + 9], ...G.on.subarray(4, 8)]; };
++  T.hdr.n = D.length; assert.deepEqual(at5({ voters: v }), [0, NaN, 1, 1, 1, 1]); assert.deepEqual(at5({}), at5({ voters: new Uint8Array(D.length).fill(1) })); assert.equal(stepZero(T, [], false, v).holds, stepZero(T).holds); assert.equal(stepZero(T, [], false, v).holds, 2); assert.equal(tints(T, groundSheet(T, { voters: v }))[(5 * N + 5) * 3 + 2], 50);
++}
+ assert.deepEqual([...joined(Float32Array.of(0, 20, NaN, 10), 2, 2, 8)].slice(0, 8).map((v) => +v.toFixed(3)), [0, 10, 0, 10, 10, 20, 10, 15], 'corners by hand');
+ console.log('ground-sheet.test.js: ok');
+diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
+index ea4440b9..59ec3580 100644
+--- a/scan/test/wall-looks.test.js
++++ b/scan/test/wall-looks.test.js
+@@ -44,6 +44,11 @@ for (const [w, e, why] of [[WORDS, { BROKEN: '1' }, /SELF-TEST FAILED/], [WORDS,
+   r = run('tune-measure.sh', [...DOTS, 'hang=yes', 'heights=both']); assert.equal(r.code, 0, r.out); assert.deepEqual(judge(r).slice(0, 2), ['tune_dots--hang', 'OLD tune_dots--hang']); assert.match(judge(r)[2], /heights_beside/); r = run('tune-measure.sh', ['dots', 'sheet=yes', ...DOTS.slice(1), 'heights=both']); assert.deepEqual(judge(r).slice(0, 2), ['ground_sheet_judge', 'OLD ground_sheet_judge'], r.out);
+   for (const [w, e, why] of [[[...DOTS, 'heights=new'], {}, /not a word this knows/], [['shapes', ...DOTS.slice(1), 'heights=both'], {}, /words of the task dots/], [['dots', 'sheet=yes', 'made=wa+wb', 'heights=both'], {}, /clean= and tie= with it/], [DOTS, { BROKEN: '1' }, /SELF-TEST FAILED/]]) { r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.deepEqual(judge(r), [], 'nothing is judged'); }
+   for (const more of [[], ['heights=old'], ['heights=both'], ['hang=yes'], ['fill=yes'], ['fill=yes', 'heights=both']]) { r = run('tune-measure.sh', [...DOTS, ...more], { WORDS_BAD: '3' }); assert.notEqual(r.code, 0, `a judge that died ends green: ${more}`); assert.match(r.out, /selftest OK/); assert.ok(judge(r).length, 'it was asked'); r = run('tune-measure.sh', [...DOTS, ...more]); assert.equal(r.code, 0, r.out); }
++  // why=level (6.128): after the judge's own print and only then, its self-test before anything is read, with the twin and without one; never beside another word
++  const S = ['dots', 'sheet=yes', 'why=level', 'made=wa+wb'], ran = (q) => q.asked.split('\n').filter((l) => /ground[-_]sheet/.test(l) && !/test/.test(l)).map((l) => l.replace(/^.*scan\/tools\//, '')), KEEP = `leave=${KEPT}`;
++  r = run('tune-measure.sh', [...S, 'clean=c2', 'tie=tlm', KEEP]); assert.equal(r.code, 0, r.out); const F = 'wa=maps-wa/mapcloud.bin wb=maps-wb/mapcloud.bin'; assert.deepEqual(ran(r), [`ground-sheet.mjs sheet --level --leave ${KEPT} ${F}`, `ground_sheet_judge.py got/c2-clean.npz got/tlm-twin-map.json sheet ${F}`, `ground_sheet_level.py sheet ${F} --twin got/c2-clean.npz got/tlm-twin-map.json --leave ${KEPT}`]); assert.match(r.out, /no near looks are kept beside it/);
++  r = run('tune-measure.sh', S); assert.equal(r.code, 0, r.out); assert.deepEqual(ran(r), [`ground-sheet.mjs sheet --alone --level ${F}`, `ground_sheet_level.py sheet ${F}`]); r = run('tune-measure.sh', S.filter((w) => w !== 'why=level')); assert.deepEqual(ran(r), [`ground-sheet.mjs sheet --alone ${F}`], 'without the word as it was');
++  r = run('tune-measure.sh', [...S, 'clean=c2', 'tie=tlm'], { WORDS_BAD: '3' }); assert.equal(r.code, 3); assert.equal(ran(r).length, 2, 'a judge that died: nothing more is asked'); for (const [w, e, why] of [[[...S, 'clean=c2', 'tie=tlm', 'heights=both'], {}, /without heights=/], [[...DOTS, 'why=level'], {}, /beside sheet=yes/], [S, { BROKEN: '1' }, /SELF-TEST FAILED/]]) { r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0); assert.match(r.out, why); assert.deepEqual(ran(r), []); }
+   for (const f of ['tune_dots', 'wall_dots_why', 'wall_looks', 'own_line', 'own_heights_judge', 'ground_sheet_judge', 'fill_learnt']) assert.ok(!/- \[0, [^,\n]*(zero|far)[^,\n]*, 0\]/.test(readFileSync(join(ROOT, `scan/tools/${f}.py`), 'utf8')), `${f}: a height taken off along the twin's upright again`);
+ }
+ { // the map it wants: never with the walk kept unread, and its folders are gone before anything is done with the others
 diff --git a/scan/tools/ground-sheet.mjs b/scan/tools/ground-sheet.mjs
 index 801cb473..62b14188 100644
 --- a/scan/tools/ground-sheet.mjs
@@ -173,6 +228,54 @@ index 801cb473..62b14188 100644
 +  if (!dir || !maps.length) { console.log('ground-sheet.mjs <folder> [--alone] [--level] [--leave <walk>] <name>=<mapcloud.bin> ...'); process.exit(1); }
 +  try { main(dir, leave, maps, console.log, alone, level); } catch (e) { console.log(/^(NOT A FILE|REFUSED)/.test(e.message) ? e.message : `IT STOPPED: ${e.name}, line ${(e.stack.match(/ground-sheet\.mjs:(\d+)/) || [])[1] || '?'}`); process.exit(1); }
  }
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index afd86c04..519be37d 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -56,6 +56,8 @@
+ #                         surface=yes instead: ONE SURFACE OF THE WALKS (the map made with the study word surface): its patches, and the seeds they began from, against today's bold dots by the rules T0 to T6 of docs/TWIN-TUNING.md 6.105 (frozen there), and what follows by them. One map a run
+ #                         sheet=yes made=<as live>+<the bundle>[+<told alone>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]] instead: THE GROUND DRAWN AS ONE SURFACE (ground-sheet.mjs, ground_sheet_judge.py; the rule, frozen: docs/TWIN-TUNING.md 6.122; no number of it is a word): how much of it the surface
+ #                         reaches, its bumps and a walk left out, by the dot files alone; then by the twin. The order of made= says what each map stands for. With no clean= (the first lot, which has no twin) step 0 alone, and its last line speaks for that lot only. leave=: walks taken out before anything is counted. A print: nothing is kept, no map reads it. Its self-tests first, under a minute
++#                         why=level beside sheet=yes (ground_sheet_level.py; the rule and what follows from each answer, frozen: docs/TWIN-TUNING.md 6.128): after all that, WHY the floor stands higher or lower as one surface (D4 of 6.122): D4 in its steps, the faint dots' say, whose middle is the wrong one by the twin's shape,
++#                         and the surface the dots drawn whole make alone asked the same bars. A print, in no word of 6.122; some two minutes more a map. Without a twin, what the dots alone say
+ #                         heights=both beside any of these: the judge asked twice of the same maps, its heights taken off where they belong and as until 2027-01-02, line beside line, and last the lines whose words are others (heights_beside.py; the rule, frozen: docs/TWIN-TUNING.md 6.126). heights=old: the old way alone. Both leave when the old rulings have been told again
+ #   tune-measure.sh trunks graph=<run> clean=<run> [tie=<run>] [taps=<walk>] [selftest=no]    does the phone's raw depth hold a tree trunk at all? Asked where one is KNOWN to stand (trunk_probe.py; the rule, frozen: docs/TWIN-TUNING.md 6.83; no number of it is a word): the clean twin's uprights,
+ #                         on the lot's walks where that graph has them, and the trunks the owner tapped on the walk taps= names, in its own frame (fetched as the phone sent it, its old grids put right by tune_lag.py and kept: lag-<walk>.npz, mend-<walk>.tar). Nothing is searched for, no lidar is read. Kept as trunkprobe-<run>.json (private: places)
+@@ -1147,8 +1149,8 @@ if [ "$WHAT" = undersides ]; then   # a roof's edge from the phone's own depth,
+   ! grep -q '"word": "VOID"' "$KIND-$RUN.json" || { echo "ALL OF IT IS VOID: nothing was asked, and it is no STOP"; exit 1; }; exit 0
+ fi
+ GRAPH=""
+-for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; sheet=yes) SHEET=yes ;; leave=*) LEAVE="${w#*=}" ;; heights=old|heights=both) HEIGHTS="${w#*=}" ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
+-[ -z "${SHEET:-}${LEAVE:-}${HEIGHTS:-}" ] || [ "$WHAT" = dots ] || { echo "sheet=yes, leave= and heights= are words of the task dots"; exit 1; }
++for w in "$@"; do case "$w" in graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; placed=*) PLACED="${w#*=}" ;; made=*) MADE="${w#*=}" ;; learn=*) LEARN="${w#*=}" ;; level=yes) LEVEL="--level" ;; sure=*) SURE="${w#*=}" ;; rule=*) RULE="${w#*=}" ;; evidence=*) EVID="${w#*=}" ;; only=*) ONLY="${w#*=}" ;; airrules=yes) AIRR="--air-rules" ;; photo=yes) PHOTO="--photo" ;; lockbox=yes) LOCKBOX="--lockbox" ;; bent=yes) BENT="--bent" ;; selftest=yes) SELF=yes ;; hang=yes) HANG=yes ;; surface=yes) SURF=yes ;; fill=yes) FILLED=yes ;; sheet=yes) SHEET=yes ;; why=level) LEVELWHY=yes ;; leave=*) LEAVE="${w#*=}" ;; heights=old|heights=both) HEIGHTS="${w#*=}" ;; beside=yes) ASIDE=(--beside) ;; *) echo "not a word this knows: $w"; exit 1 ;; esac; done
++[ -z "${SHEET:-}${LEAVE:-}${HEIGHTS:-}${LEVELWHY:-}" ] || [ "$WHAT" = dots ] || { echo "sheet=yes, why=level, leave= and heights= are words of the task dots"; exit 1; }
+ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune_dots.py): made=<map>+<map>.. clean=<run> tie=<run> [hang=yes] [surface=yes] [fill=yes] [heights=old|both]
+   # the judge, whichever: with heights=old its heights taken off as until 2027-01-02, with heights=both once each way and the two prints line beside line (docs/TWIN-TUNING.md 6.126). Its own end is this one's, the old way's only beside it
+   judged() { local C; case "${HEIGHTS:-}" in
+@@ -1157,15 +1159,19 @@ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune
+     *) echo "THE HEIGHTS are taken off along the map's own upright, as since 2027-01-02 (docs/TWIN-TUNING.md 6.126): no number here is to be set beside one printed before."; python -I "$@" 2>&1 | cut -c1-890; return "${PIPESTATUS[0]}" ;; esac; }
+   [ "${HEIGHTS:-}" != both ] || python -I scan/tools/heights_beside.py --selftest || { echo "THE SELF-TEST FAILED: nothing read"; exit 1; }
+   [ -z "${HEIGHTS:-}" ] || [ -n "$CLEAN" ] || { echo "heights= asks the twin's judge: clean= and tie= with it"; exit 1; }
++  [ -z "${LEVELWHY:-}" ] || { [ -n "${SHEET:-}" ] && [ -z "${HEIGHTS:-}" ]; } || { echo "why=level goes beside sheet=yes, and without heights="; exit 1; }
+   if [ -n "${SHEET:-}${LEAVE:-}" ]; then      # sheet=yes: THE GROUND DRAWN AS ONE SURFACE (docs/TWIN-TUNING.md 6.122, frozen): step 0 by the dot files alone, and where clean= and tie= name a twin, step 1 by it. Nothing is kept: the print is all of it
+     [ -n "${SHEET:-}" ] && [ -z "${HANG:-}${SURF:-}${FILLED:-}" ] && [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "${LEAVE:-0000000000000}" =~ ^[0-9]{13}([+][0-9]{13})*$ && ( -z "$CLEAN$TIE" || ( "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ) ) ]] || { echo "dots sheet=yes made=<as live>+<the bundle>[+<told>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]], and no hang=, surface= or fill= beside it"; exit 1; }
+     node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
+     if [ -n "$CLEAN" ]; then python -I scan/tools/ground_sheet_judge.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt; fi; F=()
+     [ -z "$CLEAN" ] || node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "the twin $CLEAN or its tie $TIE is not kept: NOTHING READ"; exit 1; }
+-    for M in ${MADE//+/ }; do { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }; rm -f "got/maps-$M.tar"; F+=("$M=maps-$M/mapcloud.bin"); done
+-    ALONE=(); [ -n "$CLEAN" ] || ALONE=(--alone); node scan/tools/ground-sheet.mjs sheet "${ALONE[@]}" ${LEAVE:+--leave "$LEAVE"} "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+-    [ -n "$CLEAN" ] || exit 0      # (no twin: step 0 is all, and its last line says what follows)
+-    judged scan/tools/ground_sheet_judge.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" sheet "${F[@]}"; exit $?
++    LV=(); if [ -n "${LEVELWHY:-}" ]; then LV=(--level); python -I scan/tools/ground_sheet_level.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt; fi
++    for M in ${MADE//+/ }; do { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }; [ -z "${LEVELWHY:-}" ] || tar -xf "got/maps-$M.tar" "maps-$M/ground-passes.json" 2> /dev/null || echo "  $M: no near looks are kept beside it"; rm -f "got/maps-$M.tar"; F+=("$M=maps-$M/mapcloud.bin"); done
++    ALONE=(); [ -n "$CLEAN" ] || ALONE=(--alone); node scan/tools/ground-sheet.mjs sheet "${ALONE[@]}" "${LV[@]}" ${LEAVE:+--leave "$LEAVE"} "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
++    C=0; [ -z "$CLEAN" ] || { judged scan/tools/ground_sheet_judge.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" sheet "${F[@]}"; C=$?; }      # (no twin: step 0 is all, and its last line says what follows)
++    # why=level: WHY THE FLOOR STANDS HIGHER OR LOWER (docs/TWIN-TUNING.md 6.128, frozen): after the judge's own print, in no word of it
++    [ -n "${LEVELWHY:-}" ] && [ "$C" = 0 ] || exit "$C"; echo "=============================================================="
++    python -I scan/tools/ground_sheet_level.py sheet "${F[@]}" ${CLEAN:+--twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json"} ${LEAVE:+--leave "$LEAVE"} 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
+   fi
+   [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>+<map>.. clean=<run> tie=<run>"; exit 1; }
+   [[ -z "${FILLED:-}" || ( "$MADE" == *+* && -z "${HANG:-}${SURF:-}" ) ]] || { echo "fill=yes wants made=<A>+<B>, and neither hang=yes nor surface=yes beside it"; exit 1; }
 diff --git a/scan/tools/tune_dots.py b/scan/tools/tune_dots.py
 index 342dc51d..4cd37e45 100644
 --- a/scan/tools/tune_dots.py
@@ -204,10 +307,10 @@ index 342dc51d..4cd37e45 100644
      F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - zero * up; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
 diff --git a/scan/tools/ground_sheet_level.py b/scan/tools/ground_sheet_level.py
 new file mode 100644
-index 00000000..cb19f556
+index 00000000..e6eb933d
 --- /dev/null
 +++ b/scan/tools/ground_sheet_level.py
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,206 @@
 +#!/usr/bin/env python3
 +"""
 +WHY THE GROUND DRAWN AS ONE SURFACE STANDS HIGHER THAN THE DOTS (core session, 2027-01-02; the rule and what follows from each answer, frozen before any run: docs/TWIN-TUNING.md 6.128). A print: no map changes, and D4 of 6.122 and its bar stay what they are.
@@ -218,10 +321,10 @@ index 00000000..cb19f556
 +D4 is the middle of one heap of dots less the middle of another: TODAY, the dots the page draws whole (the BOLD: half or more of the other looks bear them out, or nobody else looked), against DRAWN, those and the FAINT ones on the surface. So it is taken apart here:
 +  1  in steps that add up to it, by the twin, with the twin's step squares out of the zero and in it
 +  2  without any twin: how far the usual bold dot is moved, and how much of that is the faint dots' say in the middles
-+  3  without any twin: which of the two heaps is lopsided. asked.py calls a dot faint from every side where it stands over another look's ground, and only from its own side where it lies under it: so strays as many over as under leave the
-+     bold lopsided and the whole even; strays that are more over the floor leave the whole lopsided and the bold even
++  3  without any twin, TOLD and in no word: how many dots stray over the floor and under it, the bold and the faint apart. asked.py calls a dot faint from every side where it stands over another look's ground, and
++     only from its own side where it lies under it; so strays as many over as under leave the bold a heap that leans low. No word: a count of lopsidedness was tried and is fooled where the walks' floors lie apart (6.128 (6))
 +  4  where, from place to place, the faint dots pull the floor, whether the twin's shape goes with them or stays with the bold
-+  5  that second surface asked all of 6.122's bars (its mend, if 3 and 4 say the faint dots pull the floor wrong)
++  5  that second surface asked all of 6.122's bars (its mend, if 4 says the faint dots pull the floor wrong)
 +Inches, + is up. The near looks of ground-passes.json, where they are kept beside the map, are a second witness of 4, told and in no word: they had votes on which dots are faint.
 +"""
 +import base64
@@ -237,11 +340,10 @@ index 00000000..cb19f556
 +import tune_dots as TD  # noqa: E402
 +
 +IN, CM = .0254, 2.54
-+MOVED, SHARE, LEAN, TIMES = .1, 2 / 3, 3, 100      # in: a floor that moved; of D4, what makes a part its cause; how many times as lopsided one heap must be as the other; drawings of whole tiles
++MOVED, SHARE, TIMES = .1, 2 / 3, 100               # in: a floor that moved; of D4, what makes a part its cause; drawings of whole tiles
 +UNREAD = "1798409126535"                           # the walk kept unread: none of its near looks, whatever --leave says
-+TAIL = (3, 12)                                     # 3: in off a heap's own middle; nearer than the first asked.py refuses no dot for its height, past the second the surface moves none
-+CLIP, LEAST, PLACES = 12, 1000, 20                 # 4: in; squares; tiles
-+V_EVEN = {1: "ALL GROUND DOTS LIE EVENLY, THE BOLD DO NOT", -1: "THE BOLD LIE EVENLY, ALL GROUND DOTS DO NOT", 0: "NOT TOLD"}
++TAIL = (3, 12)                                     # 3: in off the surface; nearer than the first asked.py refuses no dot for its height, past the second the surface moves none
++CLIP, LEAST, PLACES, SPLITS = 12, 1000, 20, 6      # 4: in; squares; tiles; how many ways the walks are halved
 +V_TWIN = {1: "THE FLOOR OF ALL DOTS IS THE NEARER", -1: "THE FLOOR OF THE BOLD IS THE NEARER", 0: "NOT TOLD"}
 +
 +
@@ -273,31 +375,35 @@ index 00000000..cb19f556
 +    a, b = np.percentile(v, (5, 95), axis=0); return f"{a:+.2f} to {b:+.2f}"
 +
 +
-+def lopsided(h, e=Anew.BINS):
-+    """How much one side of a heap outweighs the other: of its dots 3 to 12 in off its OWN middle, those over it less those under it, as a share of both. 0: even. h: how many in each of e"""
-+    c = np.r_[0, np.cumsum(h)]; m = np.interp(c[-1] / 2, c, e); a, b, x, y = np.interp((m - TAIL[1], m - TAIL[0], m + TAIL[0], m + TAIL[1]), e, c); return float((y - x - b + a) / max(y - x + b - a, 1e-9))
-+
-+
-+def halves(sq, z, faint, n):
-+    """The dots of every square in two halves by lot -> of each half the middle of its bold dots and how far the faint ones bring the middle of all of them from it; nan where a half has under 3 bold dots. What a square's own few dots do by chance one half does not share with the other"""
-+    coin, out = np.random.default_rng(7).random(len(sq)) < .5, []
-+    for k in (coin, ~coin):
-+        m = []
-+        for q in (k & ~faint, k):
-+            i = np.flatnonzero(q); o = i[np.lexsort((z[i], sq[i]))]; c = np.bincount(sq[o], minlength=n); a = np.cumsum(c) - c; v, t = np.full(n, np.nan), c >= 3; v[t] = (z[o[a[t] + (c[t] - 1) // 2]] + z[o[a[t] + c[t] // 2]]) / 2; m.append(v)
-+        out.append((m[0], m[1] - m[0]))
++def halves(sq, z, faint, who, n):
++    """The walks in two halves by lot, SPLITS times over -> each time, of each half's own dots, the middle of a square's bold ones and how far its faint ones bring the middle of all of them from it; nan where a half has under 3 bold dots there.
++    By WALKS, not by dots: a walk that stands high by itself is found faint for it, one that stands low is not (asked.py). Where it stands the bold are nearer, and the bold as a whole stand low all the same: that pull is no other walk's, so no half shares it with the other, and it does not speak"""
++    walks, r, out = np.unique(who), np.random.default_rng(7), []
++    for _ in range(SPLITS if len(walks) > 1 else 0):
++        side = np.zeros(int(walks.max()) + 1, bool); side[r.permutation(walks)[:len(walks) // 2]] = True; two = []
++        for h in (side[who], ~side[who]):
++            m = []
++            for q in (h & ~faint, h):
++                i = np.flatnonzero(q); o = i[np.lexsort((z[i], sq[i]))]; c = np.bincount(sq[o], minlength=n); a = np.cumsum(c) - c; v, t = np.full(n, np.nan), c >= 3; v[t] = (z[o[a[t] + (c[t] - 1) // 2]] + z[o[a[t] + c[t] // 2]]) / 2; m.append(v)
++            two.append((m[0], m[1] - m[0]))
++        out.append(two)
 +    return out
 +
 +
 +def witness(what, sq, w, H, tile, say):
 +    """4: w what a witness knows of the height of the squares sq. Where, from place to place, the faint dots pull the floor one way, how much of the way does w go with them? Over half, and the surface all make is the nearer; under it, the bold's.
-+    One height a tile is out of everything, so no zero of the witness is used and an even lift of the whole lot is NOT seen here; and each half of a square's dots is asked only with the other half's pull (`halves`), so chance does not speak"""
-+    (b0, d0), (b1, d1) = ((a[sq], d[sq]) for a, d in H); k = np.flatnonzero(np.isfinite(w + b0 + b1)); k = k[np.abs(w[k] - b0[k] - TD.middles(tile[k], w[k] - b0[k])[0]) <= 3 * CLIP] if len(k) else k; U, i, n = np.unique(tile[k], return_inverse=True, return_counts=True); k = k[n[i] >= 20]
-+    if len(k) < LEAST or len(np.unique(tile[k])) < PLACES:
-+        say(f"{what}: {len(k):,} squares in {len(np.unique(tile[k]))} tiles ({LEAST:,} in {PLACES} asked): NOT TOLD."); return 0, np.nan
-+    R = Anew(tile[k]); out = lambda v: v - (np.bincount(R.i, v) / np.bincount(R.i))[R.i]; clip = lambda v: out(np.clip(v - TD.middles(R.i, v)[0], -CLIP, CLIP)); e0, e1, p0, p1 = clip(w[k] - b0[k]), clip(w[k] - b1[k]), out(d0[k]), out(d1[k])  # noqa: E731
-+    top, low = (np.bincount(R.i, v) for v in ((e0 * p1 + e1 * p0) / 2, p0 * p1)); T, L = R.r @ top, R.r @ low; sure = np.percentile(L, 5) > 0; lo, hi = np.percentile(T / np.where(np.abs(L) > 1e-9, L, 1e-9), (5, 95)); g = top.sum() / low.sum(); v = 0 if not sure else 1 if lo > .5 else -1 if hi < .5 else 0
-+    say(f"{what}: {len(k):,} squares in {len(R.u)} tiles, the faint dots' pull differing by {np.sqrt(max(0, low.sum() / len(k))):.2f} in from place to place beyond chance" + (f"; it goes {g:+.2f} of the way with them ({lo:+.2f} to {hi:+.2f}; 0 it stays with the bold, 1 it stands where all ground dots have the floor)" if sure else ", no more than nothing") + f": {V_TWIN[v]}."); return v, g
++    One height a tile is out of everything, so no zero of the witness is used and an even lift of the whole lot is NOT seen here; and each half of the walks is asked only with the other half's pull (`halves`), so neither chance nor one walk by itself speaks"""
++    U, t = np.unique(tile, return_inverse=True); top, low = np.zeros((2, len(U))); many, seen = [], np.zeros(len(U), bool)
++    for (b0, d0), (b1, d1) in (((a[sq], d[sq]) for a, d in two) for two in H):
++        k = np.flatnonzero(np.isfinite(w + b0 + b1)); k = k[np.abs(w[k] - b0[k] - TD.middles(t[k], w[k] - b0[k])[0]) <= 3 * CLIP] if len(k) else k; k = k[np.bincount(t[k], minlength=len(U))[t[k]] >= 20]; i = t[k]; n = np.maximum(np.bincount(i, minlength=len(U)), 1); many.append(len(k)); seen[i] = True
++        if len(k):
++            out = lambda v: v - (np.bincount(i, v, len(U)) / n)[i]; clip = lambda v: out(np.clip(v - TD.middles(i, v)[0], -CLIP, CLIP)); e0, e1, p0, p1 = clip(w[k] - b0[k]), clip(w[k] - b1[k]), out(d0[k]), out(d1[k])  # noqa: E731
++            top += np.bincount(i, (e0 * p1 + e1 * p0) / 2, len(U)); low += np.bincount(i, p0 * p1, len(U))
++    n = int(np.mean(many)) if many else 0
++    if n < LEAST or seen.sum() < PLACES:
++        say(f"{what}: {n:,} squares that two halves of the walks know, in {seen.sum()} tiles ({LEAST:,} in {PLACES} asked): NOT TOLD."); return 0, np.nan
++    r = Anew(np.flatnonzero(seen)).r; T, B = r @ top[seen], r @ low[seen]; sure = np.percentile(B, 5) > 0; lo, hi = np.percentile(T / np.where(np.abs(B) > 1e-9, B, 1e-9), (5, 95)); g = top.sum() / low.sum(); v = 0 if not sure else 1 if lo > .5 else -1 if hi < .5 else 0
++    say(f"{what}: some {n:,} squares in {seen.sum()} tiles, the faint dots' pull that both halves of the walks see differing by {np.sqrt(max(0, low.sum() / sum(many))):.2f} in from place to place" + (f"; it goes {g:+.2f} of the way with them ({lo:+.2f} to {hi:+.2f}; 0 it stays with the bold, 1 it stands where all ground dots have the floor)" if sure else ", no more than chance") + f": {V_TWIN[v]}."); return v, g
 +
 +
 +def near_looks(path, leave, grid, w, h):
@@ -325,30 +431,22 @@ index 00000000..cb19f556
 +    return "SEVERAL"
 +
 +
-+WHO = {"TODAY TOO LOW": "the dots drawn whole are the ones that stand off", "THE SURFACE TOO HIGH": "the faint dots pull it off", "BOTH": "the two witnesses point opposite ways", "NOT TOLD": "neither witness tells"}
-+
-+
-+def who(even, twin):
-+    """Whose middle is the wrong one (written for a D4 that is up; a D4 that is down is the same the other way up)"""
-+    if even * twin < 0:
-+        return "BOTH"
-+    return {1: "TODAY TOO LOW", -1: "THE SURFACE TOO HIGH", 0: "NOT TOLD"}[even or twin]
++WHO = {1: ("THE SURFACE IS RIGHT", "the dots drawn whole are the ones that stand off"), -1: ("THE BOLD ARE RIGHT", "the faint dots pull the surface off"), 0: ("NOT TOLD", "the twin does not tell whose middle is the wrong one")}
 +
 +
 +def level(nm, D, S, V, T=None, M=None, passes=None, leave=(), say=print):
 +    """One map. D: tune_dots `read`; S, V: what ground-sheet.mjs --level wrote of it, all ground dots making the pieces and the bold alone -> its numbers and words"""
-+    at = f"  {nm}: WHY"; g = S["grid"]; h, w = S["mid"].shape; own = np.round(D["P"][:, 2] * 100); use = (D["used"] == 1) & (S["sort"] != 255); faint = S["faint"] > 0; on = S["on8"] > 0; sq = S["sq"]; near = 12 * CM; assert len(own) == len(on) == len(V["on8"]), "not of this file's dots"
++    at = f"  {nm}: WHY"; g = S["grid"]; h, w = S["mid"].shape; own = np.round(D["P"][:, 2] * 100); use = (D["used"] == 1) & (S["sort"] != 255); faint = S["faint"] > 0; on = S["on8"] > 0; sq = S["sq"]; near = GJ.FAR * CM; assert len(own) == len(on) == len(V["on8"]), "not of this file's dots"
 +    tile_of = lambda q: (q // w // 12) * 100003 + q % w // 12; R = dict(name=nm)  # noqa: E731
 +    # 2. no twin: how far the usual bold dot is moved
 +    k = np.flatnonzero(use & ~faint & (S["sort"] == 1) & np.isfinite(S["at"]) & np.isfinite(V["at"])); k = k[(np.abs(S["at"][k] - own[k]) <= near) & (np.abs(V["at"][k] - own[k]) <= near)]; a, b = (S["at"][k] - own[k]) / CM, (V["at"][k] - own[k]) / CM; A = Anew(tile_of(sq[k])); x, y = middle(a), middle(b); Z = np.c_[A.middles(a), A.middles(b)]; R |= dict(by_all=x, by_bold=y)
 +    many = np.bincount(sq[(S["sort"] == 1) & (sq >= 0)], minlength=w * h); few = np.bincount(sq[(S["sort"] == 1) & (sq >= 0) & faint], minlength=w * h); part = (few / np.maximum(many, 1))[sq[k]]; sets = (("none", part == 0), ("under 1 in 10", (part > 0) & (part < .1)), ("1 in 10 to 1 in 4", (part >= .1) & (part < .25)), ("more", part >= .25))
 +    say(f"{at} 2, NO TWIN: the usual dot drawn whole is moved {x:+.2f} in by the surface ({ends(Z[:, 0])}; {len(k):,} dots); by the one the bold make alone {y:+.2f} ({ends(Z[:, 1])}), so the faint dots' say is {x - y:+.2f}. By how many of its square's ground dots are faint: " + "; ".join(f"{t} {middle(a[q]):+.2f} ({q.sum():,})" for t, q in sets if q.sum() >= 300) + ".")
-+    # 3. no twin: which heap is lopsided
-+    k = np.flatnonzero((S["sort"] == 1) & np.isfinite(S["at"])); e = (own[k] - S["at"][k]) / CM; f = faint[k]; A = Anew(tile_of(sq[k])); alone = np.isnan(D["share"][k]); each = lambda v: np.array([lopsided(h) for h in v]); one = lambda v: lopsided(np.histogram(np.clip(v, -39.9, 39.9), A.BINS)[0])  # noqa: E731
-+    al, bo = one(e), one(e[~f]); za, zb = each(A.heaps(e)), each(A.heaps(e[~f], tile_of(sq[k])[~f])); even = 1 if np.percentile(abs(zb) - LEAN * abs(za), 5) > 0 else -1 if np.percentile(abs(za) - LEAN * abs(zb), 5) > 0 else 0; two = lambda q: f"{(e[q] > 3).sum():,} to {(e[q] < -3).sum():,}"; R |= dict(even=even, lop_all=al, lop_bold=bo)  # noqa: E731
-+    say(f"{at} 3, NO TWIN: how far one side of a heap outweighs the other, {TAIL[0]} to {TAIL[1]} in off its own middle, in 100: all ground dots {100 * al:+.1f} ({ends(100 * za)}), the bold {100 * bo:+.1f} ({ends(100 * zb)}): {V_EVEN[even]}. Dots over 3 in above the surface to dots as far below: bold {two(~f & ~alone)}, nobody else looked {two(alone)}, faint {two(f)}.")
++    # 3. no twin: over and under
++    k = np.flatnonzero((S["sort"] == 1) & np.isfinite(S["at"])); e = (own[k] - S["at"][k]) / CM; f = faint[k]; alone = np.isnan(D["share"][k]); two = lambda q: f"{((e[q] > TAIL[0]) & (e[q] <= TAIL[1])).sum():,} over, {((e[q] < -TAIL[0]) & (e[q] >= -TAIL[1])).sum():,} under"  # noqa: E731
++    say(f"{at} 3, NO TWIN, in no word: ground dots {TAIL[0]} to {TAIL[1]} in off the surface: all {two(e == e)}; drawn whole and borne out {two(~f & ~alone)}; drawn whole, nobody else looked {two(alone)}; faint {two(f)}.")
 +    names = np.isin(D["kind"], GJ.THING) & use; say(f"{at}, TOLD: of the dots used as ground {names.sum():,} are named a thing and never move; the faint are {100 * (faint & use).sum() / max(1, use.sum()):.1f}% of them. By walk, in the file's order, faint in 100 and, of those, over to under the surface: " + "; ".join(f"{100 * f[q].mean():.0f}, {(e[q & f] > 0).sum():,} to {(e[q & f] < 0).sum():,}" for q in (who_ == n for who_ in (np.repeat(np.arange(len(D["walks"])), [n for _, n in D["walks"]])[k],) for n in np.unique(who_)) if q.sum() > 300) + ".")
-+    sq_ = np.arange(w * h); ta = tile_of(sq_); cb = V["centre8"].ravel() / CM; twin = 0; k = np.flatnonzero((S["sort"] == 1) & (sq >= 0) & np.isfinite(S["mid"].ravel()[np.maximum(sq, 0)])); H = halves(sq[k], own[k] / CM, faint[k], w * h)
++    sq_ = np.arange(w * h); ta = tile_of(sq_); cb = V["centre8"].ravel() / CM; twin = 0; k = np.flatnonzero((S["sort"] == 1) & (sq >= 0) & np.isfinite(S["mid"].ravel()[np.maximum(sq, 0)])); H = halves(sq[k], own[k] / CM, faint[k], np.repeat(np.arange(len(D["walks"])), [n for _, n in D["walks"]])[k], w * h)
 +    if passes and os.path.exists(passes):
 +        P = near_looks(passes, leave, g, w, h)
 +        if P is None:
@@ -374,15 +472,15 @@ index 00000000..cb19f556
 +            say(f"{at} 1, D4 IN ITS STEPS, the twin's step squares out of the zero: the bold dots laid on the surface they make alone {d[0]:+.2f} in ({ends(E[:, 0])}); the faint given a say in it {d[1]:+.2f} ({ends(E[:, 1])}); the faint counted in {d[2]:+.2f} ({ends(E[:, 2])}); whole centimetres {d[3]:+.2f}: together {D4:+.2f} ({ends(Z[:, -1] - Z[:, 0])}). As the judge has it, step squares in: {R['judged']:+.2f}; the same brought from the other side {R['over']:+.2f} (two answers for one file are the fault of 6.128 (2), no floor's). Step squares hold {off[0][3]:,} of the {off[0][2]:,} dots of today that it judges.")
 +            R["cause"] = cause(D4, d[0], d[1], d[2], R["by_all"], R["by_bold"])
 +        q = np.flatnonzero(np.isfinite(cb)); X = np.c_[(q % w + .5 + g["i0"]) * g["cellM"], (q // w + .5 + g["j0"]) * g["cellM"], cb[q] * IN] @ B[:3, :3].T + B[:3, 3] - z[0] * IN * up; G = T.ground_at(X); y = np.full(w * h, np.nan); ok = G["ok"] & ~T.T["g"]["step"][np.maximum(G["id"], 0)]; y[q[ok]] = cb[q[ok]] - G["err"][ok] / IN; twin, _ = witness(f"{at} 4, THE TWIN'S SHAPE", sq_, y, H, ta, say)
-+    R["twin"] = twin; R["who"] = who(even, twin); return R
++    R["twin"] = twin; return R
 +
 +
 +def word(R, say=print):
 +    """What the table of 6.128 (5) makes of one map's numbers"""
-+    c = R.get("cause"); w = R["who"]; s = f"  {R['name']}: WHY, THE WORD: "
++    c = R.get("cause"); w, why = WHO[R["twin"]]; s = f"  {R['name']}: WHY, THE WORD: "
 +    if c is None:
-+        say(s + f"no twin here, so D4 is not asked; by the dots alone: {w}."); return None, w
-+    t = {"NONE": "with the step squares out of the zero the floor stands within a tenth of an inch", "THE DRAWING": "the surface stands off the very dots that make it: the drawing's own fault, to be mended in ground-sheet.js", "THE FAINT DOTS": f"the say of the faint dots moves it. {w}: {WHO[w]}", "TWO HEAPS": "the usual dot is not moved: D4 is made by which dots are in the two heaps and how wide each is, and by no floor", "SEVERAL": f"no one part makes two thirds of it. By the witnesses: {w}"}[c]
++        say(s + f"no twin here, so neither D4 nor whose middle is the wrong one is told; the dots drawn whole are moved {R['by_all']:+.2f} in, {R['by_all'] - R['by_bold']:+.2f} of it by the faint ones' say."); return None, w
++    t = {"NONE": "with the step squares out of the zero the floor stands within a tenth of an inch", "THE DRAWING": "the surface stands off the very dots that make it: the drawing's own fault, to be mended in ground-sheet.js", "THE FAINT DOTS": f"the say of the faint dots moves it. {w}: {why}", "TWO HEAPS": "the usual dot is not moved: D4 is made by which dots are in the two heaps and how wide each is, and by no floor", "SEVERAL": f"no one part makes two thirds of it. By the twin's shape: {w}"}[c]
 +    say(s + f"{c}: {t}."); return c, w
 +
 +
@@ -404,7 +502,7 @@ index 00000000..cb19f556
 +            O[nm], _, note = GJ.one_map(b["name"], D, V, T, M, dict(J, maps={b["name"]: b}), say); say(f"  {b['name']}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}. (Its D4 says little: its pieces are made of the very dots it is held to.)")
 +        else:
 +            O[nm] = "HOLDS step 0"
-+        say(f"  {nm}: WHY 5, THE SURFACE THE BOLD MAKE ALONE, by 6.122's bars: {O[nm]}. It is the mend only if the word above says THE SURFACE TOO HIGH.")
++        say(f"  {nm}: WHY 5, THE SURFACE THE BOLD MAKE ALONE, by 6.122's bars: {O[nm]}. It is the mend only if the word above says THE BOLD ARE RIGHT.")
 +    return W, N, O
 +
 +
@@ -421,10 +519,10 @@ index 00000000..cb19f556
 +    __import__("ground_sheet_level_yard").selftest() if "--selftest" in sys.argv else main(sys.argv[1:])
 diff --git a/scan/tools/ground_sheet_level_yard.py b/scan/tools/ground_sheet_level_yard.py
 new file mode 100644
-index 00000000..e4f1f6db
+index 00000000..09ac980b
 --- /dev/null
 +++ b/scan/tools/ground_sheet_level_yard.py
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,133 @@
 +#!/usr/bin/env python3
 +"""
 +THE MADE-UP YARDS THAT TRY 6.128 (core session, 2027-01-02; docs/TWIN-TUNING.md 6.128 (6)): each thing that can move D4 put in by itself, through ground-sheet.mjs --level and ground_sheet_level.py whole. No lot's numbers are in it.
@@ -474,7 +572,7 @@ index 00000000..e4f1f6db
 +
 +
 +def strewn(r, x, y, z, q):
-+    """3 faint dots in 4 stand over the floor, everywhere alike, and no dot under it is wrongly bold: nobody can tell this from `asking` but by which heap is lopsided"""
++    """3 faint dots in 4 stand over the floor, everywhere alike, and no dot under it is wrongly bold: nothing here can tell this from `asking`"""
 +    f = r.random(len(z)) < .13; return z + f * IN * np.where(r.random(len(z)) < .75, 1, -1) * r.uniform(2, 9, len(z)), f
 +
 +
@@ -493,7 +591,12 @@ index 00000000..e4f1f6db
 +    t = r.exponential(5, (60, 60)); return z + IN * t[np.floor(x / 12).astype(int) % 60, np.floor(y / 12).astype(int) % 60], r.random(len(z)) < .13
 +
 +
-+CAUSES = dict(none=none, asking=asking, patches=patches, plants=plants, strewn=strewn, one_walk=one_walk, low_bold=low_bold, places=places)
++def floors(r, x, y, z, q):
++    """the asking's lean by whole floors: each walk stands a few inches off by 4 ft places of its own, and where it stands high it is found faint, where low hardly ever. The bold stand too low; a high walk is wrong all the same"""
++    t = r.normal(0, 3, (int(q.max()) + 1, 200, 200)) * IN; t = t[q, np.floor(x / 4).astype(int) % 200, np.floor(y / 4).astype(int) % 200]; return z + t, r.random(len(z)) < np.where(t > 3 * IN, .8, np.where(t < -3 * IN, .05, .03))
++
++
++CAUSES = dict(floors=floors, none=none, asking=asking, patches=patches, plants=plants, strewn=strewn, one_walk=one_walk, low_bold=low_bold, places=places)
 +
 +
 +def planted(d, cause, seed=1, off=0., steps=0., passes=False, **kw):
@@ -531,19 +634,20 @@ index 00000000..e4f1f6db
 +    Y.SIDE = 72
 +
 +    def must(what, cause, why, whose, both=None, **kw):
-+        c, w, R, O, out = go(cause, **kw); say(f"  {what}: {c}, {w}; D4 {R.get('D4', np.nan):+.2f}, of it the heaps {R.get('heap', np.nan):+.2f}, the faint's say {R.get('say', np.nan):+.2f}, counted {R.get('count', np.nan):+.2f}; the bold alone {O}"); assert c == why and w in whose and (both is None or both(R, out)), (what, c, w, R, out); return R
-+    must("nothing wrong", "none", "NONE", ("NOT TOLD",), lambda R, o: abs(R["by_all"]) < .1 and R["even"] == R["twin"] == 0)
-+    must("the asking's lean: the bold stand too low", "asking", "THE FAINT DOTS", ("TODAY TOO LOW",), lambda R, o: R["even"] == 1 and R["say"] > .25 and abs(R["heap"] + R["say"] + R["count"] + R["round"] - R["D4"]) < 1e-6)
-+    must("the same, more of it in some places", "patches", "THE FAINT DOTS", ("TODAY TOO LOW",), lambda R, o: R["even"] == R["twin"] == 1)
-+    must("low plants, rightly faint; near looks beside, one walk's of them wild and not to be read", "plants", "THE FAINT DOTS", ("THE SURFACE TOO HIGH",), lambda R, o: R["twin"] == -1 and any("NEAR LOOKS" in v and "THE FLOOR OF THE BOLD IS THE NEARER" in v for v in o), passes=True)
-+    must("the bold low in places", "low_bold", "NONE", ("TODAY TOO LOW",), lambda R, o: R["twin"] == 1)
-+    must("faint dots strewn over the floor everywhere alike: the place is known, not who is right", "strewn", "THE FAINT DOTS", ("NOT TOLD",))
-+    must("whole 12 ft places lie unevenly on the twin: no floor moved", "places", "TWO HEAPS", ("NOT TOLD",), lambda R, o: abs(R["D4"]) > .15 and abs(R["by_all"]) < .1)
-+    must("the surface itself put up", "none", "THE DRAWING", ("NOT TOLD",), lambda R, o: R["by_bold"] > .3, spoil=higher)
-+    a, b = (must(f"step squares in the twin, the file brought from {t}", "none", "NONE", ("NOT TOLD",), steps=9, off=m) for t, m in (("under", -208.), ("over", 208.)))
++        c, w, R, O, out = go(cause, **kw); say(f"  {what}: {c}, {w}; D4 {R.get('D4', np.nan):+.2f}, of it the heaps {R.get('heap', np.nan):+.2f}, the faint's say {R.get('say', np.nan):+.2f}, counted {R.get('count', np.nan):+.2f}; the bold alone {O}"); assert (why is None or c == why) and w == whose and (both is None or both(R, out)), (what, c, w, R, out); return R
++    must("nothing wrong", "none", "NONE", "NOT TOLD", lambda R, o: abs(R["by_all"]) < .1)
++    must("the asking's lean, everywhere alike: the place is known, not who is right", "asking", "THE FAINT DOTS", "NOT TOLD", lambda R, o: R["say"] > .25 and abs(R["heap"] + R["say"] + R["count"] + R["round"] - R["D4"]) < 1e-6)
++    must("the same, more of it in some places: the bold stand too low", "patches", "THE FAINT DOTS", "THE SURFACE IS RIGHT")
++    must("the asking's lean by whole walks' floors: no walk by itself may say the bold are right", "floors", "THE FAINT DOTS", "NOT TOLD", lambda R, o: R["say"] > .25, own=1., s=2.4)
++    must("low plants, rightly faint; near looks beside, one walk's of them wild and not to be read", "plants", "THE FAINT DOTS", "THE BOLD ARE RIGHT", lambda R, o: any("NEAR LOOKS" in v and "THE FLOOR OF THE BOLD IS THE NEARER" in v for v in o), passes=True)
++    must("the bold low in places", "low_bold", None, "THE SURFACE IS RIGHT")
++    must("faint dots strewn over the floor everywhere alike", "strewn", "THE FAINT DOTS", "NOT TOLD")
++    must("whole 12 ft places lie unevenly on the twin: no floor moved", "places", "TWO HEAPS", "NOT TOLD", lambda R, o: abs(R["D4"]) > .15 and abs(R["by_all"]) < .1)
++    must("the surface itself put up", "none", "THE DRAWING", "NOT TOLD", lambda R, o: R["by_bold"] > .3, spoil=higher)
++    a, b = (must(f"step squares in the twin, the file brought from {t}", "none", "NONE", "NOT TOLD", steps=9, off=m) for t, m in (("under", -208.), ("over", 208.)))
 +    assert a["judged"] < a["D4"] - .05 and b["judged"] > b["D4"] + .05 and abs(a["over"] - b["judged"]) < .02 and abs(a["D4"] - b["D4"]) < .01, ("the zero's two answers", a, b)
-+    c, w, R, O, out = go("asking", twin=False); assert c is None and w == "TODAY TOO LOW" and O == "HOLDS step 0" and not any("BY THE TWIN" in v for v in out), (c, w, O, out); say(f"  the asking's lean on a lot with no twin: {w} by the dots alone; the bold alone {O}")
-+    assert [L.who(*v) for v in ((1, -1), (-1, 1), (0, -1), (1, 0), (1, 1), (0, 0))] == ["BOTH", "BOTH", "THE SURFACE TOO HIGH", "TODAY TOO LOW", "TODAY TOO LOW", "NOT TOLD"] and L.cause(.3, .15, .15, 0, .15, .0) == "SEVERAL" and L.cause(-.3, 0, -.3, 0, -.3, 0) == "THE FAINT DOTS"
++    c, w, R, O, out = go("asking", twin=False); assert c is None and w == "NOT TOLD" and O == "HOLDS step 0" and R["by_all"] - R["by_bold"] > .25 and not any("BY THE TWIN" in v for v in out), (c, w, O, out); say(f"  the asking's lean on a lot with no twin: by the dots alone; the bold alone {O}")
++    assert L.cause(.3, .15, .15, 0, .15, .0) == "SEVERAL" and L.cause(-.3, 0, -.3, 0, -.3, 0) == "THE FAINT DOTS" and L.cause(.3, .3, 0, 0, .3, .3) == "THE DRAWING" and L.cause(.3, .3, 0, 0, -.4, -.4) == "TWO HEAPS"
 +    print("ground_sheet_level selftest: ok")
 +
 +

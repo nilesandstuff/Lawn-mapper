@@ -12,7 +12,7 @@ index e6dbb16c..2454dad7 100644
  #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
  #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index f53ef9e9..b279d4b6 100644
+index f53ef9e9..2bd8e680 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -8089,6 +8089,7 @@ HARD, second lot, whole walls off the clean twin, root mean square with the fart
@@ -115,15 +115,15 @@ index f53ef9e9..b279d4b6 100644
 +#### (6) IF ALL HOLDS, THE PAGE
 +Second lot, trial pages only, off at first: a button "wall faces (trial)" beside "ground as one surface". Words: "Walls drawn through the dots, not measured. About N in 100 feet stand over 6 in off, and the drawing cannot say which. Most buildings lack a side: what was not seen stays open. Walls without a face stay dots. Come closer to see it." N is F2's own count. Shown to the owner; whether it is ever on by itself is their word, asked after the next new walk there.
 +The old property gets no page until a new walk checks it: faces made without that walk, its own 4 ft pieces within 6 in at 50 and 12 at 80, on 60 ft or more.
-+COST PER NEW WALK: $0. The faces are found where the map is made (SPECULATION: about a minute of the free runner, nearly all of it the chance draws), and a side file of some 2 KB a yard is kept; the phone only lays the dots (SPECULATION: under a second). Nothing to weigh against the 10 cents.
++COST PER NEW WALK: $0. The faces are found where the map is made (some 4 minutes for 3 million dots here, nearly all of it the chance draws; SPECULATION: the same on the free runner), and a side file of some 2 KB a yard is kept; the phone only lays the dots (SPECULATION: under a second). Nothing to weigh against the 10 cents.
 +
 +GUESSES, mine: A holds by both 50 in 100 (the five are the risk); B then 85; every bar then 35. All of it about 15 in 100.
-+NOT CHECKED: any real map or its dots; the twin; whether the real files' built dots are named well enough to reach 40; a phone; the page's own code (the eye was reckoned with the page's dot sizes and strengths, not seen on it); step 1's reader, which is not written.
++NOT CHECKED: any real map or its dots; the twin; whether the real files' built dots are named well enough to reach 40; a phone; the page's own code (the eye was reckoned with the page's dot sizes and strengths, not seen on it); step 1's reader, which is not written; the dispatch itself on GitHub, which was tried with stand-ins for the store only; how many built dots the real maps left unused.
 +BUILT AND TRIED 2027-01-02, step 0 (made-up files only):
 +- HARD: the finder in the repository gives what the bench's gave, to the last figure, on two made-up yards; scan/test/wall-faces.test.js holds it to the bench's numbers on a third.
-+- HARD: print B's self-test (@B s here): one wall set exactly comes back within 0.3 in, with its turn, lean and ends; a low one, one with ground on both sides and one named half a plant stay dots, each by its own reason; a yard with 275 ft of wall gives a level of .54, 84 of 100 ft, 2.9 / 4.2 in off at 50 / 80 and nothing where no wall stands; a yard with no wall gives 6 runs, no level and no face.
-+- HARD: print A in the self-test of wall_looks.py (@A s here, all of it): 18 walls planted 2.3 / 3.7 / 6.0 in off at 50 / 80 / 95 come back as 2.1 / 4.0 / 5.8, and by the file alone within 0.3 in of that.
-+- HARD: print B on one made-up file of 3.05 million dots, all ten draws of each way: @T here.
++- HARD: print B's self-test (28 s here): one wall set exactly comes back within 0.3 in, with its turn, lean and ends; a low one, one with ground on both sides and one named half a plant stay dots, each by its own reason; a yard with 275 ft of wall gives a level of .54, 84 of 100 ft, 2.9 / 4.2 in off at 50 / 80 and nothing where no wall stands; a yard with no wall gives 6 runs, no level and no face.
++- HARD: print A in the self-test of wall_looks.py (150 to 195 s here, all of it): 18 walls planted 2.3 / 3.7 / 6.0 in off at 50 / 80 / 95 come back as 2.1 / 4.0 / 5.8, and by the file alone within 0.3 in of that.
++- HARD: print B on one made-up file of 3.05 million dots, all ten draws of each way: 221 s here, on a busy machine. The whole dispatch, SPECULATION: half an hour.
 +FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader is not written.
 diff --git a/package.json b/package.json
 index a6e27a14..8ef22fb1 100644
