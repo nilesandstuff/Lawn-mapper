@@ -8406,3 +8406,17 @@ REVIEWED 2027-01-02, still before any run; no bar, level or strength touched. ME
 - a chance share printed as 10 could stand beside a level that failed at 10.4: a figure more now.
 HARD, made-up files through tune-measure.sh whole with a stand-in for the store: walls as planted, A AND B HOLD; walls 14 in off at random, NOT FLAT ENOUGH (20.3 in at 80); wl0's place taken by a yard with no wall, CANNOT TELL A WALL FROM CHANCE. Print B alone on 3.44 million dots, 1.62 million of them asked, all draws: 181 s here.
 FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader is not written.
+
+#### (7) STEP 0 READ (wf1, S12 53254852842, 2027-01-02, 7 min, $0). THE WORD: A AND B HOLD
+HARD, second lot:
+| | the six (wl6) | the five older (wl5) | today's map (wl0, in no rule) |
+|---|---|---|---|
+| A, each wall at one distance off the twin at 50 / 80 / 95, in, 214 of 214 ft | 1.8 / 7.9 / 10.2 | 1.6 / 7.5 / 16.0 | 2.0 / 8.5 / 21.4 |
+| over 12 in, of 100 ft; the 80 drawn anew, 10 to 90 of 100 | 0; 2.3 to 8.0 | 10; 4.0 to 10.0 | 10; 2.1 to 21.4 |
+| B, the file's own level | .52 | .54 | .54 |
+| drawn: ft, faces; standing alone | 398, 21; 152 ft | 213, 10; 93 ft | 377, 19; 148 ft |
+| open joints that step over 6 in, faces | 4 | 2 | 0 |
+| why other runs stayed dots, ft | under 7 ft seen 121, named else 28, no line 25, ground on both sides 15 | no line 95, under 7 ft 80, named else 14 | no line 124, under 7 ft 80, both sides 28, named else 8 |
+GUESSES: A by both 50, B 85: both came. MIND, said before step 1 is run: the newest walk nearly doubles what is drawn (213 to 398 ft); and 4 of 21 and 2 of 10 faces have a joint left open for its step, where F5 lets one wall in 10 pass. How F5 counts is the bench's own count, by which (5)'s yards were passed, and is not chosen now.
+NEXT: step 1's reader, then its one run on the faces kept by wf1.
+
