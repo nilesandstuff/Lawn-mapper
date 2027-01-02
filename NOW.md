@@ -1,3 +1,6 @@
+## 2027-01-02 ~15:00 UTC
+- 6.129 (12): ground-even holds on 2nd lot, fails 1st (two walks asked 11.3 and 5.5 in low). OFF, not closed. Workflow 6.130 (ask at own-heights) in wt9. gd1-gd4 not run.
+
 ## 2027-01-02 ~13:40 UTC
 - 6.129 (ground-even) committed in wt9, rebased; background: npm test, push, S12 make ge ($S/ge.log) then gu ($S/gu.log), words in $S/even-words.txt. Then READ E10 E11 E12 first; if they hold: dots gd1-gd4 per 6.129 (7).
 
