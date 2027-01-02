@@ -1,3 +1,109 @@
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index 2114eb88..0c38f1b5 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -8157,3 +8157,101 @@ Twelve crowns in 12 separate places, seen from 11 to 33 ft, 11 with a photo of a
+ - MIND: eight of the twelve were picked as having no sign of an evergreen at all. An ELSEWHERE here says that the trees the walks saw best are bare ones; it does not say that the lot has few pines.
+ After the last answer: S12 eyes, run `pqj3`, pack 1798666624082, `judge=pines lot=second`.
+ 
++
++### 6.126 THE JUDGE OF THE 3D VIEW'S DOTS LOOKED 16.7 INCHES ASIDE: MENDED, AND HOW WHAT IT SAID IS TOLD AGAIN (written 2027-01-02, BEFORE ANY RUN; scan/tools/tune_dots.py, wall_dots_why.py, wall_looks.py, heights_beside.py, tune-measure.sh; no map and no page changes)
++HARD = read in a log, in the code, or worked out from numbers the logs print. MADE-UP = drawn yards alone. SPECULATION is said so. Inches and feet, second lot only: the first has no twin.
++
++#### (1) THE FAULT (HARD; found by 6.124 (13), (14))
++The 3D view's file counts heights from the middle of the lot's ground. The twin is tied to a map whose zero is the sea, some 660 ft lower. So a judge must add the lot's own height before it lays a dot in the twin, or take the same height off after.
++tune_dots.py took it off after, and along the wrong line: the TWIN'S upright and not the map's. The twin leans 0.12 degrees. Over 660 ft that is 16.7 in sideways. Every dot of the second lot was judged 16.7 in from where the page draws it, all to one side.
++WHAT HID IT: one middle is taken out a wall and a 12 ft tile of ground before anything is counted. So a wall that faces across the shift lost its own share of it, and flat ground noticed nothing. What was not hidden: which dots were asked of which wall, ground that is not even, a foot of ground low by a step, and above all THIN THINGS, which are looked for within 6 in and were asked 16.7 in away.
++NO MAP WAS EVER TOUCHED. The fault is in a judge. The dots, the walls, the ground, the page and the live map stand where they stood.
++
++#### (2) WHERE IT STOOD, AND WHERE NOT (HARD: each place read)
++| where | the fault |
++|---|---|
++| tune_dots.py held(): the ground's height, sought in four rounds | YES, and inside each round: taken off after the rounds alone, up to 1.5 in of height stays wrong on ground that falls 1 in 10 |
++| tune_dots.py held()'s walls; laid(); haze_of() (the haze count) | YES, three places |
++| wall_dots_why.py one() (W0 to W9 of 6.114), and its made-up yard, which had the same slip and so could not see it | YES, two places |
++| own_line.py (6.115), own_heights_judge.py (6.109), ground_sheet_judge.py (6.122), one_surface.py (6.105), fill_learnt.py's split (6.119) | not in them: they take the heights from tune_dots.py, and so had it and now have the mend |
++| ground_sheet_judge.py's D3 (small steps) | NO. Its order is right; only its zero comes from held() |
++| wall_looks.py (6.124) | NO: it raised the files first. Since today it would be undone twice, so its "as it was" column now asks for the old way by name |
++| wall_five.py, wall_marks.py (the taught net), tune_clean.py, tune_lag.py, tune_depth.py, own_ground_judge.py, the fused score, the light, the lidar's prints | NO: they never read the 3D file's heights, or put them right first. The one exception is the haze count of 6.118 step 0 |
++| the tie's SIZE | left out of the tie on purpose and told apart: no second fault there |
++TWO COUSINS, NOT MENDED HERE:
++- A. scan-twin-clean.yml puts the LIDAR's roofs into the clean twin by the lidar's own placing, which stands some 14 in and 0.4 to 0.5 degrees from the photos' tie. Of the judges only tune_depth.py reads them. The mend is to make those roofs again with the photos' tie: a change to the twin, so it needs its own yes.
++- B. Heights are still READ along the twin's upright: a quarter inch in 10 ft of height. Under everything asked here; left.
++- trunk_probe.py prints one line with both zeros in it. Known since it was written; no rule reads it.
++
++#### (3) THE MEND
++The height is taken off along the map's own upright as the twin sees it (tune_dots.py upright()), in all six places at once. It is the only change to those files' counting.
++THE WORD THAT GIVES THE OLD WAY BACK, off by default: task `dots` of S12 takes `heights=both` (the judge asked twice, each line as it is now and under it as it was, and last a list of the lines whose WORDS are others) or `heights=old`. Both leave the code once (6) is filled in.
++THE SELF-TEST (tune_dots.py selftest_lean, first in every run): a twin that leans 0.12 degrees, heights from 200 m off, ground that falls 1 in 10, one wall the lean runs into and one it runs along. MADE-UP: mended, 0.00 in off at most; the old way 16.6 in aside, 1.7 in in height, 16.6 at the one wall and 0.0 at the other. Each of the places put back by itself fails it, and so does all of it as it was. A failed self-test now stops the run: in the plain `dots` task it was printed and gone over.
++THE OLD WAY IS THE OLD WAY: on a made-up lot with a lean and a far zero, `heights=old` and the code before the mend print the same, byte for byte, plain and with hang=yes.
++
++#### (4) WHAT THE MADE-UP YARDS SAY OF HOW FAR A NUMBER CAN MOVE (MADE-UP; it says what can happen, not what will)
++- D4 of 6.122 (does the floor as a whole stand higher or lower) went from DOWN 0.19 in to UP 0.16: a swing of 0.35. Its bar is 0.3, and nj4 stands at 0.26 up. So that word is truly open.
++- Thin things found near a dot: 24 the old way, 65 mended. So EVERY COUNT OF THIN THINGS SO FAR IS VOID, those that held and those that failed.
++- D1 .31 to .24, D2 .44 to .34; D3 the same. The haze of two maps that are alike: 1.015 to 1.011.
++
++#### (5) THE RULINGS: WHAT EACH COULD BECOME (HARD: the numbers as they stand, by the old way)
++| | what was ruled | the numbers | could it turn |
++|---|---|---|---|
++| A | 6.122, THE GROUND DRAWN AS ONE SURFACE: offered on the page as a trial choice | nj4: D1 .41 (.70), D2 .47 (.75), D3 0.0, D4 UP 0.26 in (0.3) | YES, by D4. The one thing in the owner's hands that hangs on this judge |
++| B | THE BUNDLE (truer ground and own-heights; nj3, nj4), waiting for the owner's yes | ground dots at 80 8.38 to 6.46, .82 of nj1's 7.92 (.95); thin things lost 396, won 371, 0.9% of them net (3) | the ground hardly; the THIN THINGS are void and told for the first time. 6.108's M2, which counts losses alone, failed (2,515 of 2,911) and may pass |
++| C | 6.117, THE DEPTH REPAIR (row G28): BETWEEN | nj8 beside nj4: walls at 80 21.75 to 20.89, .961 (.95 goes on, .99 closes); ground 6.46 to 5.35, .83 | THE WALLS YES, either way. But true walls of the fused map fall by 4 where 3 are let pass, which does not come from the dots: at .95 or less the word is still BETWEEN. Only CLOSED can come new |
++| D | 6.115, OWN-LINE: CLOSED | L1 .82 (.80), L2 .91 (.85), L5 92.6% (95); L3, L4 hold | L1 YES, by little; L2 less likely; L5 is void |
++| E | 6.108, 6.109, OWN-HEIGHTS BY ITSELF: B5 FAILED | 339 lost, 220 won, 4.1% (3); the rest hold | B5 is void. But the bundle has taken its place: nothing waits for it |
++| F | 6.109's CHANCE (C): how far two draws of one map differ | ground at 80 .12, walls .19, middles .28, thin things 116 | ITS NUMBERS WILL, and every gain is held to them. So it is told first |
++| G | 6.114, WHY THE WALLS' DOTS STAND OFF | R6 NO SIGN OF EITHER; W8's one shift 11.3 in (nj0), 15.7 (nj3, nj4), 12.8 (nj8) | R6 WAS WRONG IN SUBSTANCE: that shift was this fault. R3 (.96 to .99 for .85) hardly; R4, R5, R7 are read anew |
++| H | 6.118 step 0, THE HAZE: nj4 1.07 of nj0; nj8 .85 of nj4 | no bar stands on it alone | the numbers a little. K1 to K6 and both CLOSED of the taught net do not use it: THEY STAND |
++| I | 6.103, QUIET DOTS: not built | Q1 ground 7% (10), Q2 walls 93.8% (97), Q3 fails | three would have to turn at once: hardly. Printed by run 4 in any case |
++| J | 6.105, PATCHES: not built | reach 25 and 29% (40) | no: reach is what the walks looked at |
++| K | 6.71, THE SHARE OF LOOKS THAT AGREE: live | walls 21.0 to 14.2, ground 8.3 to 6.5 | no: far from its bar |
++| L | 6.124 (1), "NO WALL FACES NOW" | turned already by wl3, which put the heights right first | nothing to run |
++WHAT STANDS WITHOUT ANY OF THIS: the live map; the walks' ground against one another (own_ground_judge); the fused map's score; G27; the light; the taught net's two closings; all of the first lot.
++
++#### (6) THE RULE FOR TELLING THEM AGAIN, FROZEN
++1. SAME BARS. Each word is read by its own section's bars, in its own section's order, with its own section's table. No bar moves, none is added to a section, and no map is made.
++2. THE OLD COLUMN FIRST. Under `heights=both` the WAS of each map must be what its old log printed. If one number that a word hangs on is not, the kept map or the code is not what it was: that run is VOID and nothing is read of it until it is known why.
++3. THE MEND MUST BE SEEN TO MEND. W8's one shift must be smaller than the old way's in every map asked, and under 8 in. If not, the lean was not the whole of it: nothing of these runs is believed, the live choice of (A) included, until the cause is found. (8 in is set here and now: half the fault, and twice the 4 in that 6.124 found left over.)
++4. NEW ONLY BESIDE NEW. No mended number is set against one of before. So the chance C (run 2) is told before any gain is read against it.
++5. WHAT WAS VOID IS READ AS FOR THE FIRST TIME: the counts of thin things. That is no second chance, for there was no first.
++6. ONCE. These maps, these runs. A number that moves the wrong way is not asked again with other words.
++7. THE OLD ROWS STAY where they are, with "told again, 6.126" and the new number beside them; also docs/SMALL-GAINS.md's G26, G28 and W46.
++
++WHAT FOLLOWS:
++| what comes | what is done |
++|---|---|
++| a CLOSED thing passes now | its own section's table takes over as if it had passed the first time. For own-line: L1 and L2 both hold, or one of them: it is made and shown to the owner, told which. Nothing goes live by this section |
++| a CLOSED thing fails again | it is closed for good on these walks; its row gets the new numbers |
++| BETWEEN, the depth repair | .99 or more: CLOSED. Else BETWEEN stays and G28 is told anew. .95 or less on the walls alone does not carry it: the 4 true walls stand |
++| A WAITING thing fails now, the bundle | it is NOT taken back and not put live either: the owner is told with the question, in plain words, what is lost (thin things, how many of how many). The owner, 2026-12-31: a change clearly better at what it was made for is not closed because a side count moved. If its GROUND fails (M1, or .95 of nj1) that is no side count: it is withdrawn until known why |
++| THE ONE-SURFACE CHOICE fails D4 on nj4 (over 0.3 in) | 6.122's table: no page at all. The choice comes off the trial pages at the next scan deploy and stays off until it is known why the whole floor stands higher or lower. The owner is told |
++| D1 fails | CLOSED for that map, the same deploy. D2 alone, or D3: written beside it, the choice stays |
++| all of A holds | nothing changes on the page; the new numbers go into 6.122 |
++| nothing turns at all | that is a finding: one middle a wall and a tile hid the shift as it was meant to, and the old words stand but for thin things and R6 |
++
++#### (7) THE RUNS, in this order (S12, task `dots`, walks EMPTY, pack 1798666624082, the free runner, $0)
++| run | words | tells | about |
++|---|---|---|---|
++| tg1 | `sheet=yes made=nj0+nj4+nj8 clean=c2 tie=tlm leave=1798409126535 heights=both` | A, the live one | 2 min |
++| tg2 | `made=nk0+nk1+nk2+nk3+nk4+nk5+nk6+nk7+nk8+nk9+nka clean=c2 tie=tlm heights=both` | F, and own-heights' B1 to B7 but B5 | 4 min |
++| tg3 | `made=nj0+nj1+nj3 clean=c2 tie=tlm heights=both` | B's ground and walls; G; H | 5 min |
++| tg4 | `made=nj0+nj1+nj3 clean=c2 tie=tlm hang=yes heights=both` | B's thin things; I | 4 min |
++| tg5 | `made=nj4+nj8 clean=c2 tie=tlm heights=both` | C; H | 4 min |
++| tg6 | `made=nj5 clean=c2 tie=tlm surface=yes heights=both` | D; G with the looks | 7 min |
++Against: gs2 (tg1), dkk1 (tg2), dkb3 and hz2 (tg3), dkb2 (tg4), mnd2 (tg5), old2 (tg6). tg1 alone settles the live one; if rule 3 fails in tg3, stop there. ONE AT A TIME: a task keeps one run waiting and drops the one before it. The times are GUESSES from the old runs' few minutes, the judge now asked twice.
++ONLY IF tg4 puts the bundle's net loss of thin things between 2 and 4%: tg7, tg2's words with `hang=yes`, 8 min, which says how much of such a count is chance.
++TO BE SETTLED BY THE CORE SESSION BEFORE tg2 to tg6: the walk kept unread, 1798409126535, is in the maps nj* and nk*, which were made of seven walks before it was set aside. Only sheet=yes can leave its dots out. tg2 to tg6 ask an old question again of the same dots; no step here reads the walk itself and nothing new is learnt from it, but it IS a judging with its dots in it. If that is not allowed, these five wait for maps made without it, and only tg1 runs.
++
++#### (8) SPECULATION: what I expect, so it can be shown wrong
++A: D4 holds on nj4, 65 in 100 (on the lot the 12 ft tiles are many and its slopes run more ways than one, so the swing should be less than the yard's). B: ground holds, 95; thin things net under 3%, 80; M2's second half passes, 30. C: stays BETWEEN, 85; CLOSED, 5 (the rest: walls at .95 or less, which is BETWEEN too). D: L1 turns, 35; L2, 15; so something to show, 40. W8 falls to 5 in or less, 85. Nothing turns but thin things and R6: 45.
++WHY: most gains should grow a little. A dot set beside the wrong foot of wall adds the same blur to both maps, and that blur goes.
++
++#### (9) NOT CHECKED
++- No number of the lot has been read with the mend: all here is the code, old logs and made-up yards.
++- That the kept maps (nj0, nj1, nj3, nj4, nj5, nj8; nk0 to nka) and the twin's c2 and tlm are still in the store. A missing one stops a run at its head.
++- tg1's two forms, tg3's and tg4's were walked through whole on made-up files with a stand-in for the store; surface=yes and fill=yes only up to the judge's call.
++- How much the lidar's roofs in the clean twin (cousin A) have moved any word of tune_depth.py.
++- The words of scan-tune.yml's own help do not name heights=.
 diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
 index 2de2f8b7..73dda7b4 100644
 --- a/scan/test/wall-looks.test.js
@@ -25,8 +131,33 @@ index 2de2f8b7..73dda7b4 100644
  { // the map it wants: never with the walk kept unread, and its folders are gone before anything is done with the others
    const lay = (at) => { writeFileSync(join(at, 'm1-dirs.txt'), ` m1-${WALKS[0]}\nm1-${KEPT}\nm1-${WALKS[1]}\n`); for (const w of [...WALKS, KEPT]) for (const p of ['m1', 'raw', 'mend']) mkdirSync(join(at, `${p}-${w}`)); };
    for (const w of [['study=default+wall-looks'], ['study=default+wall-looks', `only=${WALKS[0]}+${KEPT}`]]) { const r = run('tune-make.sh', [WALKS[0], 'maps-x', ...w], {}, lay); assert.equal(r.code, 1); assert.match(r.out, /the walk kept unread is among the walks/); assert.ok(!/surfaces|tune-move/.test(r.asked)); }
+diff --git a/scan/tools/ground_sheet_judge.py b/scan/tools/ground_sheet_judge.py
+index 9ac67a8d..338dc25b 100644
+--- a/scan/tools/ground_sheet_judge.py
++++ b/scan/tools/ground_sheet_judge.py
+@@ -138,7 +138,7 @@ def run(clean, tie, folder, maps, say=print):
+     for o in J["maps"]:
+         nm = o["name"]; O[nm] = "FAILS step 0"; W[nm] = {}
+         if o["word"] == "HOLDS":
+-            D = TD.read(maps[nm]); O[nm], W[nm], note = one_map(nm, D, load(folder, o), T, M, said, say); say(f"  {nm}, {o['role']}{', the second form' if o['wide'] else ''}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}."); del D
++            D = TD.read(maps[nm]); TD.mend_seen(nm, T, M, D, say); O[nm], W[nm], note = one_map(nm, D, load(folder, o), T, M, said, say); say(f"  {nm}, {o['role']}{', the second form' if o['wide'] else ''}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}."); del D
+         elif o["word"] == "NOT TOLD":
+             O[nm] = "NOT TOLD by step 0"
+         R[o["role"]] = O[nm]
+diff --git a/scan/tools/ground_sheet_yard.py b/scan/tools/ground_sheet_yard.py
+index a00022b0..3ec8083d 100644
+--- a/scan/tools/ground_sheet_yard.py
++++ b/scan/tools/ground_sheet_yard.py
+@@ -68,6 +68,7 @@ def selftest(say=print):
+     def go(what, role="made", **kw):
+         with tempfile.TemporaryDirectory() as d:
+             m = yard(d, name=role, **kw); ok, log = step0(d, m); assert ok, log; J = json.load(open(f"{d}/sheet/said.json")); o = J["maps"][0]; out = []; O, W, row = GJ.run(f"{d}/clean.npz", f"{d}/map.json", f"{d}/sheet", {role: m}, out.append); assert max(map(len, log + out)) < 890, max(log + out, key=len); say(f"  {what}: step 0 {o['bars']}; step 1 {O.get(role, '-')} {W.get(role, '')}"); return o, O.get(role), W.get(role, {}), log, out, row
++    TD.selftest_lean()      # (6.126: whose zero is whose, before anything hangs on it: with the whole fault put back every yard below still passes, for none of them leans)
+     o, w, W, log, out, row = go("a yard with a bank, a kerb, a terrace, a rock, and a walk 5 ft too high over a third of it"); assert o["bars"] == dict(S1="HOLDS", S2="HOLDS", S3="HOLDS") and not o["wide"] and w == "HOLDS" and set(W[8].values()) == {"HOLDS"} and row.startswith("STEPS 0 AND 1 HOLD AS LIVE"), (o, w, W, log, out); v = next(x for x in out if "D1 NEARER" in x); t, e = (float(v.split(x)[1].split(" / ")[1]) for x in ("TODAY ", "the faint ones too: ")); assert t < .97 * e, ("the faint dots are not in TODAY", v)
+     # each bar of step 0 by itself
+     o, *_, log, out, row = go("too few dots", per=.55, extra=False); assert o["bars"]["S1"] == "FAILS" and row is None and "CLOSED" in log[-1] and "not printed" in out[-1].lower(), (o, log[-1])
 diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
-index b4bef116..a302e305 100755
+index b4bef116..afd86c04 100755
 --- a/scan/tools/tune-measure.sh
 +++ b/scan/tools/tune-measure.sh
 @@ -56,6 +56,7 @@
@@ -57,7 +188,7 @@ index b4bef116..a302e305 100755
    if [ -n "${SHEET:-}${LEAVE:-}" ]; then      # sheet=yes: THE GROUND DRAWN AS ONE SURFACE (docs/TWIN-TUNING.md 6.122, frozen): step 0 by the dot files alone, and where clean= and tie= name a twin, step 1 by it. Nothing is kept: the print is all of it
      [ -n "${SHEET:-}" ] && [ -z "${HANG:-}${SURF:-}${FILLED:-}" ] && [[ "$MADE" =~ ^[a-z0-9]{1,20}([+][a-z0-9]{1,20})*$ && "${LEAVE:-0000000000000}" =~ ^[0-9]{13}([+][0-9]{13})*$ && ( -z "$CLEAN$TIE" || ( "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ ) ) ]] || { echo "dots sheet=yes made=<as live>+<the bundle>[+<told>..] [clean=<run> tie=<run>] [leave=<walk>[+<walk>..]], and no hang=, surface= or fill= beside it"; exit 1; }
      node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
-@@ -1157,25 +1165,25 @@ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune
+@@ -1157,26 +1165,26 @@ if [ "$WHAT" = dots ]; then    # the 3D view's dots against the clean twin (tune
      for M in ${MADE//+/ }; do { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }; rm -f "got/maps-$M.tar"; F+=("$M=maps-$M/mapcloud.bin"); done
      ALONE=(); [ -n "$CLEAN" ] || ALONE=(--alone); node scan/tools/ground-sheet.mjs sheet "${ALONE[@]}" ${LEAVE:+--leave "$LEAVE"} "${F[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
      [ -n "$CLEAN" ] || exit 0      # (no twin: step 0 is all, and its last line says what follows)
@@ -80,17 +211,19 @@ index b4bef116..a302e305 100755
 +    judged scan/tools/tune_dots.py --surface "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "got/$CLEAN-air-locked.npz" "got/$CLEAN-air-second.npz" "maps-$MADE/mapcloud.bin" "maps-$MADE/surface.npz"; exit $?
    fi
 -  python -I scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}" 2>&1 | cut -c1-890
-+  judged scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}"
++  judged scan/tools/tune_dots.py "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]}"; C=$?      # (a judge that died is this run's end too: until 6.126 it ended green)
    # fill=yes: after all that, of the second map beside the first (A+B), whose haze it was: by walk, and by the photos the bars asked and the rest (docs/TWIN-TUNING.md 6.119 (7), (14)). A third that is B without the newest walk's new depth (fill=<run>+part) tells whose the gain is; any other is passed over
    if [ -n "${FILLED:-}" ]; then
      [ "$(tr '+' '\n' <<< "$MADE" | wc -l)" = "${#F[@]}" ] || { echo "not every map of $MADE is kept: whose haze it was is not asked"; exit 1; }
 -    python -I scan/tools/fill_learnt.py split "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]%/mapcloud.bin}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
-+    judged scan/tools/fill_learnt.py split "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]%/mapcloud.bin}"; exit $?
-   fi; exit 0
+-  fi; exit 0
++    judged scan/tools/fill_learnt.py split "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "${F[@]%/mapcloud.bin}" || C=$?; exit "$C"
++  fi; exit "$C"
  fi
  if [ "$WHAT" = onphoto ]; then # the walks' picture from above laid on the aerial photo without a hand (on_photo.py): made=<map>
+   for w in "$@"; do case "$w" in made=*|selftest=yes) ;; *) echo "onphoto takes made=<map> and selftest=yes, not $w"; exit 1 ;; esac; done; [[ "$MADE" =~ ^[a-z0-9]{1,20}$ ]] || { echo "made=<map>"; exit 1; }
 diff --git a/scan/tools/tune_dots.py b/scan/tools/tune_dots.py
-index 030c0422..51412b62 100644
+index 030c0422..342dc51d 100644
 --- a/scan/tools/tune_dots.py
 +++ b/scan/tools/tune_dots.py
 @@ -10,6 +10,8 @@ A dot the map took for ground is held to the nearest level of its own square foo
@@ -139,7 +272,7 @@ index 030c0422..51412b62 100644
      for f in np.flatnonzero(may & (F["mark"] != PHANTOM)):
          k = np.flatnonzero(np.linalg.norm(Y - F["centre"][f], axis=1) < np.hypot(F["half_l"][f], F["half_h"][f]) + NEAR); u, v, d = on_face(F, f, Y[k]); a, b = np.floor(u / SQ).astype(int), np.floor(v / SQ).astype(int)
          q = (a >= 0) & (a < F["nu"][f]) & (b >= 0) & (b < F["nv"][f]); c = T._cells[f] + a * F["nv"][f] + b; q[q] = C["state"][c[q]] == FACE; d = np.where(q, d - np.clip(d, C["lo"][np.where(q, c, 0)], C["hi"][np.where(q, c, 0)]), np.inf)
-@@ -150,7 +158,7 @@ def closed(X, r=0.):
+@@ -150,12 +158,32 @@ def closed(X, r=0.):
  
  def laid(D, M, at):
      """Every dot in the twin's own frame: its height by the middle of its 12 ft tile's ground, or by the file's zero where that has under 50 dots"""
@@ -148,7 +281,50 @@ index 030c0422..51412b62 100644
      if len(at["tile_key"]):
          j = np.minimum(np.searchsorted(at["tile_key"], k), len(at["tile_key"]) - 1); X[:, 1] -= np.where((at["tile_key"][j] == k) & (at["tile_n"][j] >= 50), at["tile_mid"][j], 0.)
      return X
-@@ -497,7 +505,7 @@ def haze_of(T, M, D, H):
+ 
+ 
++SEEN = (.1, .3)      # in: how near the mended way must come to the file raised first, in every number; how near the old way's miss must come to the height times the lean
++
++
++def mend_seen(name, T, M, D, say=print, most=300000):
++    """IS THE MEND RIGHT ON THIS VERY FILE (6.126 (6) 3)? The same dots (one in so many of a big file) judged three ways: as mended; with the FILE raised to the tie's zero in the map's own frame first, and only then turned, by the old code, which then has nothing left to take off; and the old way.
++    The first two must say the same and the third must stand aside by the height times the lean. Where the walks were laid does not come into it: it is one file against itself. It says nothing of whether the tie is right. Else it stops: no number is to be read"""
++    k = np.arange(0, len(D["P"]), max(1, len(D["P"]) // most)); E = dict(P=D["P"][k], used=D["used"][k]); B = np.linalg.inv(M); new, old = held(T, M, E, False), held(T, M, E, True); R = dict(E); H, raised = old, 0.
++    for _ in range(3):
++        up = -H["at"]["zero"] / B[1, 2]; raised += up; R["P"] = R["P"] + [0, 0, up]; H = held(T, M, R, True)
++    at80 = lambda h: [float(np.percentile(h[z][1], 80)) if len(h[z][1]) else np.nan for z in ("ground", "walls")]; u = np.isin(E["used"], (1, 2, 3)); lay = lambda d, h: laid(dict(P=d["P"][u]), M, h["at"]) / IN  # noqa: E731
++    a, b, c = lay(E, new), lay(R, H), lay(E, old); aside = lambda v: float(np.median(np.hypot(*(v - b)[:, [0, 2]].T))) if u.any() else 0.; flat = lambda v: np.hypot(*(v - b)[:, [0, 2]].T).max(initial=0); n = M[:3, 1] / np.linalg.norm(M[:3, 1]); wide = abs(raised) * float(np.hypot(n[0], n[1]) / abs(n[2])) * float(np.cbrt(abs(np.linalg.det(B[:3, :3])))) / IN  # noqa: E731
++    x, y, z = at80(new), at80(H), at80(old); like = [p == q or abs(p - q) <= SEEN[0] or (np.isnan(p) and np.isnan(q)) for p, q in zip(x, y)]; high = abs(float(np.median((a - b)[:, 1]))) if u.any() else 0.; two = lambda v: " and ".join("not told" if np.isnan(q) else f"{q:.2f}" for q in v)  # noqa: E731
++    ok = all(like) and flat(a) <= SEEN[0] and high <= SEEN[0] and abs(aside(c) - wide) <= SEEN[1]
++    say(f"  {name}: THE HEIGHTS (docs/TWIN-TUNING.md 6.126): {u.sum():,} of its dots, the file raised {raised / FT:,.0f} ft first against the same taken off after: as mended {flat(a):.2f} in aside at most and {high:.2f} in height; the old way {aside(c):.1f} in aside, where the twin's lean makes {wide:.1f}. Ground and walls at 80, in: raised first {two(y)}, mended {two(x)}, the old way {two(z)}. "
++        + ("THE MEND IS SEEN" + (", though here there is hardly a lean to see it by" if wide < 1 else "") if ok else "THE MEND IS NOT SEEN") + ". Counted here: " + ("THE OLD WAY." if OLD_HEIGHTS else "as mended."))
++    if not ok:
++        raise SystemExit("THE HEIGHTS ARE NOT TAKEN OFF WHERE THEY BELONG: nothing of this run is read, what stands above too")
++    return flat(a), aside(c), wide
++
++
+ def off_things(X, T, r):
+     """Whether a place is over r from every clean wall, deck and square of ground, and over 3 ft from every clean trunk (which are not asked of at all)"""
+     from scipy.spatial import cKDTree
+@@ -298,7 +326,7 @@ def main_hang(a):
+     print("THE STRAYS AWAY FROM WALLS, A COUNT (docs/TWIN-TUNING.md 6.103; the twin judges, nothing is taken out):"); T, J = Clean(a[0]), json.load(open(a[1])); A = airs(a[2:4], print); M = np.array(J["M"], float).reshape(4, 4)
+     maps = []
+     for v in a[4:]:
+-        nm, f = v.split("=", 1); D = read(f); maps.append((nm, D, held(T, M, D), None))
++        nm, f = v.split("=", 1); D = read(f); mend_seen(nm, T, M, D); maps.append((nm, D, held(T, M, D), None))
+         if np.isnan(D["share"]).all():
+             print(f"  {nm}: its dots were never asked of the other looks (made without asked-share): no word."); continue
+         hang(nm, D, T, M, A)
+@@ -427,7 +455,7 @@ def main_surface(a):
+     print("ONE SURFACE OF THE WALKS AGAINST THE CLEAN TWIN (docs/TWIN-TUNING.md 6.105; the twin judges, no lidar is read):"); T, J = Clean(a[0]), json.load(open(a[1])); M = np.array(J["M"], float).reshape(4, 4); D = read(a[4]); S = dict(np.load(a[5]))
+     if np.isnan(D["share"]).all():
+         raise SystemExit("its dots were never asked of the other looks: no word")
+-    nm, A = os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), airs(a[2:4], print); B = stands_of(a[2:4]); surface(nm, D, S, T, M, A, B); walls_why(lambda: [(nm, D, held(T, M, D), None)], T, M, A, S)      # (6.114, with the air, and with each dot's own look where the map keeps it)
++    nm, A = os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), airs(a[2:4], print); B = stands_of(a[2:4]); mend_seen(nm, T, M, D); surface(nm, D, S, T, M, A, B); walls_why(lambda: [(nm, D, held(T, M, D), None)], T, M, A, S)      # (6.114, with the air, and with each dot's own look where the map keeps it)
+     import own_line as OL
+     print("HOW A DOT STANDS ON ITS OWN LINE OF SIGHT (docs/TWIN-TUNING.md 6.115; the twin judges, nothing is made, no lidar is read):"); OL.judged(lambda: OL.judge(nm, D, S, T, M, A, B))
+ 
+@@ -497,7 +525,7 @@ def haze_of(T, M, D, H):
      """One map's wall dots asked of 96 in off and counted -> haze_count's answer; with cells: the square foot of the twin each of its dots stands before; cover: those of them with a dot 6 in off at most, each once; same: whether the dots within 36 in are the very ones held() had"""
      import wall_dots_why as W
      from tune_clean import SQ
@@ -157,7 +333,16 @@ index 030c0422..51412b62 100644
      c = T._cells[f] + np.floor(R["u"][k] / SQ).astype(int) * T.T["f"]["nv"][f] + np.floor(R["v"][k] / SQ).astype(int); old = np.abs(R["d"][k]) < NEAR / IN; e = H["walls"][1]
      return O | dict(raw=R["d"][k], who=f, cells=c, cover=np.unique(c[np.abs(O["left"]) <= HAZE[0]]), same=int(old.sum()) == len(e) and (not len(e) or float(np.abs(np.sort(np.abs(O["left"][old])) - np.sort(e)).max()) < .05))
  
-@@ -579,7 +587,35 @@ def selftest():
+@@ -548,7 +576,7 @@ def main():
+     T, J = Clean(sys.argv[1]), json.load(open(sys.argv[2])); M = np.array(J["M"], float).reshape(4, 4); print("THE 3D VIEW'S DOTS AGAINST THE CLEAN TWIN (one middle taken out a 12 ft tile of ground and a wall):")
+     maps = []
+     for a in sys.argv[3:]:
+-        nm, f = a.split("=", 1); D = read(f); H = held(T, M, D); maps.append((nm, D, H, told(nm, D, H)))
++        nm, f = a.split("=", 1); D = read(f); mend_seen(nm, T, M, D); H = held(T, M, D); maps.append((nm, D, H, told(nm, D, H)))
+     if len(maps) > 1:
+         beside(maps, T, M)
+     __import__("own_heights_judge").by_the_twin(maps, T, M)      # (6.109: the ground a square foot at a time, what is lost AND won, and the words of B where the eight draws stand beside it)
+@@ -579,7 +607,44 @@ def selftest():
          def other(near, keep=np.ones(2 * n, bool)):
              m = np.r_[np.c_[G[:, 0], e * near, G[:, 2]], W] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; E = dict(P=m[keep], used=D["used"][keep], share=D["share"][keep], kind=D["kind"][keep]); h = held(T, M, E); return E, h, told("another", E, h, lambda *_: None)
          log = []; O = beside([("first", D, H, R), ("nearer", *other(.5)), ("bare", *other(.5, np.r_[G[:, 0] < 2, np.ones(n, bool)])), ("same", *other(1.))], T, M, say=log.append); assert [O[q]["M1"] for q in ("nearer", "bare", "same")] == ["HOLDS", "FAILS", "FAILS"] and {v["M2 at 80"] for v in O.values()} == {"HOLDS"} and max(map(len, log)) < 890, (O, log); print(log[0])
@@ -176,7 +361,7 @@ index 030c0422..51412b62 100644
 +    with tempfile.TemporaryDirectory() as d:
 +        g = np.arange(-50, 50); J = dict(ix=np.repeat(g, 100), iz=np.tile(g, 100)); k = len(J["ix"]); z = np.zeros(k); y = .1 * (J["ix"] + .5) * SQ; nn = np.array([[0., 0, -1], [-1., 0, 0]]); at = np.array([[0., 8 * SQ, 20 * SQ], [20 * SQ, 9 * SQ, 0]])      # (a wall the lean runs along, and one it runs into)
 +        F = dict(centre=at, along=np.stack([TC.frame_of(v)[1] for v in nn]), up=np.tile([0., 1, 0], (2, 1)), normal=nn, half_l=np.full(2, 10 * SQ), half_h=np.full(2, 5 * SQ), nu=np.full(2, 20), nv=np.full(2, 10), mark=np.zeros(2, "u1"), judges=np.full(2, TC.BIT["wall_place"], np.uint32), fold=np.zeros(2, "u1")); C = dict(face=np.repeat([0, 1], 200), state=np.full(400, TC.FACE, "u1"), lo=np.zeros(400), hi=np.zeros(400))
-+        TC.write_clean(f"{d}/clean.npz", dict(g=dict(J, y=y, gx=z + .1, gz=z, lo=y, hi=y, step=np.zeros(k, bool), kind=np.zeros(k, "u1"), e_rand=z, e_shared=z, judges=np.full(k, TC.BIT["ground_height"], np.uint32), fold=np.zeros(k, "u1")), f=F, c=C), dict(v=1)); T = TC.Clean(f"{d}/clean.npz")
++        TC.write_clean(f"{d}/clean.npz", dict(g=dict(J, y=y, gx=z + .1, gz=z, lo=y, hi=y, step=np.zeros(k, bool), kind=np.zeros(k, "u1"), e_rand=z, e_shared=z, judges=np.full(k, TC.BIT["ground_height"], np.uint32), fold=np.zeros(k, "u1")), f=F, c=C), dict(v=1)); T = T_ = TC.Clean(f"{d}/clean.npz")
 +        q = r.uniform(-14, 14, (n, 2)); w = np.repeat([0, 1], n // 2); X = np.r_[np.c_[q[:, 0], .1 * q[:, 0] + r.normal(0, .3, n) * IN, q[:, 1]], at[w] + F["along"][w] * r.uniform(-2.8, 2.8, (n, 1)) + [0, 1, 0] * r.uniform(-1.4, 1.4, (n, 1)) + nn[w] * r.normal(0, .3, (n, 1)) * IN]
 +        D = dict(P=X @ M[:3, :3].T + M[:3, 3] - [0, 0, up], used=np.repeat([1, 2], n), share=np.full(2 * n, .9), kind=np.repeat([1, 8], n), over=np.full(2 * n, 10), seen=np.full(2 * n, 12), walks=[("1", 2 * n)], line=None); got = {}
 +        for old in (False, True):
@@ -186,6 +371,15 @@ index 030c0422..51412b62 100644
 +            off = re.search(r"the dots' middle off the twin ([-+][\d.]+) in", "".join(log)); assert O["same"] and off, log
 +            got[old] = (abs(m[0]), abs(m[1]), float(np.hypot(e[:, 0], e[:, 2]).max()), float(abs(np.median(e[:, 1]))), abs(O["middles"][0]), abs(O["middles"][1]), abs(float(off[1])))
 +    wide = up * np.tan(lean) / IN; assert max(got[False]) < .1, ("the heights are NOT taken off where they belong", got[False]); v = got[True]; assert max(v[0], v[4]) < .1 and max(abs(x - wide) for x in (v[1], v[2], v[5])) < .3 and v[3] > 1 and v[6] > 2, ("the old way is not the old way", wide, v)
++    log = []; near, far, must = mend_seen("lean", T_, M, D, log.append); assert near < .05 and abs(far - wide) < .3 and abs(must - wide) < .05 and "THE MEND IS SEEN." in log[0] and len(log[0]) < 890, log; flat = np.array(M); flat[:3, :3] = flat[:3, :3] @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T
++    assert mend_seen("no lean", T_, flat, dict(D, P=X @ flat[:3, :3].T + flat[:3, 3] - [0, 0, up]), log.append)[1] < .01 and "hardly a lean" in log[1], log
++    true = globals()["upright"]; globals()["upright"] = lambda B, old=None: np.array([0., 1., 0.])      # (the whole fault put back: it must be told on the file itself, and stop)
++    try:
++        mend_seen("put back", T_, M, D, log.append); raise AssertionError("the fault put back is not seen on the file")
++    except SystemExit:
++        assert "NOT SEEN" in log[2], log
++    finally:
++        globals()["upright"] = true
 +    if OLD_HEIGHTS:
 +        assert held(T, M, D)["at"]["up"][0] == 0, "DOTS_HEIGHTS=old is not heard"
 +    else:
