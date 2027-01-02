@@ -7991,6 +7991,20 @@ NOT CHECKED: any real walk, map or the store; the memory with real cells; whethe
 
 ACCEPTED BEFORE THE RUN by the core session, the table of (6) as it stands now: 20 pieces on 8 walls for an undone step stays, and TWO STEPS builds nothing by itself.
 
+#### (12) RUN ONCE (wl1, S12 53226076340, 34 min; wl2, 53229705568, 2 min; 2027-01-02, $0). THE WORD: VOID
+THE KNOWN ANSWER DID NOT COME BACK: the five older walks' near looks on whole walls stand 8.7 in off (root mean square, the worst left out, 19 walls) where sha7 had 3.1 on 17. So by (6) no number is read for a rule and nothing is built from this run.
+TOLD, and no rule (six walks, 56 pieces of wall, in off the twin at 50 / 80 / 95 by where they lie thickest):
+| | six walks | five older |
+|---|---|---|
+| (a) the near looks, one vote a photo | 2.9 / 13.2 / 27.7, 1.64 times (b) at 80 | 4.3 / 24.7 / 30.6, no better than haze |
+| (b) the file's own dots | 2.1 / 8.1 / 21.6 | 2.5 / 7.3 / 15.9 |
+| whole walls, root mean square, the worst left out: (a), (b) | 4.3, 3.2 (17 walls) | 11.2, 3.1 (15) |
+- THE LEAD IT WAS MADE FOR DOES NOT SHOW: in the same pieces the file's dots lie NEARER the twin than the near looks they were picked from, in the six and in the five. No step of the file's making loses nearness here. What takes the walls from a few inches to a foot is not the making of the file.
+- AND A SECOND THING DOES NOT FIT: by the file's dots whole walls stand 3.1 and 3.2 in off here, where 6.114's W8 had 12.4 over 19 walls of nj4. Both cannot be the lot's. (1)'s "no wall faces" leans on the 12.4.
+- So two kept numbers are in doubt, sha7's 3.1 by the looks and W8's 12.4 by the dots, and the cause is looked for before either is used again.
+THE HOLES (7), a count that does not lean on the check: with only confirmed dots 81 in 100 of the wall's square feet that have a dot keep one (80.6 on today's map), and 75 of the ground's (79 with one surface). UNDER THE BAR OF 90. A "clear view" button must say that about a fifth of the wall and a fifth to a quarter of the ground goes. What is left is 13.8 in thick on walls where every dot is 32.3; the ground with one surface .8 in where every dot is 10.6.
+GUESSES: VOID had 6 in 100; the holes' bar 45, missed.
+
 ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
 
 #### (1) WHY
