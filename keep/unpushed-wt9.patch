@@ -11,15 +11,15 @@ index 1fc2481d..4fc7b33c 100644
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 09ce2497..f555984a 100644
+index 09ce2497..5bb95c03 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
-@@ -8784,3 +8784,129 @@ HARD:
+@@ -8784,3 +8784,148 @@ HARD:
  GUESSES: E10 and E12 even: they parted the two lots. I thought the second lot's walks stood inches apart when asked: wrong, by its walks' middles they do not.
  NEXT: 6.130, the asking done at the heights own-heights gives, first without the word, for it should better today's marks by itself; then with it.
  
 +
-+### 6.130 THE DOTS ASKED AT THE HEIGHTS THE WALKS REALLY STAND AT (written and built 2027-01-02, after two readers and made-up yards, BEFORE ANY RUN; the 3D view's file alone, no map; study word ask-heights of surfaces.py, OFF; scan/tools/ask_heights.py, ask_heights_yard.py, asked.py; S12 `make`, then `dots` with high=yes)
++### 6.130 THE DOTS ASKED AT THE HEIGHTS THE WALKS REALLY STAND AT (written and built 2027-01-02, after two readers and made-up yards, and mended the same day after a third's three faults, (10), BEFORE ANY RUN; the 3D view's file alone, no map; study word ask-heights of surfaces.py, OFF; scan/tools/ask_heights.py, ask_heights_yard.py, asked.py; S12 `make`, then `dots` with high=yes)
 +
 +In short: a dot of the 3D view is drawn faint where the other walks' looks refuse it. Each dot is put into their depth pictures at the height ITS OWN walk measured. On the first lot two walks stand 5 and 11 in low, so their good dots are refused by all the others, and they refuse the others'. Here the walks are first set level with one another, by the ground they share, and the dots are asked then. NO DOT IS DROPPED OR MOVED, no height is written, and no lidar and no twin has a say. Nothing below has been run on a lot.
 +
@@ -30,15 +30,17 @@ index 09ce2497..f555984a 100644
 +- FIRST LOT: ground that nearly nobody bears out is there for a walk left out 56 times in 100, ground that all bear out 72. Second lot: 45 and 88. Built things part well on both: 23 and 82, 20 and 86.
 +- HOW THE WALKS STAND: by 6.129's E12 two of the first lot's ten are 11.3 and 5.5 in low, the other six it could tell within 2.0; on the second lot all six within 1.2.
 +- WHY THEY ARE LOW, IN THE CODE: the walk graph LAYS a walk on the others, up and down as well. These two it did not lay, so they keep the height their own session began at.
-+- THE 5.5 IS LIKELY TOO SMALL. Against the lidar's ground, a loose check, six of that lot's walks lie within 1.3 in of one another and the low two about 11 and 15 in under them. Nothing here is set by that.
-+- OWN-HEIGHTS FINDS THESE HEIGHTS ALREADY (a walk's one number, and a slow difference over the yard), BUT AFTER THE ASKING, when the dots are written. Its one number at 50 and 95 in 100 of the squares: second lot 1.1 and 1.9 in, first lot 0.6 and 49.2. The 49 in is no walk: it is a part of one that is tied to nothing, and is known.
++- A SECOND RECKONING HAS THE SAME TWO LOW, AND ONE OF THEM LOWER. By the ground the walks share (gu's line THE GROUND'S RISE AND FALL: the walks set on ONE ANOTHER; no lidar is in it) six of that lot's walks stand within 1.3 in, and the two about 11 and 15 in under them. So the two reckonings agree on the one walk (11.3 and 11) and differ by some 10 in on the other (5.5 and 15). WHY IS NOT KNOWN. Nothing here is set by either.
++- OWN-HEIGHTS RECKONS SUCH HEIGHTS TOO (a walk's one number, and a slow difference over the yard), BUT AFTER THE ASKING, when the dots are written. WHETHER IT FINDS THESE TWO WALKS LOW IS NOT SHOWN YET: its line tells only the middle one of the walks' and parts' numbers and the one farthest off: second lot 1.1 and 1.9 in, first lot 0.6 and 49.2. The 49 in is no walk but a part of one that is tied to nothing (some 46 in over its own walk by gu's other line).
 +- THE SLOW DIFFERENCE IS MUCH THE SAME ON BOTH LOTS: 2.5 / 5.8 / 12.9 in at 50 / 80 / 95, and 2.9 / 6.8 / 15.5. So it cannot be what parts the lots; the one number is.
++- SPECULATION, why 5.5 and 15: E12 takes off the middle of ALL the dots of a 12 ft place, the walk's own among them, and this walk has more dots than most. SAID BEFORE THE RUN: au0's line THE DOTS ASKED AT THE HEIGHTS gives the two about -11 and -15 in over the middle one. If it gives neither 4 in or more, own-heights does not see what E12 saw, and S1 and S2 there say nothing of (1)'s question.
 +- WHO READS THE SHARE: as 6.129 (1). The 3D view, the readers of its file, and `dedupe`. No map, no ground of a walk, no shade, no water.
 +
 +#### (2) THE RULE
 +1. The walks' heights are told ONCE, before any dot is asked, from the squares (1 ft) where two or more have ground: one number a walk, and a slow difference over some yards. This is own_heights.py's own reckoning, moved into a function of its own and not changed.
 +2. Zero is the middle of the walks told. A walk that shares under 30 squares with the others is asked as today; a part of a walk tied to nothing goes with its walk unless it shares enough itself.
 +3. A dot is looked for in another walk's picture at the height THAT walk would have it at. The dot is put up or down; no picture is bent.
++   THE PART TIED TO NOTHING: its dots are asked about, at the part's own number. Its pictures are asked about nothing, today as with the word: surfaces.py never takes them for witnesses.
 +4. THE ONE NUMBER IS FOR EVERY DOT; THE SLOW DIFFERENCE FOR GROUND DOTS ALONE.
 +5. Only the share comes of it, and through the share which dot of a 3 in cube is kept.
 +
@@ -62,6 +64,13 @@ index 09ce2497..f555984a 100644
 +WHAT THE PRINT ASKS, two things:
 +- THERE: is the dot, at the height a form has it at, there for the walk left out (set on the rest by one number)? More of its looks are to have a surface at the dot than see past it, stop short of it or have their own ground over it. So a dot put too low is as little "there" as one put too high.
 +- TELLS: has a dot that is really something a higher share than one that is nothing? THE WORD "REALLY" IS THE SAME FOR EVERY FORM: the left-out walk and the dot's own walk, set on one another by the ground those two share. Were each form to judge at its own heights, a walk put wrong would be "rightly doubted", and the null won (tried, and thrown away).
++- THAT WORD LEANS TO THE FORM, and the print says so: for ground it takes a slow difference off first, as the form does. So "tells" is asked A SECOND WAY beside it, the two walks set on one another by their ONE number alone. This leans the other way: where a walk wanders, its good dots are "nothing" by it. The truth is between the two (S9).
++- And how many ground dots are faint by the one number and no more by the form, by how large their own slow difference is (under 3 in, 3 to 6, over 6), and how many of these are there for the walk left out. Printed, no bar.
++
++WHAT A WIDE FALSE PATCH DOES (a place 8 ft or more wide that ONE walk alone has inches too high or low: bad depth, leaves or snow since gone). The slow difference takes it in, and its dots go from faint to whole. On made-up yards, a 12 ft patch 10 in HIGH: its dots doubted by the one number 75 to 97 in 100, by the form 7 to 24. 10 in LOW: 8 to 15, and 0 to 2 (the other walks seldom refuse a low dot today).
++- HARD, on the same yards: THE FILE DRAWS SUCH DOTS NEARLY RIGHT. own-heights writes them by the same slow difference, 1.8 to 2.7 in off the truth in the middle and 3.9 to 5.0 at 80 in 100, the other ground 1.4 to 1.6 and 3.5 to 3.9. So the faint mark of today is wrong of the dot where it is DRAWN, and right of what the walk MEASURED. What is lost is the sign that the others saw something else there: the colour of leaves or snow would be drawn whole on the lawn.
++- WORST IN BETWEEN: a patch 8 ft wide is taken in by half. Its dots are written 5 to 6 in off and doubted 0 to 43 in 100. At 4 ft nothing is taken in.
++- So `ask-heights` goes live with `own-heights` or not at all.
 +
 +#### (4) THE BARS, FROZEN
 +| bar | must | why |
@@ -72,16 +81,17 @@ index 09ce2497..f555984a 100644
 +| S3 THE NULL | each walk given the next one's heights: THERE worse with the whole range under 0, TELLS worse. On each lot | else the print cannot see a wrong height on that lot and NOTHING of it is read there. Yards 21 of 21 |
 +| S4 things no worse | built, trees, low plants (1,000 looks or more): there and tells, none more than 1.5 fewer | walls and crowns take the one number, and it comes from ground. Yards' worst -1.5, and that is the kind S5 is for |
 +| S5 no walk's things put wrong by its ground | by walk, its built and tree dots there for the others: a walk 4 in or more off loses no more than 1 point, any other no more than 5 (1,000 looks or more) | IF A WALK'S GROUND ALONE READS LOW AND ITS WALLS ARE RIGHT, the one number spoils its walls. Yards made so: 7, 6 and 3 points lost, all caught; walks made low as a whole held theirs or gained up to 23, but one lost 8 (a false alarm, 1 in 9 yards) |
-+| S6 the slow difference earns its place | the form over the one number: there, more, the range over 0; tells, no more than 1 fewer | the simpler form wins a tie. Yards 21 of 21 |
++| S6 the slow difference earns its place | the form over the one number: there, more, the range over 0; tells, no more than 1 fewer | the simpler form wins a tie. Yards 21 of 21. Its word leans to the form: S9 is beside it |
++| S9 no wide patch of one walk's made good | "tells" by the second word: the form no more than 5 points under the one number | 30 yards. 18 that wander, some by as much as the lots, where the form is truly 0.3 to 6.4 better: +1.7 to -3.3, none fails. 9 level or low: -0.1 to -0.8 or so. A 12 ft patch 10 in high: -9.0 to -14.3, all four caught, and the self-test's. 10 in LOW: -2.7 to -6.1, ONE OF FOUR caught; 8 ft wide: -2.2 and -2.9, NOT caught; 6 in high: -4.1, not caught |
 +| S7 cover | square feet with a ground dot drawn whole, and with one that half or more bear out: 99% or more of without | as 6.129's E5 |
 +| S8 off the twin (second lot) | dots drawn whole, ground: at 80 in 100 no more than 0.13 in farther, at 50 and 95 no more than 0.2. Walls: no more than 0.3 farther at any | 0.13 is the twin's own chance (6.126); walls swing more. PLANTS HAVE NO SUCH BAR: the twin has too few whole ones, so S4 alone speaks for them |
 +S1 and S2 need 5,000 looks at ground. Under the least asked: NOT TOLD, no pass and no stop.
-+ALL THESE NUMBERS WERE SET AFTER SEEING THE YARDS. S1 stood at 1 and S2 at 3 until "there" was made to count a dot put too low (the word before counted only looks that see past it); then the yards gave more of S1 and it was RAISED to 3, and S2 LOWERED to 2, some three times the most a level yard gives. No level yard passes either; of six that only wander two pass both, and those gain 6 points in truth.
++ALL THESE NUMBERS WERE SET AFTER SEEING THE YARDS. S1 stood at 1 and S2 at 3 until "there" was made to count a dot put too low (the word before counted only looks that see past it); then the yards gave more of S1 and it was RAISED to 3, and S2 LOWERED to 2, some three times the most a level yard gives. S9's 5 was set the same way; at 1, as first proposed, it would have thrown the form out on 13 of the 18 yards that wander, where it is the better one. No level yard passes either; of six that only wander two pass both, and those gain 6 points in truth.
 +
 +THEN GROUND-EVEN ON TOP, BY 6.129's OWN BARS, E0 TO E12, NONE MOVED, asked anew of these maps. It is a new map and not a second try of the old: 6.129's word on gu1 stands. Said before: ON THE FIRST LOT E3, E9, E10, E11 AND E12 ARE TO HOLD NOW, for it was the low walks that failed them.
 +- On seven yards with a low walk or a low ground, asked as today: E12 failed on all seven (the low walk's true ground doubted went from 5 to 56 in 100 up to 27 to 79), E10 on six, E11 on four. Asked at the heights: none failed on any. E12 held on all seven (no walk over 12 in 100), E10 and E11 held on the three that had dots enough to tell them; the other four yards are too small (NOT TOLD).
 +- NOT CLEAN: on one of the two yards made most like the first lot (two walks low, all wander) E3 still failed; on the one made like the second (all level, all wander) E2 failed before and after, and E4 held before and failed after.
-+- A LEAK, TOLD: in those prints the left-out walk had a say in the heights, for they are told once. S1 to S5 have no such leak.
++- A LEAK, TOLD: in those prints the left-out walk had a say in the heights, for they are told once. S1 to S6 and S9 have no such leak.
 +
 +#### (5) WHAT EACH OUTCOME DOES
 +| outcome | then |
@@ -93,6 +103,7 @@ index 09ce2497..f555984a 100644
 +| S1 or S2 fails on the second | off: it costs the lot that stands level. Not closed: the word for walks 4 in or more off alone is a section of its own |
 +| S4 or S5 fails | off, not closed: the named walk's ground reads low and its things do not. Then only its ground dots take its height, and its things are asked as today: a section of its own, its bars first. If S5 fails on a walk UNDER 4 in off, the slow difference is looked at first |
 +| S6 alone fails | `ask-heights=one` is the one to go on with. Its own S1 to S5 are read in the same print (the forms stand side by side); E0 to E12 then want a map of it |
++| S9 fails | the gain is, or may be, a patch of one walk's and no wander: the slow difference is not asked with. `ask-heights=one` goes on as in the S6 row, off till its own map. If S6 and S9 both fail, the same |
 +| S7 or S8 alone fails | a side count: looked into, and the owner is shown the two maps (2026-12-31). Off till then |
 +| the S bars hold, and an E bar fails | `ask-heights` goes on by itself. Ground-even goes by 6.129 (5). If E10 or E12 fails on the first lot AGAIN, it is not the heights: the word is then CLOSED |
 +| NOT TOLD, and nothing fails | off; what walk would tell it is said |
@@ -120,18 +131,18 @@ index 09ce2497..f555984a 100644
 +| ad6 | 1796420902873 | `sheet=yes why=level made=uj0+au1+au0` |
 +
 +THE ORDER OF READING:
-+1. In the log of `au`, map au0, the five lines THE HEIGHTS THE WALKS STAND AT: S3 FIRST, then S1, S2, S4, S5, S6. The same of `ah`, ah0. If S1 or S2 fails on the first lot, nothing of 3 is run.
++1. In the log of `au`, map au0, the line THE DOTS ASKED AT THE HEIGHTS (the two low walks about -11 and -15?), then the six lines THE HEIGHTS THE WALKS STAND AT: S3 FIRST, then S1, S2, S4, S5, S6, S9. The same of `ah`, ah0. If S1 or S2 fails on the first lot, nothing of 3 is run.
 +2. ad1, ad2: S0, S7, S8.
 +3. Only then ground-even: of au0 the lines THE NEWLY DOUBTED GROUND DOTS, E12 first, then E10, E11, E3, E2, E4; of au1 the line "ground: there for the left-out walk" (E9). The same of ah0, ah1. Then ad3, ad4.
 +4. Only if all of those hold: ad5, ad6, for D4.
 +Beside them, no bar: the lines "there for the left-out walk" of ah0 and au0 against ge0's and gu0's (ground 45 to 88 and 56 to 72); by what the first lot's low end falls is the plain measure of it.
 +
 +#### (7) COST PER NEW WALK, if it ever goes live
-+The heights are told in some seconds (own-heights does the same sum already, and could then take it over). The asking has the same looks as today, so no time worth naming: under half a minute, on the free runner, $0. Memory: one more number a dot and a walk, 120 to 130 MB in the making. No file more; the header's word. The print, on the bench alone: 31 askings on the second lot and 49 on the first, 10 to 15 min. The phone could not do it: it does not hold the other walks' pictures.
++The heights are told in some seconds (own-heights does the same sum already, and could then take it over). The asking has the same looks as today, so no time worth naming: under half a minute, on the free runner, $0. Memory: one more number a dot and a walk, 120 to 130 MB in the making. No file more; the header's word. The print, on the bench alone: 31 askings on the second lot and 49 on the first, and one small one more a walk for the second word, 10 to 15 min. The phone could not do it: it does not hold the other walks' pictures.
 +
 +#### (8) SPECULATION, so it can be shown wrong
-+- S0: 85 (two runs making one map has been seen, not proved for these words). S3: second lot 75 (its walks stand within 1.2 in, so "the next one's" is hardly wrong but for the slow difference), first 92. S1: first 75, second 90. S2: first 70, second 85. S4: 80. S5: 65 (three of ten walks' things are looked at little). S6: 75. S7: 90. S8: 85. All of S: 25.
-+- On top: E12 on the first lot 75, E10 70, E11 75, E3 50, E9 45. All of 6.129's on both lots: 15.
++- S0: 85 (two runs making one map has been seen, not proved for these words). S3: second lot 75 (its walks stand within 1.2 in, so "the next one's" is hardly wrong but for the slow difference), first 92. S1: first 75, second 90. S2: first 70, second 85. S4: 80. S5: 65 (three of ten walks' things are looked at little). S6: 75. S7: 90. S8: 85. S9: 75. All of S: 20.
++- On top: E12 on the first lot 75, E10 70, E11 75, E3 50, E9 45. All of 6.129's on both lots: 12.
 +- The first lot's ground that nearly nobody bears out, there for a walk left out: 56 in 100 today; 40 to 50 after.
 +- WHAT WILL BE LEFT: a walk's height wanders in TIME, and a slow difference by PLACE cannot hold a walk that came by twice at two heights. A number for each ten seconds of a walk is the next thing to try, in a section of its own.
 +
@@ -139,11 +150,19 @@ index 09ce2497..f555984a 100644
 +- No real walk, picture or 3D file was opened. The low walks' two numbers are from logs.
 +- THE JUDGE IS PARTLY THE PUPIL: a walk left out is set on the rest by ground too, if by one number alone. If ALL walks read ground low by as much, nothing here sees it.
 +- WHETHER THE LOW WALKS ARE LOW AS A WHOLE, or only in their ground, is not known. S5 is for that, and it is weak: one false alarm on the yards, and a walk with under 1,000 looks at its things is not asked.
++- WHETHER EITHER LOT HAS A WIDE PATCH that one walk alone has wrong is not known. S9 sees one only when it is wide, high and doubted today; a low one, or one 8 ft wide, mostly passes. Nor can S9 say WHERE it is: a fail is looked into by place before more is said of it.
 +- A walk kept out for its 30 squares, or whose shared ground is all on one side of the yard, keeps today's asking or a poor number. The print says "(shares too little ground)".
 +- A FAULT OF own-heights' OWN WRITING, found by a reader and NOT MENDED HERE: with under 30 shared squares, all on a slope, it can give a walk a number 1 to 3.5 ft wrong, and there it is WRITTEN into the 3D file's heights. Here such a walk is left as today. It is to be mended before the bundle goes live.
 +- The yards' trees and walls are simple, and only their ground wanders as the lots' does. Time and memory on a real map are reckoned, not measured. Python 3.11 was run; the workflow itself and 3.12 were not.
 +- That S0 holds across two runs is assumed.
 +- docs/LIDAR-GATES.md: no row; no lidar is read. docs/SMALL-GAINS.md: no row before a run.
++
++#### (10) A THIRD READER'S THREE FAULTS, EACH CHECKED HERE
++| fault | found | what was done |
++|---|---|---|
++| a wide patch of one walk's loses its doubt, and S1, S2, S3 and S6 call it a gain | TRUE, made again on eight yards. Its weight is less than told: the file draws those dots within an inch or so as near the truth as the rest | the second word, the count by size, S9, the patch in the self-test, and (3) and (9) say it. The proposed bar of 1 point was tried and was too tight; 5 stands. No cap on the slow difference: the file writes by it, and a mark by another height would speak of a place where the dot is not drawn |
++| a part tied to nothing has its own pictures asked at its walk's height | NOT TRUE of the maps: surfaces.py leaves such pictures out of the witnesses, so they are asked nothing. The reader's yard asked them by hand. Seen by running surfaces.py on a drawn walk with five of nine pictures so marked: the other four were asked, and the part's 5,523 dots asked about | no change to the rule; that run is now in the self-test, and (2) says it |
++| two lines under HARD in (1) misread the log | TRUE, both | reworded; what au0 is to show is said beforehand |
 diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
 index b90a1088..cddd457f 100644
 --- a/scan/test/wall-looks.test.js
@@ -486,10 +505,10 @@ index faeac52b..b9024505 100755
      node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
 diff --git a/scan/tools/ask_heights.py b/scan/tools/ask_heights.py
 new file mode 100644
-index 00000000..45d8cb88
+index 00000000..14b743eb
 --- /dev/null
 +++ b/scan/tools/ask_heights.py
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,251 @@
 +#!/usr/bin/env python3
 +"""
 +THE DOTS ASKED AT THE HEIGHTS THE WALKS REALLY STAND AT (core session, 2027-01-02; docs/TWIN-TUNING.md 6.130, its bars written before any run). A study word of surfaces.py, OFF.
@@ -571,7 +590,8 @@ index 00000000..45d8cb88
 +        return off, F, t
 +
 +    def on(s, h, arm, rows):
-+        """-> by how much each of these dots stands too high in its own walk, m, and how much higher than that each walk would have it (a row a walk): for a dot put down by the first, asked.py's `up`"""
++        """A part's dots go by the part's number, a walk's pictures by the walk's: the pictures of a part that nothing tied are not asked at all (surfaces.py, ASK_PICS).
++        -> by how much each of these dots stands too high in its own walk, m, and how much higher than that each walk would have it (a row a walk): for a dot put down by the first, asked.py's `up`"""
 +        off, F, _ = h; at = s.at[:, rows]; slow = np.ones(len(rows), bool) if arm == "all" else s.ground[rows]; i = np.flatnonzero(slow); up = np.zeros((s.W, len(rows)), np.float32); by = np.zeros(len(rows)); pt = s.part[rows]
 +        for k in range(len(s.p)):
 +            main = s.main[s.own[k]] == k; m = i if main else i[pt[i] == k]; v = np.full(len(rows), off[k])
@@ -613,7 +633,8 @@ index 00000000..45d8cb88
 +def gathered(S, P, C, walk, spell, looks, kind, rows, arms=PRINTED, most=240000):
 +    """-> a row a time a walk left out looked at a dot of the others from under 13 ft, WHATEVER the arm (the same rows for all): the judge, the dot's own walk, its kind, its place, IS IT REALLY SOMETHING (1, 0); and by arm whether it is there at the height the arm has it at, and its share
 +    by the rest (0 to 200, 255 nobody). The judge has no say in the heights of the rest. It is set on them by ONE number, the middle of what its own ground differs from theirs by, told alike in every arm; its slow wander is left as it is.
-+    There: more of its looks have a surface at the dot than see past it, stop before it from the same side, or (ground) have their own ground over it: a dot that lies low is as little there as one that lies high. Really something: the judge has a surface there when the dot's own walk, and it alone, is set on the judge by the ground those two share (pair()). No arm has a say in that, so a walk put at a wrong height is not "rightly doubted" for it"""
++    There: more of its looks have a surface at the dot than see past it, stop before it from the same side, or (ground) have their own ground over it: a dot that lies low is as little there as one that lies high. Really something: the judge has a surface there when the dot's own walk, and it alone, is set on the judge by the ground those two share (pair()). No arm has a say in that, so a walk put at a wrong height is not "rightly doubted" for it.
++    THAT WORD LEANS TO THE FORM: it takes a slow difference off before it asks, and so a wide patch that one walk alone has inches off is "something" by it. So two more at the end of a row: the same word with the two walks' ONE number alone (1, 0, 2 not told), which leans the other way (every dot of a walk that wanders is "nothing" by it); and how large the dot's own slow difference is, tenths of an inch"""
 +    i = np.sort(np.random.default_rng(1).choice(len(P), min(len(P), most), replace=False)); P, C, walk, spell, kind, rows = P[i], C[i], walk[i], spell[i], kind[i], rows[i]; g = kind == 0; R = ASK.ask(P, C, walk, spell, looks, by=True, ground=g); near = (R["nyes"] + R["nno"] + R["nshort"]) > 0; del R; seen = lambda R, q: (R["nyes"][q], R["nno"][q] + R["nshort"][q])  # noqa: E731
 +    place = np.unique(np.floor(P[:, :2] / TILE) @ [1e6, 1.], return_inverse=True)[1].ravel(); out = []
 +    for q in range(len(looks)):
@@ -652,28 +673,38 @@ index 00000000..45d8cb88
 +    return out
 +
 +
++def flat(X):
++    """The rows told by the other word, the two walks' one number alone"""
++    X = X[X[:, -2] != 2].copy(); X[:, 4] = X[:, -2]; return X
++
++
++def undoubted(X, arms, a="one", b="ground"):
++    """Ground dots that are faint by arm a and not by arm b, by how large their own slow difference is, under 3 in, 3 to 6, over -> ((how many, how many of these are there for the walk left out, in 100), ..)"""
++    n = len(arms); X = X[X[:, 2] == 0]; i, j = arms.index(a), arms.index(b); x, y = X[:, 5 + n + i], X[:, 5 + n + j]; k = (x < 100) & (y >= 100) & (y <= 200); z = np.digitize(X[:, -1], (30, 60)); return [(int(m.sum()), 100 * float(X[m, 5 + j].mean()) if m.sum() >= 100 else np.nan) for m in (k & (z == c) for c in range(3))]
++
++
 +def by_walk(X, arms, kinds, least=400):
 +    """Of each walk's own dots of these kinds, how many are there for the walks left out, by arm, in 100: a height that is right for a walk's ground and wrong for its things shows here -> {walk: (how many, [by arm])}"""
 +    k = np.isin(X[:, 2], kinds); return {int(w): (int(m.sum()), [100 * float(X[m, 5 + a].mean()) for a in range(len(arms))]) for w in np.unique(X[k, 1]) if (m := k & (X[:, 1] == w)).sum() >= least}
 +
 +
 +KINDS = ("ground", "built", "trees", "low plants", "the rest")
-+# the bars of 6.130 (4), points in 100: S1, S2 what the lot with low walks must gain and what the other may lose; S4 what things may lose; S5 how far off a walk stands to be asked by itself, in, what its things may lose, what any walk's may, and how many looks; S6 what the slow difference may cost beside the one number
-+RISE, MARKS, LOSE, THINGS, FAR_OFF, SAME, ANY, ROWS, BESIDE = 3., 2., .5, 1.5, 4., 1., 5., 1000, 1.
++# the bars of 6.130 (4), points in 100: S1, S2 what the lot with low walks must gain and what the other may lose; S4 what things may lose; S5 how far off a walk stands to be asked by itself, in, what its things may lose, what any walk's may, and how many looks; S6 what the slow difference may cost beside the one number; S9 and by the word that leans against it
++RISE, MARKS, LOSE, THINGS, FAR_OFF, SAME, ANY, ROWS, BESIDE, PATCH = 3., 2., .5, 1.5, 4., 1., 5., 1000, 1., 5.
 +word = lambda ok, told=True: "NOT TOLD" if not told else "HOLDS" if ok else "FAILS"  # noqa: E731
 +
 +
 +def why(S, P, C, walk, spell, looks, kind, rows, say, arms=PRINTED, most=240000):
-+    """heights-why: the bars S1 to S6 of 6.130, on the dots as today's map has them -> {bar: word}, and the numbers"""
++    """heights-why: the bars S1 to S6 and S9 of 6.130, on the dots as today's map has them -> {bar: word}, and the numbers"""
 +    t0 = time.time(); X = gathered(S, P, C, walk, spell, looks, kind, rows, arms, most); G = [weigh(X, arms, z) for z in range(len(KINDS))]; W = {}; lot = lambda nm: f"THE HEIGHTS THE WALKS STAND AT{nm} ({TAG}; 6.130)"; g = G[0]; d = lambda v: f"{v[0]:+.1f} ({v[1]:+.1f} to {v[2]:+.1f})"  # noqa: E731
 +    if not g:
-+        say(f"{lot(', BY A WALK LEFT OUT')}: too few looks at ground to tell."); return {k: "NOT TOLD" for k in ("S1", "S2", "S3", "S4", "S5", "S6")}, {}
++        say(f"{lot(', BY A WALK LEFT OUT')}: too few looks at ground to tell."); return {k: "NOT TOLD" for k in ("S1", "S2", "S3", "S4", "S5", "S6", "S9")}, {}
 +    a, o, x = (g[k] for k in ("ground", "one", "wrong")); n = g["today"]["n"]; told = n >= 5000 and np.isfinite(g["today"]["tell"])      # (no dot at all that is nothing: then no share can tell one)
 +    W["S1"], W["S1 no worse"] = word(a["d_there"][0] >= RISE and a["d_there"][1] > 0, told), word(a["d_there"][0] >= -LOSE, told); W["S2"], W["S2 no worse"] = word(a["d_tell"][0] >= MARKS and a["d_tell"][1] > 0, told), word(a["d_tell"][0] >= -LOSE, told)
 +    W["S3"] = word(x["d_there"][2] < 0 and x["d_tell"][0] < 0, told); W["S6"] = word(min(a["o_there"][0], a["o_tell"][0] + BESIDE) >= 0 and a["o_there"][1] > 0, told)
 +    say(f"{lot(', BY A WALK LEFT OUT')}: {len(X):,} times one of the others' dots was looked at from under 13 ft, the same for every arm; the walk left out has no say in their heights nor in their shares. In brackets what 90 of 100 draws of the 12 ft places give. S1 GROUND DOTS THERE, {n:,}: asked as today {g['today']['there']:.1f} in 100; gain by "
 +        + "; ".join(f"{k} {d(g[k]['d_there'])}" for k in arms[1:]) + f". The form is `ground` (must on the lot with low walks: {RISE:.0f} more, the range over 0: {W['S1']}; on the other no more than {LOSE} fewer: {W['S1 no worse']}).")
-+    say(f"{lot(', 2')}: S2 THE SHARE TELLS GROUND THAT IS SOMETHING FROM GROUND THAT IS NOT, of one of each how often it has the higher share (50 a coin), the same word on each dot for every arm: today {g['today']['tell']:.1f}; gain by " + "; ".join(f"{k} {d(g[k]['d_tell'])}" for k in arms[1:]) + f" (must: {MARKS:.0f} more, the range over 0: {W['S2']}; on the other lot no more than {LOSE} fewer: {W['S2 no worse']}). "
++    say(f"{lot(', 2')}: S2 THE SHARE TELLS GROUND THAT IS SOMETHING FROM GROUND THAT IS NOT, of one of each how often it has the higher share (50 a coin), the same word on each dot for every arm (it leans to the form; 6 has the other): today {g['today']['tell']:.1f}; gain by " + "; ".join(f"{k} {d(g[k]['d_tell'])}" for k in arms[1:]) + f" (must: {MARKS:.0f} more, the range over 0: {W['S2']}; on the other lot no more than {LOSE} fewer: {W['S2 no worse']}). "
 +        f"Really something, of those drawn by half or more, and by under a quarter: " + "; ".join(f"{k} {g[k]['bold']:.0f} and {g[k]['faint']:.0f}" for k in arms) + ".")
 +    say(f"{lot(', 3')}: S3 THE NULL, each walk given the next one's heights, must lose in both, in S1 with the range under 0: {W['S3']}" + ("" if W["S3"] == "HOLDS" else ": THIS PRINT CANNOT SEE A WRONG HEIGHT ON THIS LOT, and nothing of it is read") + f". S6 IS THE SLOW DIFFERENCE WORTH IT: the form over the one number alone: there {d(a['o_there'])}, told {d(a['o_tell'])} (must: more there, the range over 0, and told no more than {BESIDE:.0f} less): {W['S6']}.")
 +    bits, bad, some = [], [], False
@@ -684,7 +715,10 @@ index 00000000..45d8cb88
 +    B, off = by_walk(X, arms, (1, 2)), S.told("ground"); i = arms.index("ground"); num = {q + 1: off[0][k] / IN for q, k in S.main.items()}; loss = {w + 1: v[i] - v[0] for w, (m, v) in B.items() if m >= ROWS}; low = [w for w in loss if abs(num[w]) >= FAR_OFF]; sunk = [w for w in loss if loss[w] < -ANY or w in low and loss[w] < -SAME]
 +    W["S5"] = word(not sunk, len(loss) > 1); N = dict(ground=g, things=G[1:4], walks=B, number=num, low=low, sunk=sunk)
 +    say(f"{lot(', 5')}: S5 NO WALK'S THINGS PUT WRONG BY ITS GROUND: by walk in the map's order its one number, in, and of its built and tree dots how many are there for the others, today and by the form: " + "; ".join(f"{w + 1}: {num[w + 1]:+.1f}, {v[0]:.0f} {v[i]:.0f}{'' if m >= ROWS else ' (too few)'}" for w, (m, v) in B.items())
-+        + f" (must: a walk {FAR_OFF:.0f} in off or more loses no more than {SAME:.0f}, any other {ANY:.0f}; {len(low)} so far off could be asked): {W['S5']}{' (walk ' + ', '.join(map(str, sunk)) + ')' if sunk else ''}. {time.time() - t0:.0f} s.")
++        + f" (must: a walk {FAR_OFF:.0f} in off or more loses no more than {SAME:.0f}, any other {ANY:.0f}; {len(low)} so far off could be asked): {W['S5']}{' (walk ' + ', '.join(map(str, sunk)) + ')' if sunk else ''}.")
++    f = weigh(flat(X), arms, 0); N["flat"] = f; b = undoubted(X, arms); N["undoubted"] = b; c = f["ground"]["o_tell"] if f else (np.nan,) * 3; W["S9"] = word(c[0] >= -PATCH, bool(f) and told and np.isfinite(c[0]))
++    say(f"{lot(', 6')}: S9 NO WIDE PATCH OF ONE WALK'S MADE GOOD. S2's word takes a slow difference off before it asks, so it leans to the form; here it is told by the two walks' ONE number alone, which leans against every walk that wanders: " + (f"today {f['today']['tell']:.1f}; gain by " + "; ".join(f"{k} {d(f[k]['d_tell'])}" for k in arms[1:]) + f"; the form over the one number {d(c)}" if f else "too few") + f" (must: no more than {PATCH:.0f} less): {W['S9']}. "
++        f"Ground dots faint by the one number and no more by the form, their own slow difference under 3 in, 3 to 6, over 6: " + "; ".join(f"{m:,}{', there ' + format(v, '.0f') + ' in 100' if np.isfinite(v) else ''}" for m, v in b) + f". {time.time() - t0:.0f} s.")
 +    return W, N
 +
 +
@@ -712,7 +746,7 @@ index 00000000..45d8cb88
 +        for z, most in (("ground", GE.AT80), ("walls", .3)):
 +            u = L[1][z][0] - L[0][z][0]; W[f"S8 {z}"] = word(u[1] <= most + 1e-9 and max(u[0], u[2]) <= max(most, GE.AT_ENDS) + 1e-9, np.isfinite(u).all())
 +            say(f"  S8 OFF THE TWIN, {z}, the dots drawn whole, 50 / 80 / 95 in: {t(L[0][z][0])} ({L[0][z][2]:,}) -> {t(L[1][z][0])} ({L[1][z][2]:,}) (must: at 80 no more than {most} farther, {max(most, GE.AT_ENDS)} at 50 and 95): {W[f'S8 {z}']}. Every one {t(L[0][z][1])} -> {t(L[1][z][1])}.")
-+    say(f"THE BARS OF 6.130 THIS PRINT CAN READ: {', '.join(f'{k} {v}' for k, v in W.items())}. S1 to S6 are in the making's log (THE HEIGHTS THE WALKS STAND AT); what follows is 6.130 (5)."); return W
++    say(f"THE BARS OF 6.130 THIS PRINT CAN READ: {', '.join(f'{k} {v}' for k, v in W.items())}. S1 to S6 and S9 are in the making's log (THE HEIGHTS THE WALKS STAND AT); what follows is 6.130 (5)."); return W
 +
 +
 +def main(a):
@@ -728,10 +762,10 @@ index 00000000..45d8cb88
 +    main(sys.argv[1:])
 diff --git a/scan/tools/ask_heights_yard.py b/scan/tools/ask_heights_yard.py
 new file mode 100644
-index 00000000..7dec9d73
+index 00000000..0c719082
 --- /dev/null
 +++ b/scan/tools/ask_heights_yard.py
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,145 @@
 +#!/usr/bin/env python3
 +"""
 +DRAWN YARDS FOR ask_heights.py (core session, 2027-01-02; docs/TWIN-TUNING.md 6.130). Nothing of a lot is read.
@@ -806,11 +840,27 @@ index 00000000..7dec9d73
 +    # a walk left out says it: one of four 9 in low; and none low
 +    W = {}; things = (X[:, 0] > 6.5) & (X[:, 1] > 3); kind = things * 1; rows = np.arange(n)
 +    for nm, by in (("one walk 9 in low", [9 * IN, 0, 0, 0]), ("all level", [0.] * 4)):
-+        Z, L = sink(X, looks, by); S = heights(Z, things); M = []; W[nm] = AH.why(S, Z[:, :3], Z[:, 3:6], w, s, L, kind, rows, M.append); assert len(M) == 5 and max(map(len, M)) < 880 and all(AH.TAG in x for x in M), list(map(len, M)); [say("  " + x) for x in M * (nm != "all level")]; say(f"  {nm}: {W[nm][0]}")
++        Z, L = sink(X, looks, by); S = heights(Z, things); M = []; W[nm] = AH.why(S, Z[:, :3], Z[:, 3:6], w, s, L, kind, rows, M.append); assert len(M) == 6 and max(map(len, M)) < 880 and all(AH.TAG in x for x in M), list(map(len, M)); [say("  " + x) for x in M * (nm != "all level")]; say(f"  {nm}: {W[nm][0]}")
 +    (a, p), (b, q) = W.values(); assert a["S1"] == a["S1 no worse"] == a["S2"] == a["S3"] == a["S4"] == "HOLDS" and abs(p["number"][1] + 9) < 2 and p["low"] == [1] and a["S5"] == "HOLDS" and b["S1"] == b["S2"] == "FAILS" and b["S1 no worse"] == b["S2 no worse"] == "HOLDS" and b["S5"] == "HOLDS", (a, b, p["number"], p["walks"], p["ground"], q["ground"])
 +    # its things put wrong by its ground: the ground's dots alone lie 9 in low, the pictures and the things as they were
-+    Z = X.copy(); Z[(w == 0) & ~things, 2] -= 9 * IN; M = []; v, m = AH.why(heights(Z, things), Z[:, :3], Z[:, 3:6], w, s, looks, kind, rows, M.append); say("  " + M[-1]); assert v["S5"] == "FAILS" and 1 in m["sunk"], (v, m["walks"])
++    Z = X.copy(); Z[(w == 0) & ~things, 2] -= 9 * IN; M = []; v, m = AH.why(heights(Z, things), Z[:, :3], Z[:, 3:6], w, s, looks, kind, rows, M.append); say("  " + M[4]); assert v["S5"] == "FAILS" and 1 in m["sunk"], (v, m["walks"])
++    # A WIDE PATCH THAT ONE WALK ALONE HAS 10 in OFF, in its pictures and dots alike: the form takes the doubt off its dots, S2 by its making calls that no loss, and S9 says it. A level yard has no such thing
++    Z, L, sick = patch(X, looks, -10 * IN); S = heights(Z); sick &= S.ground; f = []; M = []
++    for arm in ("one", "ground"):
++        p, c, up, _ = S.asked(Z[:, :3], Z[:, 3:6], rows, arm); f.append(100 * np.mean(ASK.share(ASK.ask(p, c, w, s, L, ground=S.ground, up=up))[sick] < .5))
++    v, m = AH.why(S, Z[:, :3], Z[:, 3:6], w, s, L, np.zeros(n, int), rows, M.append); say(f"  a patch 12 ft wide, 10 in high in one walk, its {int(sick.sum()):,} dots doubted by the one number {f[0]:.0f} in 100, by the form {f[1]:.0f}"); say("  " + M[5]); g = m["undoubted"]
++    assert f[0] > 60 and f[1] < .6 * f[0] and m["ground"]["ground"]["o_tell"][0] > m["flat"]["ground"]["o_tell"][0] + 3 and v["S9"] == "FAILS" and a["S9"] == b["S9"] == "HOLDS" and g[1][0] + g[2][0] > 1000, (f, v, m["flat"], g)
 +    files(say); return W
++
++
++def patch(X, looks, deep, wide=12 * FT, at=(5., 4.)):
++    """The same yard, but the first walk reads its ground so many m lower in a square of that width: along each line of sight, the place where it meets ground that low -> the dots, the pictures, which dots are of it"""
++    def far(c, v):      # (how much farther along its line each place is)
++        p = c + v; h = np.maximum(-v[..., 2], .05); return np.where((v[..., 2] < -.1) & (np.abs(p[..., :2] - at) < wide / 2).all(-1), (h + deep) / h, 1.)
++    X, m = X.copy(), X[:, 6] == 0; v = X[m, :3] - X[m, 3:6]; f = far(X[m, 3:6], v); X[m, :3] = X[m, 3:6] + v * f[:, None]; sick = np.zeros(len(X), bool); sick[np.flatnonzero(m)[f != 1]] = True; L = [list(ks) for ks in looks]
++    for i, k in enumerate(L[0]):
++        r = k["r"].ravel().astype(float); L[0][i] = k | dict(r=(r * far(k["V"][:3, 3], GY.RAY @ k["V"][:3, :3].T * r[:, None])).reshape(k["r"].shape).astype(np.float32))
++    return X, L, sick
 +
 +
 +def files(say):
@@ -852,6 +902,10 @@ index 00000000..7dec9d73
 +            got[nm] = (o, [x for x in q.stdout.splitlines() if "HEIGHTS THE WALKS STAND AT" in x or "NEWLY DOUBTED" in x]); bad = [x for x in q.stdout.splitlines() if "not done" in x.lower()]; assert not bad, bad[:3]
 +        bad = {nm: OJ.same(got["today"][0], got[nm][0]) for nm in ("why", "on", "back")}; say(f"  surfaces.py on the drawn walks, what differs from today: {bad}"); [say("  " + x.strip()[:420]) for x in got["on"][1][:1] + got["why"][1]]; assert not bad["why"] and not bad["back"] and bad["on"] == ["mapcloud.bin"], bad
 +        A, B = (AH.read(f"{got[n][0]}/mapcloud.bin") for n in ("today", "on")); assert B["asked"] == "ask-heights" and not A["asked"] and len(A["P"]) == len(B["P"]) and (np.nan_to_num(A["share"], nan=9) != np.nan_to_num(B["share"], nan=9)).any() and not got["today"][1] and not got["back"][1]
++        # a part of a walk that nothing tied: its dots are asked about, its own pictures never are, so none is asked at its walk's height in the place of its own
++        f = f"{b}/keys-0.json"; K = json.load(open(f)); n = len(K) // 2; json.dump([k | (dict(loose=True) if i >= n else {}) for i, k in enumerate(K)], open(f, "w")); run = "import sys, json, types, io, contextlib as c; f = sys.argv[1]; sys.argv = sys.argv[1:]; m = types.ModuleType('__main__'); m.__file__ = f; sys.modules['__main__'] = m; o = io.StringIO(); sys.path.insert(0, f.rsplit('/', 1)[0])\nwith c.redirect_stdout(o):\n  try: exec(compile(open(f).read(), f, 'exec'), m.__dict__)\n  except SystemExit as e: assert not e.code\nw = m.CLOUD_MAP[1]; print(json.dumps([len(w['ask']), sorted(map(int, w['spell'])), [int(x) for x in w['loose_pics']], int(sum(p in set(w['loose_pics']) for p in w['pic']))]))"
++        q = subprocess.run([sys.executable, "-c", run, f"{here}/surfaces.py", a, b, "--ade", "--keep", f"{d}/l.json", "--lidar", lf, "--cloud", f"{d}/l.bin"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "SURF_STUDY": "default own-heights asked-share ask-heights", "TUNE_OLD": ""}); assert q.returncode == 0, q.stderr[-2000:]
++        asked_, which, loose, dots = json.loads(q.stdout.splitlines()[-1]); say(f"  a walk with {len(loose)} of its {len(K)} pictures in a part nothing tied: {asked_} are asked, none of those; the part's {dots:,} dots are"); assert asked_ == len(which) == n and not set(which) & set(loose) and len(loose) == len(K) - n and dots > 1000
 +
 +
 +if __name__ == "__main__":
