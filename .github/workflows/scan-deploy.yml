@@ -95,6 +95,7 @@ jobs:
           node scan/test/together.test.js
           node scan/test/ground-sheet.test.js
           node scan/test/eyes.test.js
+          node scan/test/walls-page.test.js
           node scan/test/ask-page.test.js
           node scan/test/roof-no.test.js
           node scan/test/prepare.test.js

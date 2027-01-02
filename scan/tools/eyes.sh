@@ -2,6 +2,8 @@
 # THE OWNER'S EYES, the bench's part (core session, 2026-12-31; docs/SCAN-PLAN.md, the last section). S12, task=eyes, walks left empty; pack= says which lot, and lot= must agree with it.
 #   show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> [by=squares|drawn]    the two maps beside one another in the 3D view: /together.html?lot=<lot>&trial=1 (eyes_pair.py). by=drawn: the same dots drawn otherwise (own-line; docs/TWIN-TUNING.md 6.115), the places where most go faint
 #   take=yes lot=                                              those two maps taken away again; what the owner said is kept
+#   walls=<a map whose wall faces were kept> from=<the run of shapes why=looks faces=yes that kept them> lot=second      that map in the 3D view with its walls drawn through the dots, what the twin could check in one colour and the rest in another: /walls.html?lot=second, a link nothing else names (wall-showing.mjs; docs/TWIN-TUNING.md 6.127 (10)). The two maps on trial stay as they are
+#   take=walls lot=second                                      that one taken away again; what the owner said is kept
 #   ask=floor lot= maps=<today's>+<another>[+..] graph=<their laying> [most=12]      places to ask the owner about, drawn on the walks' photos: /ask.html (eyes_ask.py)
 #   ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8]      lines along a roof's edge that the walks' own distances found and nothing else has (kept as eave-pooled-<run>.json; docs/TWIN-TUNING.md 6.89), asked about on the same page, eight at most on both lots together, none that the map shows today (eyes_eaves.py; the rule of what becomes of the answers: 6.120)
 #   judge=eaves lot= (either)                                  what the owner answered of those, and the word it gives once both lots have been asked and every place has an answer (owner_eaves.py), a print
@@ -13,10 +15,10 @@
 # The log is public: counts, square feet and inches. No photo is opened by any of it.
 set -euo pipefail
 stop() { echo "$1"; exit 1; }
-SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; JUDGE=""; GRAPH=""; FROM=""; MADE=""; NOW=""; LOT=""; KEY=""; BY=ground; MOST=12
-for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor|ask=eaves|ask=lines|ask=pines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
-for w in "${SHOW:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" "${MADE:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
-[ "$(( ${#SHOW} > 0 )) $(( ${#TAKE} > 0 )) $(( ${#ASK} > 0 )) $(( ${#JUDGE} > 0 ))" != "0 0 0 0" ] && [ $(( (${#SHOW} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, take=yes, ask= and judge="
+SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; WALLS=""; JUDGE=""; GRAPH=""; FROM=""; MADE=""; NOW=""; LOT=""; KEY=""; BY=ground; MOST=12
+for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes|take=walls) TAKE="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; ask=floor|ask=eaves|ask=lines|ask=pines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
+for w in "${SHOW:-x}" "${WALLS:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" "${MADE:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
+[ $(( (${#SHOW} > 0) + (${#WALLS} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, walls=, take=, ask= and judge="
 [[ "$MOST" =~ ^[1-9][0-9]?$ ]] || stop "most=<how many places, under 100>"; [[ "${PACK:-}" =~ ^[0-9]{13}$ ]] && [[ "${RUN:-}" =~ ^[a-z0-9]{1,20}$ ]] || stop "pack= and run= are wanted"
 FIRST=1796420902873; [ -n "$LOT" ] && { [ "$LOT" = first ] && [ "$PACK" = "$FIRST" ] || { [ "$LOT" = second ] && [ "$PACK" != "$FIRST" ]; }; } || stop "lot=first goes with the first lot's pack, lot=second with the second's"
 
@@ -24,7 +26,15 @@ made() {      # <map> <file>..: those files of a made map, into maps-<map>/; a m
   local M="$1"; shift; node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null || stop "not made yet, or it could not be fetched: $M"
   tar -xf "got/maps-$M.tar" "${@/#/maps-$M/}" "maps-$M/walks.txt" || stop "$M holds not all that is wanted of it"; rm -f "got/maps-$M.tar"; grep -qx "$PACK" "maps-$M/walks.txt" || stop "$M is not a map of the lot named: the pack's walk is not in it"; }
 
+if [ "$TAKE" = walls ]; then node scan/tools/eyes-r2.mjs drop "$LOT" walls; exit 0; fi
 if [ -n "$TAKE" ]; then node scan/tools/eyes-r2.mjs drop "$LOT"; exit 0; fi
+
+if [ -n "$WALLS" ]; then
+  [ "$LOT" = second ] && [ -n "$FROM" ] || stop "walls=<map> from=<run> lot=second (the faces were judged there alone)"
+  mkdir -p kept; { node scan/tools/tune-r2.mjs get got "wall-faces-$FROM.tar" "wall-faces-judged-$FROM.json" > /dev/null && tar -xf "got/wall-faces-$FROM.tar" -C kept; } || stop "the faces of $FROM, or what the twin said of them, could not be had: nothing put"
+  made "$WALLS" mapcloud.bin; node scan/tools/wall-showing.mjs make kept "got/wall-faces-judged-$FROM.json" "$WALLS" "maps-$WALLS/mapcloud.bin" out --id "$WALLS$(date +%s)" --lot "$LOT" --run "$FROM" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s out/walls.json ] || stop "NOTHING CAME OF IT: nothing put"
+  node scan/tools/eyes-r2.mjs put "$LOT" out/walls-*.bin out/walls.json; exit 0
+fi
 
 if [ -n "$SHOW" ]; then
   [ -n "$WAS" ] && [ -n "$KEY" ] || stop "show=<map> was=<today's map> lot= say=<a line of eyes-words.json>"; [ "$SHOW" != "$WAS" ] || stop "a map beside itself"

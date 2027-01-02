@@ -11,10 +11,11 @@
  *                                                    neither batch takes the place of the other)
  *   lines.json, lines-said.json                      and for lines the map shows today (docs/TWIN-TUNING.md 6.121)
  *   pines.json, pines-said.json                      and for crowns: which are evergreens (6.125)
+ *   walls.json, walls-<id>.bin, walls-said.json      one map with its walls drawn as faces (walls.html?lot=second; 6.127 (10)), and what was said of it; named in no list of what waits
  *
  *   GET /api/scan/eyes                    what waits, a lot at a time (the start page); a trial too small to see is not told
  *   GET /api/scan/eyes?lot=&file=         one file
- *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json, eaves-said.json, lines-said.json or pines-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
+ *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json, eaves-said.json, lines-said.json, pines-said.json or walls-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
  *
  * NOTHING THE OWNER SAID IS EVER LOST. The server itself holds to it, whatever a page thinks: X-If-Version is wanted (the
  * X-Version its reading gave, or "none"; 412 when it changed since), a file that lacks or alters any entry of the kept
@@ -24,9 +25,9 @@
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 export const LOTS = ['second', 'first'];
-export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said|lines|lines-said|pines|pines-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
+export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said|lines|lines-said|pines|pines-said|walls|walls-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$|^walls-[a-z0-9]{1,40}\.bin$/;
 /** The files the page writes, and the name of the list in each. */
-export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers', 'lines-said.json': 'answers', 'pines-said.json': 'answers' };
+export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers', 'lines-said.json': 'answers', 'pines-said.json': 'answers', 'walls-said.json': 'answers' };
 export const MAX_SAID = 2 * 1024 * 1024;
 export const keyOf = (lot, file) => `eyes/${lot}/${file}`;
 

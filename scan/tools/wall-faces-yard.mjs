@@ -101,8 +101,8 @@ export function more(T, P) {
   const n = T.hdr.n + P.length, g = (a, k) => { const b = new a.constructor(n * k); b.set(a); return b; }, last = (w, i, a) => (i === a.length - 1 ? { ...w, n: w.n + P.length } : w), o = { ...T, hdr: { ...T.hdr, n, walks: T.hdr.walks.map(last) }, walks: T.walks.map(last), pos: g(T.pos, 3), col: g(T.col, 4), used: g(T.used, 1), over: g(T.over, 1), seen: g(T.seen, 1), asked: g(T.asked, 1) };
   P.forEach(([a, b, z, k, u], q) => { const i = T.hdr.n + q; o.pos.set([a, b, z], i * 3); o.col.set([150, 140, 130, k], i * 4); o.used[i] = u; o.over[i] = Math.min(255, Math.round(z / 10)); o.seen[i] = 5; o.asked[i] = 200; }); return o;
 }
-/** the file, zipped as the map writes it; more: put over its header */
-export function write(T, more = {}) {
+/** the file, zipped as the map writes it; more: put over its header; under: the map's squares and the lidar's, a byte a square each (none: empty) */
+export function write(T, more = {}, under = null) {
   const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]), raw = (a) => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength)), h = Buffer.from(JSON.stringify({ ...T.hdr, ...more })), head = Buffer.alloc(8), cells = Buffer.alloc(T.hdr.grid.w * T.hdr.grid.h); head.write('MCL1'); head.writeUInt32LE(h.length, 4);
-  return gzipSync(Buffer.concat([pad(Buffer.concat([head, h])), raw(T.pos), raw(T.col), raw(T.used), pad(cells), pad(cells), raw(T.over), raw(T.seen), raw(T.asked)]));
+  return gzipSync(Buffer.concat([pad(Buffer.concat([head, h])), raw(T.pos), raw(T.col), raw(T.used), pad(under ? Buffer.from(under[0]) : cells), pad(under ? Buffer.from(under[1]) : cells), raw(T.over), raw(T.seen), raw(T.asked)]));
 }
