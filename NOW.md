@@ -1,3 +1,6 @@
+## 2027-01-02 00:15 UTC
+- pn1 read and written (6.123 (11)): labeller does not name them; NEXT build ask=pines on /ask.html (6.125) in wt10 (workflow), then run on second lot.
+
 ## 2027-01-01 23:55 UTC
 - Walls as faces: NO (workflow wf_1f92b586-354). Building 6.124 in wt6: print whether the looks are nearer the wall than the kept dots, and at which step it is lost (workflow running). pn1 (pines) still running, log pn1.log.
 
