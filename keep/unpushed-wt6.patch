@@ -1,5 +1,17 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index 6640eba2..51e62624 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -18,6 +18,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   ground | shapes | lidar | depth   one measure of the AR against the twin (M4-M8; scan/tools/tune-measure.sh has the words),
+ #            say: ground, words clean=c1 tie=t3 placed=p3 made=d2
+ #            shapes why=walls made=<map with study word tops> graph=<run> clean=<run> tie=<run> evidence=<score run>: where a held wall comes from, and its face by the walks' own depth (walls_why.py; docs/TWIN-TUNING.md 6.90); lot=first made= graph= on the other lot; together=<six>+<five>+<first>: the one word
++#            shapes why=looks made=<six>+<five> clean=<run> tie=<run> [holes=<kept map>+..]: do the walks' near looks stand nearer the twin's walls than the 3D file's dots, at which step is that lost, and how many holes only confirmed dots leave (wall_looks.py; docs/TWIN-TUNING.md 6.124). Both maps by make with the study word wall-looks and only=, without the walk kept unread
+ #            shapes why=split made=<map> [beside=<older map>] graph=<run> clean=<run> tie=<run> evidence=<score run> [othertie= otherevidence=] [looks=no] [thick=yes] [lockbox=yes]: what made the false solid past the twin's walls, and what made it grow (walls_split.py; docs/TWIN-TUNING.md 6.100; thick=, lockbox= and the words ceil-agree and ceil-asked of make: 6.101; roof-open of make, and score's set=roof_over_air=1,itself=1: 6.102)
+ #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
+ #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
 diff --git a/scan/tools/surfaces.py b/scan/tools/surfaces.py
-index d8a79f2a..04946854 100644
+index d8a79f2a..c29ca7a6 100644
 --- a/scan/tools/surfaces.py
 +++ b/scan/tools/surfaces.py
 @@ -325,7 +325,7 @@ if "default" in STUDY:      # the word default: the default's words, and whateve
@@ -15,14 +27,173 @@ index d8a79f2a..04946854 100644
              CLOUD_CELLS.append((np.c_[P[:, 0], hgt, P[:, 2]].astype(np.float32), ak_all.astype(np.uint8), np.where(sb, 2, np.where(g, 1, 0)).astype(np.uint8), rgb_, q_,
                                  gat_.astype(np.float32), np.repeat(V[:3, 3][None, :], len(P), 0).astype(np.float32), np.full(len(P), pic_no, np.uint32),
                                  hole[m].astype(np.uint8), np.round(conf[m] * 255).astype(np.uint8), sig_))
-+            if hasattr(PINES, "cells"):        # (wall-looks: before one a cube is kept)
-+                PINES.cells(CLOUD_CELLS[-1], lab[m])
++            if hasattr(PINES, "looks_at"):        # (wall-looks: before one a cube is kept)
++                PINES.looks_at(CLOUD_CELLS[-1], lab[m])
              if len(CLOUD_CELLS) >= 40:
                  t_ = cloud_thin(CLOUD_CELLS, CLOUD_VOX_M); CLOUD_CELLS.clear(); CLOUD_CELLS.append(t_)
          if k["name"] in ylab:
+diff --git a/scan/tools/tune-make.sh b/scan/tools/tune-make.sh
+index 3c817d30..7a38d10e 100644
+--- a/scan/tools/tune-make.sh
++++ b/scan/tools/tune-make.sh
+@@ -37,6 +37,7 @@
+ # (its buildings taken out, its ground, plants and low structures kept). The true file then only JUDGES (inside-judge.mjs: of the lidar's houses how much is solid, and what is solid outside them), and
+ # is what lidar-built.json in the out folder still is. lidar=judged: the maps as ever, with the same line, to hold the others against. (The walks stand where the lidar once helped to put them.)
+ # frozen=yes: the walks as the pack has them (not moved again): what the code of that day did to them stays.
++# study=..+wall-looks (docs/TWIN-TUNING.md 6.124): the same map to the byte, and beside it wall-looks.npz, every cell the walks took for built before one a cube is kept, and where each was lost on the way to the 3D file; only= must leave the walk kept unread out. For tune-measure.sh shapes why=looks
+ set -uo pipefail
+ MAP="$1"; OUT="$2"; shift 2
+ OLD=""; NEW=""; MEND=no; ONLY=""; STUDY=default; FROZEN=no; SKY=""; FAR=""; LID=""; FILL=""
+@@ -54,6 +55,9 @@ DIRS=$(xargs < m1-dirs.txt)      # (S4 writes a space before the first)
+ if [ -n "$ONLY" ]; then K=""; for D in $DIRS; do case "+$ONLY+" in *"+${D#m1-}+"*) K="$K $D" ;; esac; done; DIRS=${K# }; fi
+ [ -n "$DIRS" ] || { echo "none of those walks is in the pack"; exit 1; }
+ for W in ${ONLY//+/ }; do case " $DIRS " in *" m1-$W "*) ;; *) echo "only= names $W, which is no walk of this pack: NO MAP IS MADE"; exit 1 ;; esac; done      # (one wrong figure made a map of five walks for one of six)
++if [[ "+$STUDY+" == *+wall-looks+* ]]; then      # (that print is never made with the walk kept unread, docs/TWIN-TUNING.md 6.118 (8): out of the list by only=, and out of the folder)
++  case " $DIRS " in *" m1-1798409126535 "*) echo "wall-looks, and the walk kept unread is among the walks: name the others by only=. NO MAP IS MADE"; exit 1 ;; esac; rm -rf m1-1798409126535 raw-1798409126535 mend-1798409126535 mend2-1798409126535
++fi
+ F=${DIRS%% *}
+ [ -f "m1-$MAP/yard-kinds.json" ] && [ ! -f "$F/yard-kinds.json" ] && cp "m1-$MAP/yard-kinds.json" "$F/"
+ [ -f "m1-$MAP/meta.json" ] || { echo "no map beside the pack"; exit 1; }
+@@ -87,7 +91,7 @@ one() {
+   [ -n "$FAR" ] || return 0; rm -f "$D/plants-far.json"; { export TUNE_NEW="castreach=${FAR%%:*} plantfar=9999 $TUNE_NEW"; python scan/tools/cast_plants.py "$D"; python scan/tools/plants.py "$D" "$D/plants-farther.json" --lidar "$LF"; python scan/tools/cast_plants.py "$D" --undo; } > /dev/null 2>&1
+   [ -f "$D/plants-map.json" ] && mv "$D/plants-map.json" "$D/plants-far.json"; [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$D/plants-map.json"; return 0
+ }
+-rm -f m1-inside.npz "$F/surface.npz" "$F/dot-from.npz"; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
++rm -f m1-inside.npz "$F/surface.npz" "$F/dot-from.npz" "$F/wall-looks.npz"; [ -n "$LID" ] && export INSIDE_DUMP=m1-inside.npz
+ export FAR; export -f one; printf '%s\n' $DIRS | xargs -P 3 -I{} bash -c 'one {}'
+ for D in $DIRS; do echo "${D#m1-}"; cat "$D/said-plants.txt"; done
+ # sky=<places>:<cm bare>:<cm in leaf>: the walks' plants and the lidar's crowns shaved by what the photos see straight through to the sky (sky_open.py layer), as S4 does
+@@ -102,7 +106,7 @@ rm -f m1-laid.txt; for D in $DIRS; do grep -qE '"by": ?"the walks together"' "ra
+ node scan/tools/ground-fix.mjs "$F/surfaces-map.json" "$BUILTF" --laid m1-laid.txt | cut -c1-890
+ [ -z "$LID" ] || node scan/tools/inside-judge.mjs "$F/structures.json" m1-lidar.json "$LID" | cut -c1-890
+ [ -n "$LID" ] && [ -s m1-inside.npz ] && { python scan/tools/inside_why.py m1-inside.npz m1-lidar.json 2>&1 | cut -c1-890; cp m1-inside.npz "$OUT/"; }      # (why a house stays open)
+-for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz surface.npz dot-from.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
++for f in plants-map.json surfaces-map.json structures.json ground-passes.json mapcloud.bin square-tops.npz surface.npz dot-from.npz wall-looks.npz; do [ -f "$F/$f" ] && cp "$F/$f" "$OUT/"; done
+ cp m1-lidar.json "$OUT/lidar-built.json" || true; for D in $DIRS; do [ -f "$D/plants-alone.json" ] && cp "$D/plants-alone.json" "$OUT/plants-${D#m1-}.json"; done
+ echo "$DIRS" | tr ' ' '\n' | sed 's/^m1-//' > "$OUT/walks.txt"
+ ls "$OUT" | wc -l | sed 's/$/ files made./'
+diff --git a/scan/tools/tune-measure.sh b/scan/tools/tune-measure.sh
+index 33354f3d..b4bef116 100755
+--- a/scan/tools/tune-measure.sh
++++ b/scan/tools/tune-measure.sh
+@@ -685,6 +685,16 @@ if [ "$WHAT" = shapes ] && [[ " $* " == *" why=split "* ]]; then   # which step
+   timeout 7200 python -I -u scan/tools/walls_split.py run "walls-split-$RUN.json" "maps-$MADE" --twin "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" --evidence "told-$EV/grid" "told-$EV/evidence" "${ARGS[@]}" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s "walls-split-$RUN.json" ] || { echo "NOTHING CAME OF IT: not told"; exit 1; }
+   node scan/tools/tune-r2.mjs put "walls-split-$RUN.json"; exit 0
+ fi
++if [ "$WHAT" = shapes ] && [[ " $* " == *" why=looks "* ]]; then   # do the walks' near looks stand nearer the twin's walls than the 3D file's dots, and at which step is that lost; and how many holes only confirmed dots leave (wall_looks.py; docs/TWIN-TUNING.md 6.124): a print, nothing kept, and no map reads it. No walk, photo or lidar is fetched
++  HOLES=""; for w in "$@"; do case "$w" in why=looks) ;; made=*) MADE="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; holes=*) HOLES="${w#*=}" ;; *) echo "not a word why=looks knows: $w (no number of the rule is one)"; exit 1 ;; esac; done; TIE="${TIE:-$CLEAN}"
++  [[ "$MADE" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}$ && "$CLEAN" =~ ^[a-z0-9]{1,20}$ && "$TIE" =~ ^[a-z0-9]{1,20}$ && "$HOLES" =~ ^([a-z0-9]{1,20}([+][a-z0-9]{1,20})*)?$ ]] || { echo "why=looks made=<the six walks' map>+<the five older walks' map>, both with the study word wall-looks, clean=<run> [tie=<run>] [holes=<kept map>[+..]]"; exit 1; }
++  python -I scan/tools/wall_looks.py --selftest > self.txt 2>&1 || { tail -5 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
++  node scan/tools/tune-r2.mjs get got "$CLEAN-clean.npz" "$CLEAN-clean.json" "$TIE-twin-map.json" > /dev/null || { echo "the twin $CLEAN or its tie $TIE is not kept: NOTHING READ"; exit 1; }; H=()
++  for M in ${MADE/+/ } ${HOLES//+/ }; do [ -d "maps-$M" ] && { echo "the map $M is named twice"; exit 1; }; { node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null && tar -xf "got/maps-$M.tar" "maps-$M/mapcloud.bin" 2> /dev/null; } || { echo "not kept, or without its 3D view: $M. NOTHING READ"; exit 1; }
++    case "+$MADE+" in *"+$M+"*) tar -xf "got/maps-$M.tar" "maps-$M/wall-looks.npz" 2> /dev/null || { echo "$M was made without the study word wall-looks: NOTHING READ"; exit 1; } ;; *) H+=("$M=maps-$M") ;; esac; rm -f "got/maps-$M.tar"; done
++  S=("${MADE%%+*}=maps-${MADE%%+*}/mapcloud.bin"); for M in "${H[@]}"; do S+=("${M%%=*}=${M#*=}/mapcloud.bin"); done; node scan/tools/clear-view.mjs sheet "${S[@]}" 2>&1 | cut -c1-400; [ "${PIPESTATUS[0]}" = 0 ] || exit 1
++  echo "=============================================================="; timeout 3600 python -I -u scan/tools/wall_looks.py read "got/$CLEAN-clean.npz" "got/$TIE-twin-map.json" "maps-${MADE%%+*}" "maps-${MADE#*+}" --sheet sheet "${H[@]}" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
++fi
+ if [ "$WHAT" = shapes ] && [[ " $* " == *" why="* ]]; then   # what made the false solid past the twin's walls, and the walls' faces by the walks' own depth (walls_why.py; docs/TWIN-TUNING.md 6.90): a print, and no map reads it. The photos and their depth are fetched as `undersides` fetches them
+   GRAPH=""; ST=""; EV=""; WAS=""; FIRST=""; ALL=""; SELF=yes; for w in "$@"; do case "$w" in why=walls) ;; made=*) MADE="${w#*=}" ;; was=*) WAS="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; lot=first) FIRST=yes ;; stands=*) ST="${w#*=}" ;; together=*) ALL="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word why=walls knows: $w (no number of the rule is one)"; exit 1 ;; esac; done
+   if [ -n "$ALL" ]; then [[ "$ALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ && -z "$MADE$GRAPH$CLEAN$TIE$EV$WAS$ST$FIRST" ]] || { echo "together=<the six walks' run>+<the five's>+<the first lot's>, and no word beside it"; exit 1; }
+diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
+new file mode 100644
+index 00000000..4518a919
+--- /dev/null
++++ b/scan/test/wall-looks.test.js
+@@ -0,0 +1,61 @@
++/**
++ * THE WALKS' NEAR LOOKS AGAINST THE 3D FILE'S DOTS, the way in (tune-measure.sh shapes why=looks; tune-make.sh study=..+wall-looks; docs/TWIN-TUNING.md 6.124), run with stand-ins for the store: the walk kept unread is in no asking and no map of it is
++ * made; nothing is told of a map that is not the one asked for; and the ground laid out as one surface for the count of holes (clear-view.mjs). The counting itself is tried by scan/tools/wall_looks_yard.py, which the bench runs before it reads anything. node scan/test/wall-looks.test.js
++ */
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { dirname, join, resolve } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { gzipSync } from 'node:zlib';
++
++const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), KEPT = '1798409126535', WALKS = ['1700000000001', '1700000000002'], BASH = spawnSync('sh', ['-c', 'command -v bash']).stdout.toString().trim(), NODE = process.execPath;
++const STUBS = {
++  node: `echo "node $*" >> "$ASKED_LOG"
++case "$1 $2" in
++  *"tune-r2.mjs get") mkdir -p "$3"; for f in "\${@:4}"; do case "$f" in
++      maps-*.tar) m="\${f%.tar}"; [ "$m" = "maps-$GONE" ] && exit 1; rm -rf t; mkdir -p t/"$m"; echo x > t/"$m"/mapcloud.bin; [[ "$m" == maps-w* ]] && [ "$m" != "maps-$PLAIN" ] && echo x > t/"$m"/wall-looks.npz; tar -cf "$3/$f" -C t "$m" ;;
++      *) echo '{}' > "$3/$f" ;; esac; done ;;
++esac`,
++  python: `echo "python $*" >> "$ASKED_LOG"
++case " $* " in *" --selftest "*) echo "selftest OK"; [ "$BROKEN" != 1 ] ;; *" read "*) echo "THE WORD" ;; *) exit "\${WORDS_BAD:-0}" ;; esac`,
++};
++const box = (fn) => { const d = mkdtempSync(join(tmpdir(), 'looks-')); try { return fn(d); } finally { rmSync(d, { recursive: true, force: true }); } };
++const run = (tool, words, env = {}, before = () => {}) => box((d) => {
++  const bin = join(d, 'bin'), at = join(d, 'at'), log = join(d, 'asked.txt'); mkdirSync(bin); mkdirSync(at); writeFileSync(log, ''); symlinkSync(join(ROOT, 'scan'), join(at, 'scan'));
++  for (const [n, s] of Object.entries(STUBS)) { writeFileSync(join(bin, n), `#!${BASH}\n${s}\n`); chmodSync(join(bin, n), 0o755); }
++  before(at); const r = spawnSync(BASH, [`scan/tools/${tool}`, ...words], { cwd: at, encoding: 'utf8', input: '', env: { PATH: `${bin}:${process.env.PATH}`, ASKED_LOG: log, PACK: '1796674435810', RUN: 'x1', WALKS: '', ...env } });
++  return { code: r.status, out: r.stdout + r.stderr, asked: readFileSync(log, 'utf8'), there: (f) => existsSync(join(at, f)), left: spawnSync('ls', [at], { encoding: 'utf8' }).stdout };
++});
++const WORDS = ['shapes', 'why=looks', 'made=wl6+wl5', 'clean=c2', 'tie=tlm'];
++
++{ // as it is launched
++  const r = run('tune-measure.sh', [...WORDS, 'holes=nj0+nj4']); assert.equal(r.code, 0, r.out); assert.match(r.out, /THE WORD/); const a = r.asked.split('\n');
++  assert.match(a[0], /wall_looks\.py --selftest/); assert.ok(!r.asked.includes(KEPT) && !/study-r2|raw-|mend-|parts/.test(r.asked), 'the twin, its tie and made maps, and nothing of a walk');
++  assert.ok(a.some((l) => l.endsWith('clear-view.mjs sheet wl6=maps-wl6/mapcloud.bin nj0=maps-nj0/mapcloud.bin nj4=maps-nj4/mapcloud.bin'))); assert.ok(a.some((l) => l.endsWith('read got/c2-clean.npz got/tlm-twin-map.json maps-wl6 maps-wl5 --sheet sheet nj0=maps-nj0 nj4=maps-nj4')), r.asked);
++}
++for (const [w, e, why] of [[WORDS, { BROKEN: '1' }, /SELF-TEST FAILED/], [WORDS, { GONE: 'wl5' }, /not kept, or without its 3D view: wl5/], [WORDS, { PLAIN: 'wl6' }, /wl6 was made without the study word/], [[...WORDS, 'holes=wl6'], {}, /named twice/], [[...WORDS, 'graph=lm1'], {}, /not a word why=looks knows/], [['shapes', 'why=looks', 'made=wl6', 'clean=c2'], {}, /why=looks made=<the six/]]) {
++  const r = run('tune-measure.sh', w, e); assert.notEqual(r.code, 0, String(why)); assert.match(r.out, why); assert.ok(!/ read /.test(r.asked), 'nothing is read');
++}
++{ // the map it wants: never with the walk kept unread, and its folders are gone before anything is done with the others
++  const lay = (at) => { writeFileSync(join(at, 'm1-dirs.txt'), ` m1-${WALKS[0]}\nm1-${KEPT}\nm1-${WALKS[1]}\n`); for (const w of [...WALKS, KEPT]) for (const p of ['m1', 'raw', 'mend']) mkdirSync(join(at, `${p}-${w}`)); };
++  for (const w of [['study=default+wall-looks'], ['study=default+wall-looks', `only=${WALKS[0]}+${KEPT}`]]) { const r = run('tune-make.sh', [WALKS[0], 'maps-x', ...w], {}, lay); assert.equal(r.code, 1); assert.match(r.out, /the walk kept unread is among the walks/); assert.ok(!/surfaces|tune-move/.test(r.asked)); }
++  const r = run('tune-make.sh', [WALKS[0], 'maps-x', 'study=default+wall-looks', `only=${WALKS.join('+')}`], {}, lay); assert.match(r.out, /no map beside the pack/); assert.ok(!r.left.includes(KEPT) && r.left.includes(`raw-${WALKS[1]}`), r.left);
++  assert.ok(run('tune-make.sh', [WALKS[0], 'maps-x', `only=${WALKS.join('+')}`], {}, lay).left.includes(KEPT), 'without the word the folder is as it was');
++  const src = readFileSync(join(ROOT, 'scan/tools/wall_looks.py'), 'utf8'), pt = readFileSync(join(ROOT, 'scan/tools/pine_trail.py'), 'utf8'); assert.match(pt, new RegExp(`^NEVER = "${KEPT}"`, 'm')); assert.match(src, /^NEVER = PT\.NEVER$/m); assert.match(src, /if NEVER in ids \+ there:/); assert.match(src, /if n == NEVER:/);
++}
++{ // the watch is hooked on once, by its word, and the pines' watch does not answer to it
++  const s = readFileSync(join(ROOT, 'scan/tools/surfaces.py'), 'utf8'); assert.match(s, /__import__\("wall_looks"\)\.Watch\(\) if "wall-looks" in STUDY else None/); assert.equal(s.match(/PINES\.looks_at\(/g).length, 1); assert.ok(!/looks_at/.test(readFileSync(join(ROOT, 'scan/tools/pine_trail.py'), 'utf8'))); assert.ok(!/^STUDY_DEFAULT.*wall-looks/m.test(s), 'off by default');
++}
++{ // the ground as one surface, laid out dot by dot: pressed where the page presses it, the kept walk's dots in no piece; a map of today's ground gets none
++  const file = (f, extra) => { const P = [], walk = []; for (const q of [0, 1]) for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let i = 0; i < 12; i++) { P.push([x * 30.48 + 15, y * 30.48 + 15, q ? 200 : [0, 4, -4][i % 3]]); walk.push(q); }
++    const n = P.length, hdr = Buffer.from(JSON.stringify({ n, middle: [0, 0], grid: { i0: 0, j0: 0, w: 3, h: 3, cellM: 0.3048 }, asked: 1, over: 1, seen: 1, walks: [{ id: WALKS[0], n: n / 2 }, { id: KEPT, n: n / 2 }], ...extra })), pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]), head = Buffer.alloc(8); head.write('MCL1'); head.writeUInt32LE(hdr.length, 4);
++    const pos = Buffer.from(Int16Array.from(P.flat().map(Math.round)).buffer), col = Buffer.from(P.flatMap(() => [9, 9, 9, 1])); writeFileSync(f, gzipSync(Buffer.concat([pad(Buffer.concat([head, hdr])), pad(pos), col, pad(Buffer.alloc(n, 1)), pad(Buffer.alloc(9)), pad(Buffer.alloc(9)), pad(Buffer.alloc(n)), pad(Buffer.alloc(n, 5)), pad(Buffer.alloc(n, 200))]))); return n; };
++  box((d) => {
++    const go = (...a) => spawnSync(NODE, [join(ROOT, 'scan/tools/clear-view.mjs'), ...a], { encoding: 'utf8' }), n = file(join(d, 'a.bin'), { under: 'sheet', heights: 'own-heights' }); let r = go(join(d, 's'), `a=${join(d, 'a.bin')}`); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /one walk left out by name/);
++    const on = readFileSync(join(d, 's/a.on')), z = readFileSync(join(d, 's/a.z')); assert.equal(on.length, n); assert.equal(z.length, 2 * n); for (let i = 0; i < n; i++) { assert.equal(on[i], i < n / 2 ? 1 : 0); assert.equal(z.readInt16LE(2 * i), i < n / 2 ? 0 : 200); }
++    file(join(d, 'b.bin'), {}); r = go(join(d, 's'), `b=${join(d, 'b.bin')}`); assert.equal(r.status, 0); assert.match(r.stdout, /no one surface/); assert.ok(!existsSync(join(d, 's/b.on')));
++  });
++}
++console.log('wall-looks: ok');
+diff --git a/scan/tools/clear-view.mjs b/scan/tools/clear-view.mjs
+new file mode 100644
+index 00000000..aaa67de5
+--- /dev/null
++++ b/scan/tools/clear-view.mjs
+@@ -0,0 +1,25 @@
++/**
++ * THE GROUND AS ONE SURFACE, LAID OUT FOR THE COUNT OF HOLES (docs/TWIN-TUNING.md 6.124 (7); core session, 2027-01-01). Bench only. What the surface is, and which dot lies on it, is scan/public/ground-sheet.js's to say;
++ * here it is written out dot by dot, in the file's order, for wall_looks.py. A map without the truer ground has no such choice on the page, and gets none here.
++ *
++ *   node scan/tools/clear-view.mjs <folder> <name>=<mapcloud.bin> [...]      -> <name>.z (the height each dot is drawn at, whole cm, Int16) and <name>.on (1: pressed on the surface)
++ */
++import { mkdirSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { groundSheet } from '../public/ground-sheet.js';
++import { truerGround } from '../public/together-ground.js';
++import { leftWalks, readDots } from './ground-sheet.mjs';
++
++const KEPT = '1798409126535';      // (the walk kept unread, 6.118 (8): none of its dots makes a piece of the surface)
++const [dir, ...maps] = process.argv.slice(2);
++if (!dir || !maps.length || maps.some((m) => !/^[a-z0-9]{1,20}=./.test(m))) { console.log('clear-view.mjs <folder> <name>=<mapcloud.bin> ...'); process.exit(1); }
++mkdirSync(dir, { recursive: true });
++for (const m of maps) {
++  const name = m.slice(0, m.indexOf('='));
++  try {
++    const T = readDots(m.slice(m.indexOf('=') + 1)), out = leftWalks(T, [KEPT]);
++    if (!truerGround(T.hdr)) { console.log(`  ${name}: made with today's ground, so the page has no one surface for it`); continue; }
++    const G = groundSheet(T, { out }), raw = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength); writeFileSync(join(dir, `${name}.z`), raw(G.z)); writeFileSync(join(dir, `${name}.on`), raw(G.on));
++    console.log(`  ${name}: the ground as one surface, ${G.on.reduce((s, v) => s + v, 0).toLocaleString('en-US')} dots pressed on it${out.length ? ', one walk left out by name' : ''}`);
++  } catch (e) { console.log(/^(NOT A FILE|REFUSED)/.test(e.message) ? `  ${name}: ${e.message}` : `  ${name}: IT STOPPED (${e.name})`); process.exit(1); }
++}
 diff --git a/scan/tools/wall_looks.py b/scan/tools/wall_looks.py
 new file mode 100644
-index 00000000..6b0a5dd0
+index 00000000..b93f0b98
 --- /dev/null
 +++ b/scan/tools/wall_looks.py
 @@ -0,0 +1,340 @@
@@ -106,7 +277,7 @@ index 00000000..6b0a5dd0
 +    def placed(s, m, P, hgt, dist, rgb, high):
 +        s.W[-1]["high"] += int(high)      # (a photo from under 1 ft or over 8 ft up gives no dot, and no look here)
 +
-+    def cells(s, t, phone):
++    def looks_at(s, t, phone):
 +        """One photo's cells as they go to the 3D file (surfaces.py CLOUD_CELLS), before one a cube is kept; phone: the phone's own label of each"""
 +        i = np.flatnonzero(t[2] == 2); R = np.zeros(len(i), CELL); p = t[0][i].astype(np.float64); R["w"] = len(s.W) - 1; R["pic"] = t[7][i]; R["x"], R["h"], R["z"] = t[0][i].T
 +        R["r"] = np.linalg.norm(np.c_[p[:, 0], p[:, 1] + t[5][i], p[:, 2]] - t[6][i], axis=1); R["kind"], R["q"], R["fill"] = t[1][i], t[4][i], t[8][i]; R["phone"] = np.isin(phone[i], NOT_BUILT); R["row"] = -1; s.cells.append(R)
@@ -259,7 +430,7 @@ index 00000000..6b0a5dd0
 +        a = asked(K, m, v)[0]; base[5] = base[5] if nm != "every cell" else (None, a); z = base[o][1]; r = both[np.isfinite(a[both]) & np.isfinite(z[both])]; t = np.percentile(np.abs(a[r]), 80) - np.percentile(np.abs(z[r]), 80) if len(r) >= 5 else np.nan; alone[g] = np.nanmax([alone[g], t]) if np.isfinite(t) else alone[g]; parts.append(f"{nm} {t:+.1f} ({len(r)})" if np.isfinite(t) else f"{nm} not told")
 +    R["alone"] = alone; say(f"    {name}: EACH STEP BY ITSELF from (a), in at 80 (pieces): " + ", ".join(parts) + ".")
 +    back = np.full(len(GROUPS), -np.inf); parts = []      # and from the other end: the file's own dots with one step undone
-+    for g, nm, m, v in ((0, "walls by name, nothing the phone speaks against", S[0][2] | (np.isin(K["kind"], (8, 9)) & (K["phone"] == 0)), False), (1, "from within 16 ft", K["r"] <= NEAR_M, False), (2, "under 6.5 ft up", (K["h"] > LOW[0]) & (K["h"] < LOW[1]), False), (3, "one vote a photo", S[-1][2], True)):
++    for g, nm, m, v in ((0, "walls by name, nothing the phone speaks against", np.isin(K["kind"], (8, 9)) & (K["phone"] == 0), False), (1, "from within 16 ft", K["r"] <= NEAR_M, False), (2, "under 6.5 ft up", (K["h"] > LOW[0]) & (K["h"] < LOW[1]), False), (3, "one vote a photo", S[-1][2], True)):
 +        a = asked(K, S[-1][2] & m, v)[0]; r = both[np.isfinite(a[both])]; t = np.percentile(np.abs(P[-1][r]), 80) - np.percentile(np.abs(a[r]), 80) if len(r) >= 5 else np.nan; back[g] = t if np.isfinite(t) else -np.inf; parts.append(f"{nm} {t:+.1f} ({len(r)})" if np.isfinite(t) else f"{nm} not told")
 +    R["back"] = back; say(f"    {name}: FROM THE OTHER END, the file's own dots with one step undone, in won at 80 (pieces): " + ", ".join(parts) + ".")
 +    # haze alone, and the window moved
@@ -341,7 +512,7 @@ index 00000000..6b0a5dd0
 +        h = [near(P[(srt == s) & k], Q[nm]) for _, k, P in ways]; n = max(1, int(h[0].sum())); R[nm] = [float((h[0] & x).sum() / n) for x in h]; r, e = (H["walls"][0], at["wall_off"]) if s else (H["ground"][0], None); key = at["wall_sq"] if s else at["tile_sq"]; T = []
 +        for _, k, P in ways:      # (10th to 90th of a square foot's dots, 5 or more: the usual square)
 +            v = e if s else P[r, 1] / IN; i = k[r]; u, j, c = np.unique(key[i], return_inverse=True, return_counts=True); x = v[i]; o = np.lexsort((x, j.ravel())); st = np.cumsum(c) - c; w = c >= 5; x = x[o]; T.append(float(np.median(x[(st + np.round(.9 * (c - 1)).astype(int))[w]] - x[(st + np.round(.1 * (c - 1)).astype(int))[w]])) if w.any() else np.nan)
-+        say(f"  {name}: THE HOLES, {nm}, {len(Q[nm]):,} sq ft of the twin's: a dot of its own sort within 1 ft in {int(h[0].sum()):,} today; of those keep one: " + ", ".join(f"{a[0]} {100 * x:.1f} in 100" for a, x in zip(ways[1:], R[nm][1:])) + "; how thick a square foot's dots lie, in: " + ", ".join(f"{a[0]} {t:.1f}" for a, t in zip(ways, T)) + "."); R[nm + "_thick"] = T
++        say(f"  {name}: THE HOLES, {nm}, {len(Q[nm]):,} sq ft of the twin's: a dot of its own sort within 1 ft in {int(h[0].sum()):,} today; of those keep one: " + ", ".join(f"{a[0]} {100 * x:.1f} in 100" for a, x in zip(ways[1:], R[nm][1:])) + "; how thick a square foot's dots lie, in: " + ", ".join(f"{a[0]} {t:.1f}" if np.isfinite(t) else f"{a[0]} not told" for a, t in zip(ways, T)) + "."); R[nm + "_thick"] = T
 +    k = drawn(False); b = R["wall"][-1]; say(f"  {name}: of its {len(X):,} dots{f' ({gone} walk left out by name before the count)' if gone else ''} only confirmed leaves {100 * k.mean():.0f} in 100 (built {100 * k[srt == 1].mean():.0f}, ground {100 * k[srt == 0].mean():.0f}). {'No one surface for this map: it was not made with the truer ground. ' if on is None else ''}THE BUTTON'S BAR (6.124 (7)), {100 * KEEP:.0f} in 100 of the wall's squares kept: {100 * b:.1f}: {'HOLDS' if b >= KEEP - 1e-9 else f'UNDER IT, so its line must say that {100 * (1 - b):.0f} in 100 of the wall goes'}."); return R
 +
 +
@@ -368,10 +539,10 @@ index 00000000..6b0a5dd0
 +        print(__doc__); sys.exit(1)
 diff --git a/scan/tools/wall_looks_yard.py b/scan/tools/wall_looks_yard.py
 new file mode 100644
-index 00000000..de6f773d
+index 00000000..dc4b775e
 --- /dev/null
 +++ b/scan/tools/wall_looks_yard.py
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,195 @@
 +#!/usr/bin/env python3
 +"""
 +THE MADE-UP YARDS OF wall_looks.py (docs/TWIN-TUNING.md 6.124): they prove the code, no number of a lot.
@@ -399,7 +570,7 @@ index 00000000..de6f773d
 +STEPS = ["in the file", "one dot a 3 in cube of its walk", "under the ground", "another walk's dot has its 3 in cube"]
 +
 +
-+def walls(n=24, long=12.5):
++def walls(n=12, long=12.5):
 +    """Walls that face four ways, 30 ft apart"""
 +    out = []
 +    for i in range(n):
@@ -417,15 +588,15 @@ index 00000000..de6f773d
 +
 +
 +def made(d, ids, seed=1, rough=1.2, place=0., haze=0., names=0., far=0., high=0., crowd=0., strewn=0., rule=0., over=0., unused=0., clump=0., told=False):
-+    """A lot of 24 walls 9 ft high, each walk six photos of each from about 10 ft, three from 20, and the map's own steps in small. Planted, inches or shares:
-+    place: each stretch of each wall off by so much, alike for all; haze: that share of each look strewn evenly; names: as many cells again named a floor or spoken against by the phone, 14 to 24 in out; far: the photos from 20 and 33 ft so much off (with far or high there are twelve more from 20 ft); high: what stands over 6.5 ft so much off on the photos from 20 and 33 ft, and most of the cells stand there; crowd: the photo from 20 ft so much off, with ten times the cells of all the others; clump: the wall's own looks pile up in that share of its cubes; told: the other looks know a stray (else a dot's share says nothing); strewn: as many looks again strewn evenly, each in a cube of its own where the wall's own share theirs;
++    """A lot of 12 walls 9 ft high, each walk six photos of each from about 10 ft, three from 20, and the map's own steps in small. Planted, inches or shares:
++    place: each stretch of each wall off by so much, alike for all; haze: that share of each look strewn evenly; names: as many cells again named a floor or spoken against by the phone, 14 to 24 in out; far: the photos from 20 and 33 ft so much off (with far or high there are twelve more from 20 ft); high: what stands over 6.5 ft so much off on the photos from 20 and 33 ft, and nine in ten of their cells stand there; the near ones saw none of it; crowd: the photo from 20 ft so much off, with ten times the cells of all the others; clump: the wall's own looks pile up in that share of its cubes; told: the other looks know a stray (else a dot's share says nothing); strewn: as many looks again strewn evenly, each in a cube of its own where the wall's own share theirs;
 +    rule: a rule of the map takes that share of what stands on the wall; over: the same of one a cube over the walks; unused: the map calls that share of it not built"""
 +    r = np.random.default_rng(seed); R = {k: [] for k in ("w", "pic", "e", "n", "h", "r", "kind", "phone", "q", "fill", "wall")}; pic = 0; W = walls(); off = {(i, p): r.normal(0, place) if place else 0. for i in range(len(W)) for p in range(4)}
 +    for i, (a, b, n) in enumerate(W):
 +        t = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a) / FT
 +        for w, _ in enumerate(ids):
 +            for s in range(21 if far or high else 9):
-+                pic += 1; rg = (10, 10, 10, 10, 10, 10, 20, 33, 33)[s] if s < 9 else 20; loud = crowd and rg == 20; k = 6000 if loud else 90 if crowd else 150 if high or strewn > 1 else 420; u, v = r.uniform(0, L, k), r.uniform(.2, 9, k); v = np.where(r.random(k) < .8, 6.5 + 2.5 * r.random(k), v) if high else v; u, v = (np.floor(z * 4 * clump) / 4 / clump + w / 8 / clump / 3 + .05 + .1 * r.random(k) for z in (u, v)) if clump else (u, v); g = np.minimum(u // 4, 3).astype(int); own = np.array([off[i, p] for p in g]); own = np.sign(own) * np.maximum(np.abs(own), 0); x = own + r.normal(0, rough, k); wall = np.ones(k, bool); side = 1 if i % 2 else -1
++                pic += 1; rg = (10, 10, 10, 10, 10, 10, 20, 33, 33)[s] if s < 9 else 20; loud = crowd and rg == 20; k = 6000 if loud else 90 if crowd else (25 if rg < 16 else 60) if high else 150 if strewn > 1 else 420; u, v = r.uniform(0, L, k), r.uniform(.2, 9, k); v = np.where(r.random(k) < .9 * (rg > 16), 6.5 + 2.5 * r.random(k), np.minimum(v, 6.4 * r.random(k) + .1)) if high else v; u, v = (np.floor(z * 4 * clump) / 4 / clump + w / 8 / clump / 3 + .05 + .1 * r.random(k) for z in (u, v)) if clump else (u, v); g = np.minimum(u // 4, 3).astype(int); own = np.array([off[i, p] for p in g]); own = np.sign(own) * np.maximum(np.abs(own), 0); x = own + r.normal(0, rough, k); wall = np.ones(k, bool); side = 1 if i % 2 else -1
 +                if loud:
 +                    x += crowd * side
 +                if rg > 16:
@@ -450,7 +621,7 @@ index 00000000..de6f773d
 +def twin(d):
 +    import held_twin as HT
 +    import tune_clean as TC
-+    M = HT.frame(20, 1., (3., -5.)); R = np.array([[np.cos(.3), -np.sin(.3)], [np.sin(.3), np.cos(.3)]]); M = np.array(M); c, on = HT.made_twin(d, [((a, b), n, 9 * FT, False, True) for a, b, n in walls()], M); z = dict(np.load(c)); g = np.stack(np.meshgrid(np.arange(-250, 750), np.arange(-700, 250)), -1).reshape(-1, 2)  # noqa: F841
++    M = HT.frame(20, 1., (3., -5.)); c, on = HT.made_twin(d, [((a, b), n, 9 * FT, False, True) for a, b, n in walls()], M); z = dict(np.load(c)); g = np.stack(np.meshgrid(np.arange(-250, 750), np.arange(-700, 250)), -1).reshape(-1, 2)
 +    X = np.c_[(g + .5) * TC.SQ, np.zeros(len(g))][:, [0, 2, 1]] @ M[:3, :3].T + M[:3, 3]; k = (X[:, 0] > -3) & (X[:, 0] < 50) & (X[:, 1] > -3) & (X[:, 1] < 32); g = g[k]; n = len(g); o = np.zeros(n); y = -M[2, 3] / M[2, 1] + o
 +    z.update(g_ix=g[:, 0], g_iz=g[:, 1], g_y=y, g_gx=o, g_gz=o, g_lo=o, g_hi=o, g_step=o > 1, g_kind=np.full(n, TC.GROUND, "u1"), g_prov=np.full(n, 3, "u1"), g_e_rand=o, g_e_shared=o, g_judges=np.full(n, TC.BIT["ground_height"], np.uint32), g_fold=np.zeros(n, "u1"), f_e_shared=np.zeros(len(z["f_nu"]))); np.savez(c, **z); return c, on
 +
@@ -462,7 +633,7 @@ index 00000000..de6f773d
 +    ("far looks 18 in off", dict(far=18., ), WL.GROUPS[1]),
 +    ("what stands high 20 in off", dict(high=20.), WL.GROUPS[2]),
 +    ("photos that stood long before a wall, 16 in off", dict(crowd=16.), WL.GROUPS[3]),
-+    ("looks strewn, each in a cube of its own", dict(strewn=8., clump=.25), WL.GROUPS[4]),
++    ("looks strewn, each in a cube of its own", dict(strewn=6., clump=.07), WL.GROUPS[4]),
 +    ("a rule that takes what stands on the wall", dict(rule=.995, strewn=.2), WL.GROUPS[5]),
 +    ("a wall the map calls not built", dict(unused=.995, strewn=.2), WL.GROUPS[5]),
 +    ("one a cube over the walks, taken badly", dict(over=.995, strewn=.2), WL.GROUPS[6]),
@@ -479,9 +650,91 @@ index 00000000..de6f773d
 +    raise AssertionError(f"not refused: {what}")
 +
 +
++def fast(say):
++    """The PEAK all at once is wall_dots_why.py's, wall by wall; and a place on the map comes back on the piece and at the distance it was put"""
++    import wall_dots_why as WD
++    r = np.random.default_rng(3); k = r.integers(0, 90, 20000); x = np.where(r.random(20000) < .4, r.normal(4, 1.5, 20000), r.uniform(-36, 36, 20000)); x = np.round(x, 2); u, p, m, n = WL.peaks(k, x); v, q, _, c = WD.peaks(k, x); assert np.array_equal(u, v) and np.array_equal(n, c) and np.allclose(p, q, atol=1e-5), np.abs(p - q).max(); assert np.allclose(m[:5], [np.median(x[k == a]) for a in u[:5]], atol=1e-5)
++    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "surfaces.py")).read(); assert tuple(int(v) for v in re.search(r"^NOT_BUILT = \(([\d, ]+)\)", src, re.M)[1].split(",")) == WL.NOT_BUILT and float(re.search(r"^BUILT_MAX_M = ([\d.]+)", src, re.M)[1]) == WL.NEAR_M, "the map's own numbers are other than those kept here"
++    say("  the PEAK as wall_dots_why.py has it, and the map's own numbers as surfaces.py has them")
++
++
++def words(d, say):
++    """Each planted cause gives its own word"""
++    c, on = twin(d + "/t")
++    for i, (nm, k, want) in enumerate(PLANTED):
++        made(d + "/six", WL.SIX, **k); made(d + "/five", WL.SIX[1:], seed=2, **k); log = []; w = WL.read([c, on, d + "/six", d + "/five"], log.append); assert w in (want if isinstance(want, tuple) else (want,)), (nm, want, w, [v for v in log if "WHAT EACH" in v or "CHECK" in v])
++        assert all(len(v) < 890 for v in log) and not any(re.search(r"key-|raw-|\bnan\b|\binf\b|\d\.\d{4}", v) for v in log), [v[:300] for v in log if len(v) >= 890 or re.search(r"\bnan\b|\binf\b|\d\.\d{4}", v)][:2]; say(f"  {nm}: {w}")
++    return c, on
++
++
++def broken(d, c, on, say):
++    """What is not the thing asked for gives no word"""
++    rd = lambda: WL.read([c, on, d + "/six", d + "/five"], lambda s: None)  # noqa: E731
++    made(d + "/six", WL.SIX, far=18.); made(d + "/five", WL.SIX[1:], seed=2); assert rd() == "TURNS ON THE WALKS"
++    made(d + "/five", WL.SIX[1:], seed=2, far=18.); z = dict(np.load(d + "/six/wall-looks.npz")); q = dict(z); k = np.flatnonzero(q["row"] >= 0)[::3]; q["row"] = q["row"].copy(); q["row"][k] = -1; np.savez(d + "/six/wall-looks.npz", **q); assert rd() == "VOID", "a third of the dots not found"
++    q = {a: (v if a == "doc" else v[z["row"] < 0] if len(v) == len(z["row"]) else v) for a, v in z.items()}; np.savez(d + "/six/wall-looks.npz", **q); assert rd() == "VOID"      # (not one dot found)
++    np.savez(d + "/six/wall-looks.npz", **z); made(d + "/five", WL.SIX[1:], seed=2, place=16., far=18.); assert rd() == "VOID", "near looks that are not what sha7 measured"
++    made(d + "/five", WL.SIX, seed=2); refused("a map of 6 walks, not the 5", rd); made(d + "/five", (WL.NEVER, *WL.SIX[2:]), seed=2); refused("the walk kept unread is in a map", rd); os.remove(d + "/five/wall-looks.npz"); refused("without the study word", rd)
++    W = WL.Watch()
++    try:
++        W.photo(f"/x/m1-{WL.NEVER}", 1); raise AssertionError("the watch took the walk kept unread")
++    except SystemExit:
++        pass
++    say("  the six and the five apart, dots not found, looks that are not sha7's, a wrong map, the walk kept unread: no word, or refused")
++
++
++def holed(d, c, on, say):
++    """The count of holes against one counted by hand: a third of the walls has no dot that a second look confirmed; the ground drawn as one surface is as thin as it is drawn; the walk kept unread is left out by name"""
++    from scipy.spatial import cKDTree
++    import held_twin as HT
++    import tune_dots as TD
++    W = WL.Feet(c, on); r = np.random.default_rng(5); P, sh, w = [], [], []
++    for i, (a, b, n) in enumerate(walls()):
++        k = 9000; u, v = r.random(k), r.uniform(0, 9, k) * FT; P.append(np.c_[a + (b - a) * u[:, None] + n * r.normal(0, 2 * IN, (k, 1)), v]); sh.append(np.where(i % 3 == 0, [np.nan, .2, .2][i // 3 % 3], .9) * np.ones(k)); w.append(r.integers(0, 2, k))
++    g = np.stack(np.meshgrid(np.arange(-2, 180, .4), np.arange(-2, 120, .4)), -1).reshape(-1, 2) * FT; G = np.c_[g, r.normal(0, 3 * IN, len(g))]; P, sh, w, n = np.concatenate([*P, G]), np.concatenate([*sh, np.full(len(g), .9)]), np.r_[np.concatenate(w), r.integers(0, 2, len(g))], len(P) * 9000; o = np.argsort(w, kind="stable"); P, sh, w, gr = P[o], sh[o], w[o], (o >= n)
++    os.makedirs(d + "/h"); write_dots(d + "/h/mapcloud.bin", P, np.where(gr, 1, 8), np.where(gr, 1, 2), sh, [("1700000000001", (w == 0).sum()), (WL.NEVER, (w == 1).sum())]); D = TD.read(d + "/h/mapcloud.bin"); z = np.round(P[:, 2] * 100); z[gr] = 0; z.astype("<i2").tofile(d + "/h/h.z"); gr.astype("u1").tofile(d + "/h/h.on"); log = []; R = WL.holes("h", W, D, d + "/h", (WL.NEVER,), log.append)
++    assert abs(R["wall"][1] - 2 / 3) < .03 and R["wall"][2] == R["wall"][1] and R["ground"][1] > .99 and 4 < R["ground_thick"][0] < 9 and R["ground_thick"][2] < .3 and 4 < R["wall_thick"][0] < 6, R; assert "1 walk left out" in log[-1] and "UNDER IT" in log[-1] and f"{(w == 0).sum():,} dots" in log[-1], log[-1]; say(f"  the holes: {100 * R['wall'][1]:.0f} in 100 of the wall kept where 67 were planted; ground {R['ground_thick'][0]:.1f} in thick, as one surface {R['ground_thick'][2]:.1f}")
++
++
++def whole(say):
++    """A house and a shed walked by three, one photo of them taken from 9 ft up: through surfaces.py as the bench calls it"""
++    import roof_open_yard as RO
++    import square_looks_yard as YD
++    import tune_dots as TD
++    from PIL import Image
++    t0 = time.time(); here = os.path.dirname(os.path.abspath(__file__)); d = tempfile.mkdtemp(prefix="wall-looks-"); ids = [str(1700000000001 + i) for i in range(3)]; yk = ["other", "building", "turf", "tree", "sky", "evergreen", "shrub", "plant"]
++    try:
++        G = YD.shoot(5, [(0, 24, 0, 12, 0, 16, YD.BUILT), (-10, -4, -2, 3, 0, 8, YD.BUILT), (28, 33, -2, 3, 0, 14, YD.TREE)], walks=3, photos=60, apart=1, east=(-8, 28), off=(4, 30), pitch=(-12, 28))
++        for n, w in zip(ids, G):
++            at = f"{d}/m1-{n}"; YD.files(at, w, [], yk)
++            for i in range(len(w["ask"])):
++                f = f"{at}/key-{i:04d}"; s = np.fromfile(f + ".sem", np.uint8); k = np.arange(4, 4 + YD.NX * YD.NY)[::11]; s[k] = np.where(s[k] == 2, 3, s[k]); s.tofile(f + ".sem"); Image.fromarray(np.full((YD.NY * 4, YD.NX * 4, 3), 120, np.uint8)).save(f + ".jpg")
++        K = json.load(open(f"{d}/m1-{ids[0]}/keys-0.json")); K[5]["view"][13] += 5 * FT; json.dump(K, open(f"{d}/m1-{ids[0]}/keys-0.json", "w")); p = f"{d}/m1-{ids[0]}/track-0.bin"; T = np.fromfile(p, "<f4").reshape(-1, 10); T[5, 3] += 5 * FT; T.tofile(p)
++
++        def make(name, study, among=ids):
++            out = f"{d}/{name}"; os.makedirs(out); p = subprocess.run([sys.executable, f"{here}/surfaces.py", *[f"{d}/m1-{n}" for n in among], "--colour", "--reach", "12", "--smooth", "--ade", "--deck-label", "--keep", f"{out}/surfaces-map.json", "--cloud", f"{out}/mapcloud.bin"], capture_output=True, text=True, env={**os.environ, "SURF_STUDY": study, "OPENBLAS_NUM_THREADS": "1"})
++            if len(among) < 3:
++                return p
++            assert p.returncode == 0 and os.path.exists(f"{out}/mapcloud.bin"), (p.stdout + p.stderr)[-2500:]; raw = lambda f: re.sub(rb'"at": "20[^"]*Z"', b"", gzip.open(f).read(), count=1) if f.endswith(".bin") else open(f, "rb").read()  # noqa: E731
++            return {f: raw(f"{out}/{f}") for f in sorted(os.listdir(out)) if f != "wall-looks.npz"}, RO.plain(p.stdout + p.stderr, out)
++        off, on = make("off", "default asked-share tops"), make("on", "default asked-share tops wall-looks"); assert off == on and len(off[0]) >= 4, ("the word changed something", [k for k in off[0] if off[0][k] != on[0].get(k)], [v for v in on[1].splitlines() if v not in off[1].splitlines()][:3])
++        K, D = WL.load(f"{d}/on", ids); b = np.isin(D["used"], (2, 3)); got = np.isin(K["used"], (2, 3)); assert b.sum() > 2000 and got.sum() == b.sum() and len(np.unique(K["row"][got])) == b.sum() and all(m == n for m, n in K["found"]), ("the dots do not find their cells", int(b.sum()), K["found"])
++        r = K["row"][got]; assert np.abs(D["P"][r][:, :2] - np.c_[K["e"][got], K["n"][got]]).max() < .0061 and (D["kind"][r] == K["kind"][got]).all() and np.abs(np.clip(np.round(K["h"][got] * 10), 0, 255) - D["over"][r]).max() <= 3, "a dot tied to another cell"      # (the height over the ground the file tells is the map's word, asked again after the cells; here it stays the photo's own, at every step)
++        inn = K["out"] != 1; c = (K["w"].astype(np.int64) << 33) | K["cube"]; assert len(np.unique(c[inn])) == inn.sum() and len(np.unique(c)) >= inn.sum() > .5 * len(np.unique(c)); w = K["doc"]["walks"]; assert sum(v["high"] for v in w) == 1 and sum(v["photos"] for v in w) == 180 and .03 < K["phone"].mean() < .2 and K["r"].max() > 9 > K["r"].min() > .4, [v["high"] for v in w]
++        os.rename(f"{d}/m1-{ids[1]}", f"{d}/m1-{WL.NEVER}"); p = make("never", "default wall-looks", [ids[0], WL.NEVER]); assert p.returncode and "kept unread" in p.stdout + p.stderr and not os.path.exists(f"{d}/never/mapcloud.bin"), "the walk kept unread went through"
++        say(f"  through surfaces.py: off against on, {len(off[0])} files and the log ({len(off[1].splitlines())} lines) the same to the byte; {len(K['e']):,} built cells watched, {int(inn.sum()):,} left at one a cube, {int(b.sum()):,} built dots in the file and every one tied to its own cell; the walk kept unread stops it ({time.time() - t0:.0f} s)")
++    finally:
++        shutil.rmtree(d, ignore_errors=True)
++
++
++def selftest(*more, say=print):
++    t0 = time.time()
++    with tempfile.TemporaryDirectory(prefix="wall-looks-") as d:
++        fast(say); c, on = words(d, say); broken(d, c, on, say); holed(d, c, on, say)
++    if "whole" in more:
++        whole(say)
++    say(f"wall_looks selftest OK ({time.time() - t0:.0f} s)")
++
++
 +if __name__ == "__main__":
-+    import sys
-+    d = tempfile.mkdtemp(); c, on = twin(d + "/t")
-+    for nm, k, want in PLANTED:
-+        t0 = time.time(); made(d + "/six", WL.SIX, **k); made(d + "/five", WL.SIX[1:], seed=2, **k); log = []
-+        w = WL.read([c, on, d + "/six", d + "/five"], log.append); print("==", nm, "|", want, "->", w, f"{time.time() - t0:.0f}s"); [print(v[:400]) for v in (log if "-v" in sys.argv else [v for v in log if "WHAT EACH" in v or "CHECK" in v or "HOLES" in v])]
++    selftest(*sys.argv[1:])
