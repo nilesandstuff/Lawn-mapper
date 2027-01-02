@@ -8076,6 +8076,21 @@ IT REMOVES ONE REASON AGAINST, AND NOT THE OTHERS. Nothing is built, and nothing
 
 NOT CHECKED: any real map, the twin or the tie's numbers, all private; so the lot's height difference and which way the lean points are not known here. The other tools' old numbers were not told again.
 
+#### (14) THE RUN (wl3, S12 53236470741, 2027-01-02, 4 min, $0). BOTH WORDS CLEAR
+THE NEAR LOOKS: THE LOOKS' OWN WAY. THE DOTS: THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR.
+HARD, second lot, whole walls off the clean twin, root mean square with the farthest left out, in:
+- near looks of the five, asked as wl2 did 8.7; asked both ways right 4.5 by the plain middle and 3.9 by where they lie thickest, 17 walls. So sha7's number stands for the lot, with the unmended photos in.
+- THE DOTS `tune_dots.py` JUDGED HAVE ALL STOOD 16.7 IN ASIDE, the twin's 0.12 degrees times the height the two files count from. W8 on the six: 10.8 as it was, 7.4 with the heights put right. A square foot off the twin at 50 / 80 / 95: 7.9 / 20.8 / 29.5, and 5.8 / 15.0 / 27.4 put right.
+- the same dots, heights right, nothing taken out: 4.4 over 21 walls, 3.9 with the farthest left out.
+- FEET OF WALL THE SIX WALKS' DOTS PUT WITHIN 3 / 6 / 12 IN (the twin says which dot is which wall's and how the wall is turned): in 4 ft pieces 125 / 157 / 184 of 214; the half whose dots pile up best 73 / 94 / 110 of 110, the other half 52 / 63 / 74 of 104; EACH WALL AT ONE DISTANCE 139 / 149 / 214 of 214.
+- the near looks, asked right, are still no nearer than the dots in the same pieces (80 in 100: 12.1 against 6.6). (12)'s "no step of the file's making loses nearness" stands.
+- the holes, heights right: 82 in 100 of the wall's squares keep a confirmed dot, 75 of the ground's, 79 with one surface. Still under 90.
+
+WHAT FOLLOWS
+1. THE JUDGE IS MENDED in its four places, and every ruling that leaned on a `dots` print is told again where it could turn (6.126). tune_dots.py and the files frozen with it were kept untouched for 6.118's and 6.119's runs; those have run.
+2. FACES MAY BE ASKED AGAIN, as (13) says: whole walls stand about 4 in off, and half the pieces, told by how well their dots pile up, 94 of 110 ft within 6 in. That is the sign that was missing. Not yet shown: that the walls can be found, turned and ended without the twin.
+GUESSES: the near looks 65, right; the dots' word 25, a poor one.
+
 ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
 
 #### (1) WHY
