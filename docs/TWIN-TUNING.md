@@ -8344,7 +8344,7 @@ DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, r
 - A is told of wl0 too, in no rule, by its file alone: no watch went with that map.
 - Without `faces=yes` the same words do what they did, with print A's lines added.
 
-STEP 1, ONLY IF A AND B HOLD: the faces of wl6 and wl5, files fixed in step 0, are held once to the twin. This reader is NOT written yet; it is written then, with a made-up yard of known answer, and changes no number below.
+STEP 1, ONLY IF A AND B HOLD: the faces of wl6 and wl5, files fixed in step 0, are held once to the twin. This reader is NOT written yet; it is written then, with a made-up yard of known answer, and changes no number below. (Written 2027-01-02, after step 0 was read: (8).)
 | | MUST, by the six and by the five | why this bar |
 |---|---|---|
 | F1 REACH | 40 in 100 or more of the 214 ft the twin can judge (86 ft), on 6 walls or more | under that most walls stay as they are. Good made-up yards drew 41 to 88 |
@@ -8405,7 +8405,7 @@ REVIEWED 2027-01-02, still before any run; no bar, level or strength touched. ME
 - print A would have left out a wall whose dots lie over 36 in off;
 - a chance share printed as 10 could stand beside a level that failed at 10.4: a figure more now.
 HARD, made-up files through tune-measure.sh whole with a stand-in for the store: walls as planted, A AND B HOLD; walls 14 in off at random, NOT FLAT ENOUGH (20.3 in at 80); wl0's place taken by a yard with no wall, CANNOT TELL A WALL FROM CHANCE. Print B alone on 3.44 million dots, 1.62 million of them asked, all draws: 181 s here.
-FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader is not written.
+FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader: (8).
 
 #### (7) STEP 0 READ (wf1, S12 53254852842, 2027-01-02, 7 min, $0). THE WORD: A AND B HOLD
 HARD, second lot:
@@ -8420,6 +8420,51 @@ HARD, second lot:
 GUESSES: A by both 50, B 85: both came. MIND, said before step 1 is run: the newest walk nearly doubles what is drawn (213 to 398 ft); and 4 of 21 and 2 of 10 faces have a joint left open for its step, where F5 lets one wall in 10 pass. How F5 counts is the bench's own count, by which (5)'s yards were passed, and is not chosen now.
 NEXT: step 1's reader, then its one run on the faces kept by wf1.
 
+#### (8) STEP 1 IS WRITTEN (2027-01-02, NOT RUN ON A LOT). Nothing in (4) changed by it
+scan/tools/wall_faces_judge.py reads the faces wf1 kept and finds none anew; wall-faces-lay.mjs lays them on their own file by the page's own lines; wall_faces_judge_yard.py is the self-test.
+
+DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, run a fresh name (say `wj1`), words `why=faces from=wf1 clean=c2 tie=tlm`. Free runner, $0, one run.
+- It goes: the self-test, before anything is fetched; c2, its air, the tie tlm, wall-faces-wf1.tar, and the 3D files of the three maps told.json names; F1 to F6 of the six, of the five, and of wl0 in no rule; last, when the figures are kept, THE WORD.
+- No word, and the run ends red: a self-test that fails, a tool that dies, a file not kept, faces that are not the ones step 0 told of, other walks than the six and the five, the heights' mend not seen (6.126), figures that cannot be kept, or the walk kept unread in any of the three maps (nothing is counted then).
+- ONCE: the figures are kept, private, as wall-faces-judged-wf1.json, and with that there the same words read nothing. `again=yes` is for a reader that was wrong and is mended, and for nothing else.
+- That file also holds, on the map, the places of every false stretch over 10 ft and of the feet the twin could not judge, for the owner's eyes. The log has no place.
+
+**HOW EACH BAR IS COUNTED.** As the bench counted it that passed the yards of (5), and as the words of (4) say. Where the two differ, both are printed, the bar holds only if it holds by BOTH, and the word by either alone is told beside THE WORD.
+| | as the bench counted | where the words of (4) say otherwise |
+|---|---|---|
+| F1 | a foot of wall is found if a foot of plate lies on it: 36 in off at most, 6 in past an end at most, turned 20 degrees at most; each once. Walls: the twin's own, with a foot found. Of 214 ft. Plate is held to the NEAREST wall of all; if that one is not among the walls asked of (in the yards a neighbour's, here a sheet of the twin's that may not judge), its foot is left out | "feet up to 36 in off count here, so none falls between F2 and F3": held to the nearest wall THAT MAY JUDGE where one is in reach, whatever stands nearer |
+| F2 | of the feet found, the nearest plate, 4 ft up; 50 and 80, and the share over 12 in. What lies within the wall's own relief is no error, as print A has it | as F1, which brings in the feet behind glass. Every foot of plate, doubles too, is told beside |
+| F3 | false feet of all plate that has an answer; plate by a wall but turned over 20 degrees, or past its end, is false. (In the yards every foot had an answer. What the twin cannot say is in neither count: to call it false would be a harder bar than (4)'s, which has F4 for it. The share if all of it were false is printed beside, in no rule) | of the plate THE TWIN CAN JUDGE. By a wall, turned or past its end, where the twin cannot say what stands there, is not judged: a twin's wall ends where it was no longer seen, the yards' where it ended |
+| F4 | never tried | plate that has an answer, of all plate: half or more |
+| F5 | faces left open at a step, two to a joint, against a tenth of the walls found, AND NEVER FEWER THAN ONE JOINT LET PASS (it took the walls for 10 at least) | the joints themselves, against 1 wall in 10, no such floor: with 9 walls or fewer, no step. In a chain of three faces the middle one steps at both ends: two joints, which the bench has as one and a half |
+| F6 | squares of a foot, 1 to 8 ft up, where a plate stands; the eye's own lines; the plate without its lean | the plate as it is drawn, with its lean |
+A wall is the twin's word on what stands there:
+- ON A WALL: on a foot of the 214, with no open side behind it. Behind is 3, 4 and 5 ft in. Ground seen there at two of the three, or air seen empty there where the twin's own walls do not close round it, is NO BUILDING'S INSIDE, and plate there is false (fence, rail, free wall). A whole wall of the twin's has one word, by half its feet. What the twin cannot say of is taken for a wall; the print says how many feet that is. F1 goes on asking of all 214.
+- NO WALL: no wall of the twin's, and the twin sees what is there: nothing within 18 in (AIR); a trunk or a crown of its own (PLANT); a thing with open air on both sides, or open before it and, 3 to 5 ft behind it, a wall of the twin's that may judge and looks out at it (a shrub against a house). The twin has no name for these: hedge, fence, vehicle or shrub in one sort.
+- NOT JUDGED: a wall of the twin's whose place may not judge (and no open side behind it), the lock box, what was rubbed out, and where the air was not seen enough.
+- A false stretch is as long as it stands on the ground, from its first false foot to its last: over feet not drawn and not judged, and on over the next face where the two meet end to end as the finder has it (30 in, 36 aside, 20 degrees). A foot on a wall ends it. The print says its length and how much of it is false.
+- Places are laid in the twin with the heights taken off along the map's own upright (6.126); each file must first show that mend, or nothing is read.
+- A bar with nothing to count is NOT TOLD and does not hold. A joint's step is not in the kept file: it is measured again between the kept faces' ends.
+
+**F5 IS NEARLY TOLD ALREADY, said before the run.** HARD, by wf1's own counts and no twin: the six have 4 faces that step. By the bench's count that is 2 joints, and wants 20 walls found; the twin has 20 in all. By the words it is 2 joints if they are two pairs, 3 or more if they hang together in a line, AND THEN F5 CANNOT HOLD, for 3 want 30 walls. Which it is was not looked up: the kept file was not opened. The five have 2 faces, 1 joint by both: by the bench's count that always passes; by the words it wants 10 walls found, and only 10 faces were drawn, two of them end to end.
+- So A TRIAL PAGE can come only if the six's joints are 2, the six find all 20 walls and the five 10. Else, if no earlier line fits and the five find under 10 walls: F5 fails by both, and the word is DRAWN IN THE WRONG PLACE, or TURNS ON THE WALKS if another bar parts the two. By the bench's count alone it would be TURNS ON THE WALKS.
+- HARD, on (5)'s 48 yards: without the floor of 10, F5 passes 47 and not 48, and every bar but F4 41 and not 42. No yard of them had more than one joint, so the two ways of counting joints are the same there.
+- The run is still worth its minutes for F1 to F4 and F6, which nobody has seen. Nothing here was changed for it.
+
+TRIED, made-up files only:
+- HARD: the self-test (224 s here, on a busy machine): a made-up twin and faces of known answer for each of the table's eight lines, each giving its own word; 144 ft put 2 to 8 in off come back within .1 in; a hedge, a free wall and bare air of 12 ft each come back by their sorts; ground nobody looked over is not judged and not called false; leans within .2 in, turns within .1 degree; one joint on eight walls passes by the bench and fails by the words, and both words are told.
+- HARD: the same twin leaning .12 and .6 degrees, its heights 656 and 148 ft from the map's zero: the same feet and sorts, the distances within .15 in.
+- HARD: against the bench itself, its own 16 fresh yards of design 2 read by both: feet found the same or one apart, walls, steps, plate drawn and false feet the same, distances within .06 in, the eye's shares within .004.
+- HARD: scan/test/wall-faces-judge.test.js: the kept file lays the same dots on the same faces and gives the same steps; the way in with a stand-in for the store, each tool dying in turn: red, and no word.
+- HARD: the whole way in, tune-measure.sh with the real tools and a folder for the store, made-up files, one map of 3.16 million dots: 2 min 54 s here, 39 s of it the reading; the word last.
+REVIEWED 2027-01-02, still before any run; four faults found in the reader, all four true by made-up yards, all mended; no bar, level, strength or row of the table touched:
+- glass could win F1 and F2 (HARD): twelve faces, five of them 14 in behind their walls: 3 / 14 / 14 in, F2 fails. With a sheet of the twin's own behind those walls, which may not judge, the same faces read 3 / 3 / 3 in and A TRIAL PAGE. Now by the words 3 / 14 / 14 again, DRAWN IN THE WRONG PLACE, and the other count beside it. How many such sheets c2 has by the 20 walls is not known; the print says how many feet of plate it turns on;
+- plate on shrubs that fill from a house to 4 ft out was "cannot say" and not false (HARD: 36 false feet of 180 read as 6, and F3 held). Now 36, and F3 fails;
+- a false stretch in two faces, or with open feet in it, was not told (HARD: 20 ft as two faces of 10). Now it is, by its length on the ground;
+- three faces in a chain with two joints were counted one and a half by the words too. Now two by the words, one and a half by the bench.
+All four are in the self-test. HARD, after the mending: the bench's own 16 fresh yards of design 2 stand to the bench as before, and the 14 of them whose first reading was kept read the same to the last figure printed.
+NOT CHECKED: any real face, map or twin with this reader; plate on a shrub more than 5 ft deep against a house (the twin cannot say of it, and it stays in neither count); whether a bay or a porch the twin saw standing 3 to 5 ft before a wall of its own, but has no face for, is so called false (the places of every stretch over 10 ft are kept to be looked at); how much of the real plate the twin's air can say anything of (F4 is a guess); whether the real twin's ground or air shows through large glass and calls a house wall a free one (only where its walls do not close round it; the print says how many feet); the other two makers' fresh yards, whose files are gone; the dispatch on GitHub.
+SPECULATION: the whole run, some 10 minutes there.
 
 ### 6.128 WHY THE FLOOR STANDS HIGHER AS ONE SURFACE: WHERE D4's 0.31 in COMES FROM, AND WHAT EACH ANSWER LEADS TO (written 2027-01-02, after two readers and made-up yards, attacked the same night with yards of the attacker's own, (11), BEFORE ANY RUN; a print, no map and no page changes; scan/tools/ground_sheet_level.py, ground_sheet_level_yard.py, ground-sheet.mjs --level, tune_dots.py level_of; S12 `dots`, words sheet=yes why=level)
 HARD = read in the code or in a log. MADE-UP = drawn yards alone. SPECULATION is said so. Inches; + is up. D4, its bar of 0.3 and every other bar of 6.122 stay what they are.
@@ -8546,4 +8591,3 @@ Not void: the judge's own D4 is 0.31 and 0.19. HARD, in:
 GUESSES: the faint dots 70, several 15: the word missed, the cause right. Larger than .31 with the step squares out, 65: wrong (.28). nj8 the same word: right. The bold's own surface holds step 0: right.
 NEXT: (2) 1 itself, the asking, is tried: 6.129. If the ground dots are asked alike from over and under, the faint should lie as often under as over, and it is then seen whose middle was wrong. It is a fault in the map's own doubt and is worth mending whatever becomes of the drawing.
 THE OWNER'S WORD MAY BRING THE CHOICE BACK SOONER: a third of an inch on a trial page, off at first, is theirs to mind or not (2026-12-31: a side count is looked into, and the trial view is put before them). Told to them.
-
