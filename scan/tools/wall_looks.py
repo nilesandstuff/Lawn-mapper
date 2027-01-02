@@ -323,8 +323,8 @@ def word_of(six, five, say=say):
 # ---------------------------------------------------------------- two numbers that did not agree (6.124 (13))
 
 def upright(W, D):
-    """THE 3D FILE WITH ITS HEIGHTS PUT WHERE THE TWIN'S TIE EXPECTS THEM, before anything is turned: the file counts them from the lot's middle ground, the tie from the lidar's zero. tune_dots.held() takes that off AFTER the turn and along the twin's upright alone, so with a twin that
-    leans by a hair the rest stays behind as one shift of the whole lot -> (the file so, by how much it was raised (m), how far across the map that shift is (in), the lean (degrees))"""
+    """THE 3D FILE WITH ITS HEIGHTS PUT WHERE THE TWIN'S TIE EXPECTS THEM, before anything is turned: the file counts them from the lot's middle ground, the tie from the lidar's zero. tune_dots.held() took that off AFTER the turn and along the twin's upright alone (until 6.126), so with a twin that
+    leans by a hair the rest stayed behind as one shift of the whole lot -> (the file so, by how much it was raised (m), how far across the map that shift is (in), the lean (degrees))"""
     import tune_dots as TD
     up = W.B[:3, 2]; zero = TD.held(W.T, W.M, D)["at"]["zero"]; D = dict(D, P=D["P"] + [0, 0, -zero / up[1]]); more = TD.held(W.T, W.M, D)["at"]["zero"]; D["P"] = D["P"] + [0, 0, -more / up[1]]; n = W.M[:3, 1] / np.linalg.norm(W.M[:3, 1])
     return D, -(zero + more) / up[1], float(np.hypot(up[0], up[2]) * abs(zero + more) / up[1] * np.cbrt(np.linalg.det(W.M[:3, :3])) / IN), float(np.degrees(np.arccos(min(1., abs(n[2])))))
@@ -378,14 +378,14 @@ def whole_walls(face, d, mask, least=100):
     k = np.flatnonzero(mask & (np.abs(np.nan_to_num(d, nan=99.)) < WINDOW)); _, p, m, n = peaks(face[k].astype(np.int64), d[k].astype(float)); p, m = p[n >= least], m[n >= least]; rms = lambda v: float(np.sqrt(np.mean(np.sort(np.abs(v))[:-1] ** 2))) if len(v) > 5 else np.nan; return len(m), float(np.median(m)) if len(m) else np.nan, rms(m), rms(p)  # noqa: E731
 
 
-def eight(W, D):
-    """wall_dots_why.py's W8 and W5, by its own code -> the shift of the whole lot, what it leaves, the root mean square, the walls; a square foot off the twin and off its own wall"""
+def eight(W, D, old=False):
+    """wall_dots_why.py's W8 and W5, by its own code (old: with the heights taken off as until 6.126) -> the shift of the whole lot, what it leaves, the root mean square, the walls; a square foot off the twin and off its own wall"""
     import warnings
     import tune_dots as TD
     import wall_dots_why as WD
     L = []
     with warnings.catch_warnings(), np.errstate(all="ignore"):
-        warnings.simplefilter("ignore"); WD.one("w", D, TD.held(W.T, W.M, D), W.T, W.M, None, None, L.append)
+        warnings.simplefilter("ignore"); WD.one("w", D, TD.held(W.T, W.M, D, old), W.T, W.M, None, None, L.append)
     t = "".join(L); v = re.search(r"one shift of the whole lot, ([\d.]+) in, with all walls out by [-+\d.]+, leaves ([\d.]+) of the ([\d.]+) in by which (\d+)", t); a = re.search(r"off the twin's own plane ([\d. /]+);", t); b = re.search(r"50 / 80 / 95, in: ([\d. /]+) \(where", t)
     return dict(shift=float(v[1]), left=float(v[2]), rms=float(v[3]), walls=int(v[4]), twin=a[1] if a else "not told", own=b[1] if b else "not told") if v else None
 
@@ -410,9 +410,9 @@ def two_numbers(files, W, say=say):
         if nm == files[-1][0]:      # (the five: sha7 is theirs)
             n, m, q, t = R[-1]; q0 = R[1][2]; words[0] = "NOT TOLD" if not good or n < 12 or not np.isfinite(q0) else "THE LOOKS' OWN WAY" if abs(m - SHA7[0]) <= LIKE[0] and max(q, t) <= LIKE[1] and q0 > LIKE[1] else "NOT THAT" if q > LIKE[1] else "NOT TOLD"
         # the dots, whole walls
-        as_is, right = eight(W, D), eight(W, E); B = W.B; i = np.flatnonzero(np.isin(E["used"], (2, 3))); X = WD.near_walls(W.T, E["P"][i] @ B[:3, :3].T + B[:3, 3] - [0, TD.held(W.T, W.M, E)["at"]["zero"], 0], REACH * IN); k = (X["who"] >= 0) & (np.abs(X["d"]) < WINDOW); g, z, _, n = peaks(X["who"][k].astype(np.int64), X["d"][k]); g, z = g[n >= 200], z[n >= 200]
+        as_is, right = eight(W, D, True), eight(W, E); B = W.B; i = np.flatnonzero(np.isin(E["used"], (2, 3))); X = WD.near_walls(W.T, E["P"][i] @ B[:3, :3].T + B[:3, 3] - (at := TD.held(W.T, W.M, E)["at"])["zero"] * at["up"], REACH * IN); k = (X["who"] >= 0) & (np.abs(X["d"]) < WINDOW); g, z, _, n = peaks(X["who"][k].astype(np.int64), X["d"][k]); g, z = g[n >= 200], z[n >= 200]
         k = rows[-1][3] & (np.abs(np.nan_to_num(off, nan=99.)) < WINDOW); g1, n = np.unique(face[k], return_counts=True); near = np.isin(g, g1[n >= 100]); two = lambda v: f"{far(v)[3]:.1f} over {len(v)}" + (f", {worst(v):.1f} with the farthest left out" if len(v) > 5 else "") if len(v) else "none"  # noqa: E731
-        say(f"    {nm}: THE TWIN LEANS {lean:.2f} degrees, and the 3D file's heights start elsewhere than the tie's: taken off after the turn, as tune_dots.py does it, that leaves the whole lot {across:.1f} in aside.")
+        say(f"    {nm}: THE TWIN LEANS {lean:.2f} degrees, and the 3D file's heights start elsewhere than the tie's: taken off after the turn, as tune_dots.py did it until 6.126, that leaves the whole lot {across:.1f} in aside.")
         say(f"    {nm}: THE DOTS, WHOLE WALLS, root mean square by W8's own code: " + "; ".join(f"{t} {v['rms']:.1f} over {v['walls']} walls, one shift of {v['shift']:.1f} leaves {v['left']:.1f}; a square foot off the twin {v['twin']}, off its own wall {v['own']}" if v else f"{t} not told" for t, v in (("as it was", as_is), ("heights put right before the turn", right))) + f". The same dots with nothing taken out, heights right: {two(z)}; the walls truly seen from within 16 ft {two(z[near])}; the others {two(z[~near])}.")
         if nm == files[0][0] and as_is and right:
             won, fine = as_is["rms"] - right["rms"] >= 2, near.sum() > 5 and worst(z[near]) <= LIKE[1]; words[1] = "NOT TOLD" if as_is["rms"] < 9 else "THE HEIGHTS" if right["rms"] <= LIKE[1] else "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR" if won and fine else "WALLS NOBODY SAW FROM NEAR" if fine else "STILL OPEN"

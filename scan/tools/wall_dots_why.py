@@ -311,7 +311,7 @@ def one(name, D, H, T, M, A=None, looks=None, say=print):
     O, N = {}, {}; tell = lambda k, v: [say(x) for x in in_lines(f"  {name}: {k}, ", re.sub(r"[+-]?\bnan\b\??", "not told", v))]; FC = T.T["f"]; who = np.repeat(np.arange(len(D["walks"])), [n for _, n in D["walks"]]); W = max(1, len(D["walks"]))
     if len(who) != len(D["P"]):
         who = np.zeros(len(D["P"]), int); W = 1
-    B = np.linalg.inv(M); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = D["P"][r] @ B[:3, :3].T + B[:3, 3] - [0, H["at"]["zero"], 0]; R = near_walls(T, Y, FAR * IN); k = R["who"] >= 0; r, Y, R = r[k], Y[k], {a: v[k] for a, v in R.items()}; d_all, f_all = R["d"], R["who"]
+    B = np.linalg.inv(M); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = D["P"][r] @ B[:3, :3].T + B[:3, 3] - H["at"]["zero"] * H["at"]["up"]; R = near_walls(T, Y, FAR * IN); k = R["who"] >= 0; r, Y, R = r[k], Y[k], {a: v[k] for a, v in R.items()}; d_all, f_all = R["d"], R["who"]
     # W0: the same number again
     k = np.abs(d_all) < OLD; f, d = f_all[k], d_all[k]; m, _, _ = TD.middles(f, d) if k.any() else (d, 0, 0); e = np.abs(d - m); old = H["walls"][1]; n = np.bincount(f, minlength=len(FC["nu"])); by = n[np.argsort(-n)]; same = len(e) == len(old) and (not len(e) or np.abs(np.percentile(e, (50, 80, 95)) - np.percentile(old, (50, 80, 95))).max() <= .1); O["R0"] = "THE SAME" if same else "VOID"
     if not same or len(e) < 1000:
@@ -500,7 +500,7 @@ def selftest(say=print):
 
         def go(nm, look=True, say_all=False, **k):      # (drawn as surfaces.py draws: the near raw look keeps the cube; and half the walls nobody saw from under 10 ft)
             T, M, D, H, L, W = yard(d, **{"dense": .15, "near": True, "afar": .5, **k}); log = []; O, N = one(nm, D, H, T, M, None, L if look else None, log.append); assert all(len(v) < 890 for v in log) and O["R0"] == "THE SAME", (nm, max(map(len, log)), O["R0"]); [say(v) for v in (log if say_all else log[-1:])]
-            R = near_walls(T, (B := np.linalg.inv(M), D["P"][k_ := D["used"] == 2] @ B[:3, :3].T + B[:3, 3] - [0, H["at"]["zero"], 0])[1], OLD * IN); j = R["who"] >= 0; w, q, f = W["what"][k_][j], W["plan"][k_][j], R["who"][j]; off = lambda x: x - (np.bincount(f, x) / np.maximum(1, np.bincount(f)))[f]; z = off(R["d"][j]) ** 2; part = z[w > 1].sum() / z.sum(); v = np.array([(off(q[:, i]) ** 2)[w < 2].sum() for i in range(4)]); N["put"] = dict(others=(w > 1).mean(), bill=np.r_[part, v / v.sum() * (1 - part)]); return O, N, log, (T, M, D, H, L)
+            R = near_walls(T, (B := np.linalg.inv(M), D["P"][k_ := D["used"] == 2] @ B[:3, :3].T + B[:3, 3] - H["at"]["zero"] * H["at"]["up"])[1], OLD * IN); j = R["who"] >= 0; w, q, f = W["what"][k_][j], W["plan"][k_][j], R["who"][j]; off = lambda x: x - (np.bincount(f, x) / np.maximum(1, np.bincount(f)))[f]; z = off(R["d"][j]) ** 2; part = z[w > 1].sum() / z.sum(); v = np.array([(off(q[:, i]) ** 2)[w < 2].sum() for i in range(4)]); N["put"] = dict(others=(w > 1).mean(), bill=np.r_[part, v / v.sum() * (1 - part)]); return O, N, log, (T, M, D, H, L)
         # one cause in each yard: the words name it, and no other
         for nm, k, want, first in (("all of it good", {}, {}, "NOTHING TO MEND"),
                                    ("43% other things", dict(side=.6, deck=.35, bush=.25), {"R2": "MEND THE JUDGE FIRST"}, "OTHER THINGS"),

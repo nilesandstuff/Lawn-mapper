@@ -138,7 +138,7 @@ def run(clean, tie, folder, maps, say=print):
     for o in J["maps"]:
         nm = o["name"]; O[nm] = "FAILS step 0"; W[nm] = {}
         if o["word"] == "HOLDS":
-            D = TD.read(maps[nm]); O[nm], W[nm], note = one_map(nm, D, load(folder, o), T, M, said, say); say(f"  {nm}, {o['role']}{', the second form' if o['wide'] else ''}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}."); del D
+            D = TD.read(maps[nm]); TD.mend_seen(nm, T, M, D, say); O[nm], W[nm], note = one_map(nm, D, load(folder, o), T, M, said, say); say(f"  {nm}, {o['role']}{', the second form' if o['wide'] else ''}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}."); del D
         elif o["word"] == "NOT TOLD":
             O[nm] = "NOT TOLD by step 0"
         R[o["role"]] = O[nm]

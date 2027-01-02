@@ -68,6 +68,7 @@ def selftest(say=print):
     def go(what, role="made", **kw):
         with tempfile.TemporaryDirectory() as d:
             m = yard(d, name=role, **kw); ok, log = step0(d, m); assert ok, log; J = json.load(open(f"{d}/sheet/said.json")); o = J["maps"][0]; out = []; O, W, row = GJ.run(f"{d}/clean.npz", f"{d}/map.json", f"{d}/sheet", {role: m}, out.append); assert max(map(len, log + out)) < 890, max(log + out, key=len); say(f"  {what}: step 0 {o['bars']}; step 1 {O.get(role, '-')} {W.get(role, '')}"); return o, O.get(role), W.get(role, {}), log, out, row
+    TD.selftest_lean()      # (6.126: whose zero is whose, before anything hangs on it: with the whole fault put back every yard below still passes, for none of them leans)
     o, w, W, log, out, row = go("a yard with a bank, a kerb, a terrace, a rock, and a walk 5 ft too high over a third of it"); assert o["bars"] == dict(S1="HOLDS", S2="HOLDS", S3="HOLDS") and not o["wide"] and w == "HOLDS" and set(W[8].values()) == {"HOLDS"} and row.startswith("STEPS 0 AND 1 HOLD AS LIVE"), (o, w, W, log, out); v = next(x for x in out if "D1 NEARER" in x); t, e = (float(v.split(x)[1].split(" / ")[1]) for x in ("TODAY ", "the faint ones too: ")); assert t < .97 * e, ("the faint dots are not in TODAY", v)
     # each bar of step 0 by itself
     o, *_, log, out, row = go("too few dots", per=.55, extra=False); assert o["bars"]["S1"] == "FAILS" and row is None and "CLOSED" in log[-1] and "not printed" in out[-1].lower(), (o, log[-1])

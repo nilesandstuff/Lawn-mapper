@@ -188,6 +188,7 @@ def apart(d, say):
         cams = lot(d + "/p", **k); W = WL.Feet(*t); log = []; w = WL.two_numbers((("MADE UP", d + "/p", ids),), W, log.append); clean(log); assert w == want, (what, want, w, log)
         if not L:      # (the places of the photos come back, and the file put upright lies on the twin)
             K, D = WL.load(d + "/p", ids); P, O, C = WL.cameras(K, D); e = np.linalg.norm(O - cams[K["pic"] - 1], axis=1); assert C["placed"] == C["photos"] and np.nanmax(e) < .1, (C["placed"], np.nanmax(e)); E, up, across, lean = WL.upright(W, D); assert abs(up - 190) < .05 and abs(lean - .12) < .002 and abs(across - 190 * np.radians(.12) / IN) < .3 and abs(TD.held(W.T, W.M, E)["at"]["zero"]) < 1e-3, (up, lean, across)
+            was, now, same = WL.eight(W, D, True), WL.eight(W, D), WL.eight(W, E); assert was["rms"] > now["rms"] + 2 and abs(now["rms"] - same["rms"]) < .05 and abs(now["shift"] - same["shift"]) < .05, (was, now, same)      # (6.126: the judge as it is now needs no such raising)
         L.append(f"{what}: {w[0]}; {w[1]}")
     lot(d + "/p", flat=True); K, D = WL.load(d + "/p", ids); O = WL.cameras(K, D)[1]; assert np.isnan(O[:, 0]).all(), "cells on a wall without thickness say a place, and there are two"
     say("  two numbers that did not agree: " + ". ".join(L) + ". A photo whose cells lie on one plane has no place")

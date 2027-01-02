@@ -8157,3 +8157,123 @@ Twelve crowns in 12 separate places, seen from 11 to 33 ft, 11 with a photo of a
 - MIND: eight of the twelve were picked as having no sign of an evergreen at all. An ELSEWHERE here says that the trees the walks saw best are bare ones; it does not say that the lot has few pines.
 After the last answer: S12 eyes, run `pqj3`, pack 1798666624082, `judge=pines lot=second`.
 
+
+### 6.126 THE JUDGE OF THE 3D VIEW'S DOTS LOOKED 16.7 INCHES ASIDE: MENDED, AND HOW WHAT IT SAID IS TOLD AGAIN (written 2027-01-02, and mended the same day after a second reader's five faults, (10); BEFORE ANY RUN; scan/tools/tune_dots.py, wall_dots_why.py, wall_looks.py, heights_beside.py, tune-measure.sh; no map and no page changes)
+HARD = read in a log, in the code, or worked out from numbers the logs print. MADE-UP = drawn yards alone. SPECULATION is said so. Inches and feet, second lot only: the first has no twin.
+
+#### (1) THE FAULT (HARD; found by 6.124 (13), (14))
+The 3D view's file counts heights from the middle of the lot's ground. The twin is tied to a map whose zero is the sea, some 660 ft lower. So a judge must add the lot's own height before it lays a dot in the twin, or take the same height off after.
+tune_dots.py took it off after, and along the wrong line: the TWIN'S upright and not the map's. The twin leans 0.12 degrees. Over 660 ft that is 16.7 in sideways. Every dot of the second lot was judged 16.7 in from where the page draws it, all to one side.
+WHAT HID IT: one middle is taken out a wall and a 12 ft tile of ground before anything is counted. So a wall that faces across the shift lost its own share of it, and flat ground noticed nothing. What was not hidden: which dots were asked of which wall, ground that is not even, a foot of ground low by a step, and above all THIN THINGS, which are looked for within 6 in and were asked 16.7 in away.
+WHAT WL3 HAS ALREADY READ WITH THE HEIGHTS PUT RIGHT (HARD; S12 53236470741; the files raised first, which a made-up yard shows to give what the mended judge gives), whole walls by W8's own code, in:
+| map | all walls off, as it was | one shift, leaves | heights right | one shift, leaves |
+|---|---|---|---|---|
+| wl6, six walks | 10.8 over 19 | 12.9, 7.7 | 7.4 over 19 | 4.1, 6.8 |
+| wl5, the five older | 9.5 over 17 | 6.4, 8.3 | 9.3 over 17 | 9.1, 6.5 |
+SO W8's SHIFT MAY GROW THOUGH THE MEND IS RIGHT, and on wl5 it did. That shift is the fault AND whatever the walks are laid out by, added as arrows: where the two lie against each other the one hid part of the other. What 9.1 in on the five older are is NOT KNOWN here. The square feet came nearer on both (at 80: 20.8 to 15.0, 18.6 to 16.5).
+NO MAP WAS EVER TOUCHED. The fault is in a judge. The dots, the walls, the ground, the page and the live map stand where they stood.
+
+#### (2) WHERE IT STOOD, AND WHERE NOT (HARD: each place read)
+| where | the fault |
+|---|---|
+| tune_dots.py held(): the ground's height, sought in four rounds | YES, and inside each round: taken off after the rounds alone, up to 1.5 in of height stays wrong on ground that falls 1 in 10 |
+| tune_dots.py held()'s walls; laid(); haze_of() (the haze count) | YES, three places |
+| wall_dots_why.py one() (W0 to W9 of 6.114), and its made-up yard, which had the same slip and so could not see it | YES, two places |
+| own_line.py (6.115), own_heights_judge.py (6.109), ground_sheet_judge.py (6.122), one_surface.py (6.105), fill_learnt.py's split (6.119) | not in them: they take the heights from tune_dots.py, and so had it and now have the mend |
+| ground_sheet_judge.py's D3 (small steps) | NO. Its order is right; only its zero comes from held() |
+| wall_looks.py (6.124) | NO: it raised the files first. Since today it would be undone twice, so its "as it was" column now asks for the old way by name |
+| wall_five.py, wall_marks.py (the taught net), tune_clean.py, tune_lag.py, tune_depth.py, own_ground_judge.py, the fused score, the light, the lidar's prints | NO: they never read the 3D file's heights, or put them right first. The one exception is the haze count of 6.118 step 0 |
+| the tie's SIZE | left out of the tie on purpose and told apart: no second fault there |
+TWO COUSINS, NOT MENDED HERE:
+- A. scan-twin-clean.yml puts the LIDAR's roofs into the clean twin by the lidar's own placing, which stands some 14 in and 0.4 to 0.5 degrees from the photos' tie. Of the judges only tune_depth.py reads them. The mend is to make those roofs again with the photos' tie: a change to the twin, so it needs its own yes.
+- B. Heights are still READ along the twin's upright: a quarter inch in 10 ft of height. Under everything asked here; left.
+- trunk_probe.py prints one line with both zeros in it. Known since it was written; no rule reads it.
+
+#### (3) THE MEND
+The height is taken off along the map's own upright as the twin sees it (tune_dots.py upright()), in all six places at once. It is the only change to those files' counting.
+THE WORD THAT GIVES THE OLD WAY BACK, off by default: task `dots` of S12 takes `heights=both` (the judge asked twice, each line as it is now and under it as it was, and last a list of the lines whose WORDS are others) or `heights=old`. Both leave the code once (6) is filled in.
+THE SELF-TEST (tune_dots.py selftest_lean; in every form of task `dots`, before anything of a lot is read; with sheet=yes it is ground_sheet_judge.py's own self-test that calls it): a twin that leans 0.12 degrees, heights from 200 m off, ground that falls 1 in 10, one wall the lean runs into and one it runs along. MADE-UP: mended, 0.00 in off at most; the old way 16.6 in aside, 1.7 in in height, 16.6 at the one wall and 0.0 at the other. Each of the places put back by itself fails it, and so does all of it as it was. A failed self-test now stops the run: in the plain `dots` task it was printed and gone over. A JUDGE THAT DIES now ends the run red there too; until today the plain task, and so tg2, tg3 and tg5, would have ended green.
+THE CHECK ON THE LOT'S OWN FILE (tune_dots.py mend_seen, a line THE HEIGHTS for each map in every form of the task, sheet=yes too, before a number of that map): the same dots, one in so many, judged as mended, and again with the FILE raised to the tie's zero in the map's own frame first and only then turned, by the OLD code, which then has nothing left to take off. The two must say the same; the old way must stand aside by the height times the lean. It is one file against itself, so where the walks were laid does not come into it. MADE-UP, a yard tilted four ways, two sizes: 0.00 in between the two and 16.5 in for the old way; with the whole fault put back it says NOT SEEN and stops. IT CANNOT SAY that the tie itself is right.
+THE OLD WAY IS THE OLD WAY: on a made-up lot with a lean and a far zero, `heights=old` and the code before the mend print the same, byte for byte, plain and with hang=yes.
+
+#### (4) WHAT THE MADE-UP YARDS SAY OF HOW FAR A NUMBER CAN MOVE (MADE-UP; it says what can happen, not what will)
+- D4 of 6.122 (does the floor as a whole stand higher or lower) went from DOWN 0.19 in to UP 0.16: a swing of 0.35. Its bar is 0.3, and nj4 stands at 0.26 up. So that word is truly open.
+- Thin things found near a dot: 24 the old way, 65 mended. So EVERY COUNT OF THIN THINGS SO FAR IS VOID, those that held and those that failed.
+- D1 .31 to .24, D2 .44 to .34; D3 the same. The haze of two maps that are alike: 1.015 to 1.011.
+
+#### (5) THE RULINGS: WHAT EACH COULD BECOME (HARD: the numbers as they stand, by the old way)
+| | what was ruled | the numbers | could it turn |
+|---|---|---|---|
+| A | 6.122, THE GROUND DRAWN AS ONE SURFACE: offered on the page as a trial choice | nj4: D1 .41 (.70), D2 .47 (.75), D3 0.0, D4 UP 0.26 in (0.3) | YES, by D4. The one thing in the owner's hands that hangs on this judge |
+| B | THE BUNDLE (truer ground and own-heights; nj3, nj4), waiting for the owner's yes | ground dots at 80 8.38 to 6.46, .82 of nj1's 7.92 (.95); thin things lost 396, won 371, 0.9% of them net (3) | the ground hardly; the THIN THINGS are void and told for the first time. 6.108's M2, which counts losses alone, failed (2,515 of 2,911) and may pass |
+| C | 6.117, THE DEPTH REPAIR (row G28): BETWEEN | nj8 beside nj4: walls at 80 21.75 to 20.89, .961 (.95 goes on, .99 closes); ground 6.46 to 5.35, .83 | THE WALLS YES, either way. But true walls of the fused map fall by 4 where 3 are let pass, which does not come from the dots: at .95 or less the word is still BETWEEN. Only CLOSED can come new |
+| D | 6.115, OWN-LINE: CLOSED | L1 .82 (.80), L2 .91 (.85), L5 92.6% (95); L3, L4 hold | L1 YES, by little; L2 less likely; L5 is void |
+| E | 6.108, 6.109, OWN-HEIGHTS BY ITSELF: B5 FAILED | 339 lost, 220 won, 4.1% (3); the rest hold | B5 is void. But the bundle has taken its place: nothing waits for it |
+| F | 6.109's CHANCE (C): how far two draws of one map differ | ground at 80 .12, walls .19, middles .28, thin things 116 | ITS NUMBERS WILL, and every gain is held to them. So it is told first |
+| G | 6.114, WHY THE WALLS' DOTS STAND OFF | R6 NO SIGN OF EITHER; W8's one shift 11.3 in (nj0), 15.7 (nj3, nj4), 12.8 (nj8) | R6 IS OPEN: some of that shift is this fault, and how much is not known ((1), wl5). R6 asks that one shift of 3 in or more halves what the walls stand off. R3 (.96 to .99 for .85) hardly; R4, R5, R7 are read anew |
+| H | 6.118 step 0, THE HAZE: nj4 1.07 of nj0; nj8 .85 of nj4 | no bar stands on it alone | the numbers a little. K1 to K6 and both CLOSED of the taught net do not use it: THEY STAND |
+| I | 6.103, QUIET DOTS: not built | Q1 ground 7% (10), Q2 walls 93.8% (97), Q3 fails | three would have to turn at once: hardly. Printed by run 4 in any case |
+| J | 6.105, PATCHES: not built | reach 25 and 29% (40) | no: reach is what the walks looked at |
+| K | 6.71, THE SHARE OF LOOKS THAT AGREE: live | walls 21.0 to 14.2, ground 8.3 to 6.5 | no: far from its bar |
+| L | 6.124 (1), "NO WALL FACES NOW" | turned already by wl3, which put the heights right first | nothing to run |
+WHAT STANDS WITHOUT ANY OF THIS: the live map; the walks' ground against one another (own_ground_judge); the fused map's score; G27; the light; the taught net's two closings; all of the first lot.
+
+#### (6) THE RULE FOR TELLING THEM AGAIN, FROZEN
+1. SAME BARS. Each word is read by its own section's bars, in its own section's order, with its own section's table. No bar moves, none is added to a section, and no map is made.
+2. THE OLD COLUMN FIRST. Under `heights=both` the WAS of each map must be what its old log printed. If one number that a word hangs on is not, the kept map or the code is not what it was: that run is VOID and nothing is read of it until it is known why.
+3. THE MEND MUST BE SEEN TO MEND, by something the walks' own places cannot move: the line THE HEIGHTS ((3)) of every map. Mended and raised first within 0.1 in of each other, aside, in height and in the ground's and the walls' 80; and the old way aside by what the lean makes, within 0.3 in. On this lot that must be 16.7 in, within 0.3, or the twin, the tie or the file is not what 6.124 read. The code stops the run by itself on the first two; the 16.7 is read by hand. If either misses, nothing of that run is read until the cause is found. W8's SHIFT IS TOLD AND IS NO MARK. (As first written this rule asked that W8's shift fall, and to under 8 in. wl5 fails that with a right mend. Changed before any run.)
+4. NEW ONLY BESIDE NEW. No mended number is set against one of before. So the chance C (run 2) is told before any gain is read against it.
+5. WHAT WAS VOID IS READ AS FOR THE FIRST TIME: the counts of thin things. That is no second chance, for there was no first.
+6. ONCE. These maps, these runs. A number that moves the wrong way is not asked again with other words.
+7. THE OLD ROWS STAY where they are, with "told again, 6.126" and the new number beside them; also docs/SMALL-GAINS.md's G26, G28 and W46.
+
+WHAT FOLLOWS:
+| what comes | what is done |
+|---|---|
+| OWN-LINE (D) | 6.115 (4)'s whole table and (4b), read by hand from tg6. In this order: V fails: nothing is read. L5 under 85%, or L3 over by a quarter: NOT SHOWN, whatever L1 and L2 say. L1 and L2 hold, or one of them: made and shown to the owner, told which, and told if L3, L4 or L5 misses. Neither holds, but (4b): a square foot .90 of today's thickness or less and the 80 .92 or less, both with a bad end under 1, N1 and N2 each leaving .97 or more of both, L4 and L5 not missed: made and shown as a small gain. Else not made. A mark that N1 or N2 passes is struck. (old2 had .82, .91, N2 .94, L5 92.6%.) |
+| any other CLOSED thing passes now | its own section's table takes over as if it had passed the first time. Nothing goes live by this section |
+| a CLOSED thing fails again | it stays closed and is not asked again of these maps (6.); its row gets the new numbers |
+| BETWEEN, the depth repair | .99 or more: CLOSED. Else BETWEEN stays and G28 is told anew. .95 or less on the walls alone does not carry it: the 4 true walls stand |
+| THE BUNDLE, ITS GROUND (B) | 6.109 (18)'s rule for nj3, both halves and its own result: nj3 is the one shown if ground dots at 80 are .95 of nj1's or less AND the middle a square foot at 80 is no farther than nj1's by over 0.28 in (it was 3.04 against 3.70). If either misses, nj1 IS SHOWN: own-heights leaves the set that waits, and with it the one-surface choice, which shows only for files that have both; the owner is told why. The 0.28 is that rule's own number and does not move with F. M1 of 6.108 is told and ends nothing: the bundle did not rest on it |
+| THE BUNDLE, ITS THIN THINGS (B) | told to the owner in plain words either way, lost and won, as that rule says; if the net loss is over 3% it is NOT taken back and not put live either, but asked. The owner, 2026-12-31: a change clearly better at what it was made for is not closed because a side count moved |
+| THE ONE-SURFACE CHOICE fails D4 on nj4 (over 0.3 in; nj0 is not asked, step 0 stops it) | 6.122's table: no page at all, for either kind of file. The choice comes off the trial pages at the next scan deploy and stays off until it is known why the whole floor stands higher or lower. The owner is told |
+| D1 fails | CLOSED for that map, the same deploy. D1 NOT TOLD is no hold (6.122 (12)): the same. D5 fails: VOID, mended and run again. D2 alone, or D3: written beside it, the choice stays |
+| all of A holds | nothing changes on the page; the new numbers go into 6.122 |
+| nothing turns at all | that is a finding: one middle a wall and a tile hid the shift as it was meant to, and the old words stand but for thin things |
+
+#### (7) THE RUNS, in this order (S12, task `dots`, walks EMPTY, pack 1798666624082, the free runner, $0)
+| run | words | tells | about |
+|---|---|---|---|
+| tg1 | `sheet=yes made=nj0+nj4+nj8 clean=c2 tie=tlm leave=1798409126535 heights=both` | A, the live one | 4 min |
+| tg2 | `made=nk0+nk1+nk2+nk3+nk4+nk5+nk6+nk7+nk8+nk9+nka clean=c2 tie=tlm heights=both` | F, and own-heights' B1 to B7 but B5 | 4 min |
+| tg3 | `made=nj0+nj1+nj3 clean=c2 tie=tlm heights=both` | B's ground and walls; G; H | 5 min |
+| tg4 | `made=nj0+nj1+nj3 clean=c2 tie=tlm hang=yes heights=both` | B's thin things; I | 4 min |
+| tg5 | `made=nj4+nj8 clean=c2 tie=tlm heights=both` | C; H | 4 min |
+| tg6 | `made=nj5 clean=c2 tie=tlm surface=yes heights=both` | D; G with the looks | 7 min |
+Against: gs2 (tg1), dkk1 (tg2), dkb3 and hz2 (tg3), dkb2 (tg4), mnd2 (tg5), old2 (tg6). tg1 settles the live one BY ITSELF: it has rules 1, 2 and 3 to 7 and its own line THE HEIGHTS, and needs nothing of the later runs. If rule 3 fails in any run, stop there. ONE AT A TIME: a task keeps one run waiting and drops the one before it. The times are GUESSES from the old runs, the judge now asked twice; the self-tests before it are 2 to 4 min of their own (tried here) and come on top in tg2 to tg6.
+ONLY IF tg4 puts the bundle's net loss of thin things between 2 and 4%: tg7, tg2's words with `hang=yes`, 8 min, which says how much of such a count is chance.
+TO BE SETTLED BY THE CORE SESSION BEFORE tg2 to tg6: the walk kept unread, 1798409126535, is in the maps nj* and nk*, which were made of seven walks before it was set aside. Only sheet=yes can leave its dots out. tg2 to tg6 ask an old question again of the same dots; no step here reads the walk itself and nothing new is learnt from it, but it IS a judging with its dots in it. If that is not allowed, these five wait for maps made without it, and only tg1 runs.
+
+#### (8) SPECULATION: what I expect, so it can be shown wrong
+A: D4 holds on nj4, 65 in 100 (on the lot the 12 ft tiles are many and its slopes run more ways than one, so the swing should be less than the yard's). B: ground holds, 95; thin things net under 3%, 80; M2's second half passes, 30. C: stays BETWEEN, 85; CLOSED, 5 (the rest: walls at .95 or less, which is BETWEEN too). D: L1 turns, 35; L2, 15; so something to show, 40. W8 falls to 5 in or less on nj4, 85 as first written; with wl5 before me, 50. The line THE HEIGHTS says SEEN and 16.7 on every map, 97. Nothing turns but thin things and R6: 45.
+WHY: most gains should grow a little. A dot set beside the wrong foot of wall adds the same blur to both maps, and that blur goes.
+
+#### (9) NOT CHECKED
+- No number of the maps asked here (nj*, nk*) has been read with the mend: all of it is the code, old logs and made-up yards. Of two other maps wl3 has, (1).
+- Which way the lean's 16.7 in and the walks' own shift point, on any map: W8 prints a size and no direction.
+- That the kept maps (nj0, nj1, nj3, nj4, nj5, nj8; nk0 to nka) and the twin's c2 and tlm are still in the store. A missing one stops a run at its head.
+- tg1's two forms, tg3's and tg4's were walked through whole on made-up files with a stand-in for the store; surface=yes and fill=yes only up to the judge's call.
+- How much the lidar's roofs in the clean twin (cousin A) have moved any word of tune_depth.py.
+- The words of scan-tune.yml's own help do not name heights=.
+
+#### (10) WHAT A SECOND READER FOUND, AND WHAT BECAME OF IT (2027-01-02, before any run)
+1. Rule 3 hung on W8's shift, which a right mend can make larger (wl5). TRUE. The rule is now the line THE HEIGHTS, and wl3's two rows stand in (1).
+2. tg1 never prints W8, so the run that settles the live choice could not be read by rule 3. TRUE. It prints THE HEIGHTS for each map it judges by the twin (nj4 and nj8; nj0 stops at step 0).
+3. The lean self-test did not run with sheet=yes, and that judge's own test passes with the fault put back. TRUE. It runs there now, first. fill_learnt.py never runs in the task without tune_dots.py's self-test before it: left.
+4. (6) did not copy two sections' tables as it said it did. TRUE, both; copied now.
+5. A plain run ended green when its judge had died. TRUE; mended, and tried in wall-looks.test.js for six forms of the task.
+
+#### (11) SETTLED BY THE CORE SESSION, BEFORE ANY RUN (2027-01-02)
+- tg2 to tg6 MAY RUN. What walk 1798409126535 is kept for is to be a proof that no choice was made by. These runs put an old question again to the same mixed dots; no line tells that walk by itself, and no new choice of a setting is made from them but the tables of (6), all written down. If a line of them should turn out to tell that walk apart, it is not read. WHAT IT COSTS: nothing new, for those maps were judged with its dots already in December; so a later proof on that walk may not be claimed for the bundle, own-heights, the depth repair or own-line, whose numbers hold its dots. That was so before today and is now said.
+- The lidar's roofs in the clean twin stay as they are: only tune_depth.py reads them, and no open question hangs on them.
+

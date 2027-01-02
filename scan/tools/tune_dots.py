@@ -10,6 +10,8 @@ A dot the map took for ground is held to the nearest level of its own square foo
 (within 3 ft), where the twin saw that very foot of wall. The view's heights and the twin's need not start from the same zero, and a wall may be laid some inches off: so one
 middle is taken out a 12 ft tile of ground, and one a wall, over ALL the file's dots there, and what is left is how thick and how rough the thing is drawn. How far the walls'
 middles stand off is said beside it. Files are told apart dot by dot by the share of the other looks that agree (asked.py), where they have it. Judges, never an input.
+THE HEIGHTS (6.126): the file counts them from the lot's middle ground, the twin's tie from another zero far below, and the twin leans by a hair. So the difference is taken off along the MAP'S own upright, in held(), laid(), haze_of() and wall_dots_why.py's one(). Until 2027-01-02 it went
+along the twin's, and every dot of the second lot was judged 16.7 in aside. DOTS_HEIGHTS=old (S12: heights=old, or heights=both for the two beside each other) gives that way back, to read old numbers beside new and for nothing else.
 Last of all THE HAZE COUNT (6.118 (2)): how many wall dots stand 6 to 36 in off, each map beside the first named, by wall, with the dots 36 to 60 in off and the walls' cover. haze_count() is its home: wall_marks.py asks the same of cells.
 """
 import gzip
@@ -22,6 +24,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 FT, IN, TILE, NEAR = .3048, .0254, 12 * .3048, 3 * .3048
+OLD_HEIGHTS = {"": False, "old": True}[os.environ.get("DOTS_HEIGHTS", "")]      # (6.126; any other word stops here)
 
 
 def read(path):
@@ -39,17 +42,22 @@ def middles(k, x):
     u, i = np.unique(k, return_inverse=True); o = np.lexsort((x, i)); n = np.bincount(i); s = np.cumsum(n) - n; return x[o][s + n // 2][i], i, n
 
 
-def held(T, M, D):
+def upright(B, old=None):
+    """Where a dot goes in the twin's frame for each metre of the twin's height it is raised by: along the map's own upright (B: map to twin), which is not quite the twin's (6.126). old: along the twin's own, as until 2027-01-02; None: as DOTS_HEIGHTS says"""
+    return np.array([0., 1., 0.]) if (OLD_HEIGHTS if old is None else old) else B[:3, 2] / B[1, 2]
+
+
+def held(T, M, D, old=None):
     """-> {"ground": (rows, inches off), "walls": (rows, inches off its wall's middle, inches the walls' middles stand off), "at": what was taken out to say so}"""
     from tune_clean import FACE, PHANTOM, SQ, on_face
-    B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3]; out = {}
+    B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3]; up = upright(B, old); out = {}
     r = np.flatnonzero(D["used"] == 1); y = X[r]; far = np.inf
-    for _ in range(4):          # (the zero of the heights first: the nearest level is only the right one once it is known)
-        g = T.ground_at(y); ok = g["ok"]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - [0, far, 0]
+    for _ in range(4):          # (the zero of the heights first: the nearest level is only the right one once it is known; each round along `up`, for ground that falls is read elsewhere under a dot still aside)
+        g = T.ground_at(y); ok = g["ok"]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - far * up
     zero = float(np.median((X[r] - y)[:, 1])) if len(r) else 0.
     g = T.ground_at(y); ok = np.flatnonzero(g["ok"] & (np.abs(g["err"]) < 1.)); t = np.floor(y[ok][:, [0, 2]] / TILE).astype(int); e = g["err"][ok]
-    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, ground_off=(e - m) / IN, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e, tile_sq=np.floor(y[ok][:, 0] / SQ).astype(np.int64) * 1000003 + np.floor(y[ok][:, 2] / SQ).astype(np.int64))
-    F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - [0, zero, 0]; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
+    m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, up=up, ground_off=(e - m) / IN, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e, tile_sq=np.floor(y[ok][:, 0] / SQ).astype(np.int64) * 1000003 + np.floor(y[ok][:, 2] / SQ).astype(np.int64))
+    F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - zero * up; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
     for f in np.flatnonzero(may & (F["mark"] != PHANTOM)):
         k = np.flatnonzero(np.linalg.norm(Y - F["centre"][f], axis=1) < np.hypot(F["half_l"][f], F["half_h"][f]) + NEAR); u, v, d = on_face(F, f, Y[k]); a, b = np.floor(u / SQ).astype(int), np.floor(v / SQ).astype(int)
         q = (a >= 0) & (a < F["nu"][f]) & (b >= 0) & (b < F["nv"][f]); c = T._cells[f] + a * F["nv"][f] + b; q[q] = C["state"][c[q]] == FACE; d = np.where(q, d - np.clip(d, C["lo"][np.where(q, c, 0)], C["hi"][np.where(q, c, 0)]), np.inf)
@@ -150,10 +158,30 @@ def closed(X, r=0.):
 
 def laid(D, M, at):
     """Every dot in the twin's own frame: its height by the middle of its 12 ft tile's ground, or by the file's zero where that has under 50 dots"""
-    B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3] - [0, at["zero"], 0]; t = np.floor(X[:, [0, 2]] / TILE).astype(int); k = t[:, 0] * 100003 + t[:, 1]
+    B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3] - at["zero"] * at["up"]; t = np.floor(X[:, [0, 2]] / TILE).astype(int); k = t[:, 0] * 100003 + t[:, 1]
     if len(at["tile_key"]):
         j = np.minimum(np.searchsorted(at["tile_key"], k), len(at["tile_key"]) - 1); X[:, 1] -= np.where((at["tile_key"][j] == k) & (at["tile_n"][j] >= 50), at["tile_mid"][j], 0.)
     return X
+
+
+SEEN = (.1, .3)      # in: how near the mended way must come to the file raised first, in every number; how near the old way's miss must come to the height times the lean
+
+
+def mend_seen(name, T, M, D, say=print, most=300000):
+    """IS THE MEND RIGHT ON THIS VERY FILE (6.126 (6) 3)? The same dots (one in so many of a big file) judged three ways: as mended; with the FILE raised to the tie's zero in the map's own frame first, and only then turned, by the old code, which then has nothing left to take off; and the old way.
+    The first two must say the same and the third must stand aside by the height times the lean. Where the walks were laid does not come into it: it is one file against itself. It says nothing of whether the tie is right. Else it stops: no number is to be read"""
+    k = np.arange(0, len(D["P"]), max(1, len(D["P"]) // most)); E = dict(P=D["P"][k], used=D["used"][k]); B = np.linalg.inv(M); new, old = held(T, M, E, False), held(T, M, E, True); R = dict(E); H, raised = old, 0.
+    for _ in range(3):
+        up = -H["at"]["zero"] / B[1, 2]; raised += up; R["P"] = R["P"] + [0, 0, up]; H = held(T, M, R, True)
+    at80 = lambda h: [float(np.percentile(h[z][1], 80)) if len(h[z][1]) else np.nan for z in ("ground", "walls")]; u = np.isin(E["used"], (1, 2, 3)); lay = lambda d, h: laid(dict(P=d["P"][u]), M, h["at"]) / IN  # noqa: E731
+    a, b, c = lay(E, new), lay(R, H), lay(E, old); aside = lambda v: float(np.median(np.hypot(*(v - b)[:, [0, 2]].T))) if u.any() else 0.; flat = lambda v: np.hypot(*(v - b)[:, [0, 2]].T).max(initial=0); n = M[:3, 1] / np.linalg.norm(M[:3, 1]); wide = abs(raised) * float(np.hypot(n[0], n[1]) / abs(n[2])) * float(np.cbrt(abs(np.linalg.det(B[:3, :3])))) / IN  # noqa: E731
+    x, y, z = at80(new), at80(H), at80(old); like = [p == q or abs(p - q) <= SEEN[0] or (np.isnan(p) and np.isnan(q)) for p, q in zip(x, y)]; high = abs(float(np.median((a - b)[:, 1]))) if u.any() else 0.; two = lambda v: " and ".join("not told" if np.isnan(q) else f"{q:.2f}" for q in v)  # noqa: E731
+    ok = all(like) and flat(a) <= SEEN[0] and high <= SEEN[0] and abs(aside(c) - wide) <= SEEN[1]
+    say(f"  {name}: THE HEIGHTS (docs/TWIN-TUNING.md 6.126): {u.sum():,} of its dots, the file raised {raised / FT:,.0f} ft first against the same taken off after: as mended {flat(a):.2f} in aside at most and {high:.2f} in height; the old way {aside(c):.1f} in aside, where the twin's lean makes {wide:.1f}. Ground and walls at 80, in: raised first {two(y)}, mended {two(x)}, the old way {two(z)}. "
+        + ("THE MEND IS SEEN" + (", though here there is hardly a lean to see it by" if wide < 1 else "") if ok else "THE MEND IS NOT SEEN") + ". Counted here: " + ("THE OLD WAY." if OLD_HEIGHTS else "as mended."))
+    if not ok:
+        raise SystemExit("THE HEIGHTS ARE NOT TAKEN OFF WHERE THEY BELONG: nothing of this run is read, what stands above too")
+    return flat(a), aside(c), wide
 
 
 def off_things(X, T, r):
@@ -298,7 +326,7 @@ def main_hang(a):
     print("THE STRAYS AWAY FROM WALLS, A COUNT (docs/TWIN-TUNING.md 6.103; the twin judges, nothing is taken out):"); T, J = Clean(a[0]), json.load(open(a[1])); A = airs(a[2:4], print); M = np.array(J["M"], float).reshape(4, 4)
     maps = []
     for v in a[4:]:
-        nm, f = v.split("=", 1); D = read(f); maps.append((nm, D, held(T, M, D), None))
+        nm, f = v.split("=", 1); D = read(f); mend_seen(nm, T, M, D); maps.append((nm, D, held(T, M, D), None))
         if np.isnan(D["share"]).all():
             print(f"  {nm}: its dots were never asked of the other looks (made without asked-share): no word."); continue
         hang(nm, D, T, M, A)
@@ -427,7 +455,7 @@ def main_surface(a):
     print("ONE SURFACE OF THE WALKS AGAINST THE CLEAN TWIN (docs/TWIN-TUNING.md 6.105; the twin judges, no lidar is read):"); T, J = Clean(a[0]), json.load(open(a[1])); M = np.array(J["M"], float).reshape(4, 4); D = read(a[4]); S = dict(np.load(a[5]))
     if np.isnan(D["share"]).all():
         raise SystemExit("its dots were never asked of the other looks: no word")
-    nm, A = os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), airs(a[2:4], print); B = stands_of(a[2:4]); surface(nm, D, S, T, M, A, B); walls_why(lambda: [(nm, D, held(T, M, D), None)], T, M, A, S)      # (6.114, with the air, and with each dot's own look where the map keeps it)
+    nm, A = os.path.basename(os.path.dirname(os.path.abspath(a[4]))).removeprefix("maps-"), airs(a[2:4], print); B = stands_of(a[2:4]); mend_seen(nm, T, M, D); surface(nm, D, S, T, M, A, B); walls_why(lambda: [(nm, D, held(T, M, D), None)], T, M, A, S)      # (6.114, with the air, and with each dot's own look where the map keeps it)
     import own_line as OL
     print("HOW A DOT STANDS ON ITS OWN LINE OF SIGHT (docs/TWIN-TUNING.md 6.115; the twin judges, nothing is made, no lidar is read):"); OL.judged(lambda: OL.judge(nm, D, S, T, M, A, B))
 
@@ -497,7 +525,7 @@ def haze_of(T, M, D, H):
     """One map's wall dots asked of 96 in off and counted -> haze_count's answer; with cells: the square foot of the twin each of its dots stands before; cover: those of them with a dot 6 in off at most, each once; same: whether the dots within 36 in are the very ones held() had"""
     import wall_dots_why as W
     from tune_clean import SQ
-    B = np.linalg.inv(M); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); R = W.near_walls(T, D["P"][r] @ B[:3, :3].T + B[:3, 3] - [0, H["at"]["zero"], 0], ASK * IN); O = haze_count(R["d"], R["who"]); k = O["rest"]; f = R["who"][k]
+    B = np.linalg.inv(M); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); R = W.near_walls(T, D["P"][r] @ B[:3, :3].T + B[:3, 3] - H["at"]["zero"] * H["at"]["up"], ASK * IN); O = haze_count(R["d"], R["who"]); k = O["rest"]; f = R["who"][k]
     c = T._cells[f] + np.floor(R["u"][k] / SQ).astype(int) * T.T["f"]["nv"][f] + np.floor(R["v"][k] / SQ).astype(int); old = np.abs(R["d"][k]) < NEAR / IN; e = H["walls"][1]
     return O | dict(raw=R["d"][k], who=f, cells=c, cover=np.unique(c[np.abs(O["left"]) <= HAZE[0]]), same=int(old.sum()) == len(e) and (not len(e) or float(np.abs(np.sort(np.abs(O["left"][old])) - np.sort(e)).max()) < .05))
 
@@ -548,7 +576,7 @@ def main():
     T, J = Clean(sys.argv[1]), json.load(open(sys.argv[2])); M = np.array(J["M"], float).reshape(4, 4); print("THE 3D VIEW'S DOTS AGAINST THE CLEAN TWIN (one middle taken out a 12 ft tile of ground and a wall):")
     maps = []
     for a in sys.argv[3:]:
-        nm, f = a.split("=", 1); D = read(f); H = held(T, M, D); maps.append((nm, D, H, told(nm, D, H)))
+        nm, f = a.split("=", 1); D = read(f); mend_seen(nm, T, M, D); H = held(T, M, D); maps.append((nm, D, H, told(nm, D, H)))
     if len(maps) > 1:
         beside(maps, T, M)
     __import__("own_heights_judge").by_the_twin(maps, T, M)      # (6.109: the ground a square foot at a time, what is lost AND won, and the words of B where the eight draws stand beside it)
@@ -579,7 +607,44 @@ def selftest():
         def other(near, keep=np.ones(2 * n, bool)):
             m = np.r_[np.c_[G[:, 0], e * near, G[:, 2]], W] @ M[:3, :3].T + M[:3, 3] + [0, 0, .7]; E = dict(P=m[keep], used=D["used"][keep], share=D["share"][keep], kind=D["kind"][keep]); h = held(T, M, E); return E, h, told("another", E, h, lambda *_: None)
         log = []; O = beside([("first", D, H, R), ("nearer", *other(.5)), ("bare", *other(.5, np.r_[G[:, 0] < 2, np.ones(n, bool)])), ("same", *other(1.))], T, M, say=log.append); assert [O[q]["M1"] for q in ("nearer", "bare", "same")] == ["HOLDS", "FAILS", "FAILS"] and {v["M2 at 80"] for v in O.values()} == {"HOLDS"} and max(map(len, log)) < 890, (O, log); print(log[0])
-    selftest_haze(lambda *_: None); selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); __import__("wall_dots_why").selftest(lambda *_: None); __import__("own_line_yard").selftest(lambda *_: None); print("tune_dots selftest: ok")
+    selftest_lean(); selftest_haze(lambda *_: None); selftest_hang(); selftest_surface(); __import__("own_heights_judge").selftest(lambda *_: None); __import__("wall_dots_why").selftest(lambda *_: None); __import__("own_line_yard").selftest(lambda *_: None); print("tune_dots selftest: ok")
+
+
+def selftest_lean(say=print):
+    """A twin that leans 0.12 degrees and a file whose heights count from a point 201 m over the tie's zero (6.126): every dot must come back to where it was planted, aside and in height, by held(), laid(), haze_of() and wall_dots_why.py's one(), on ground that falls one foot in ten along the lean. The old way
+    must miss by the height times the lean, and only on the wall that faces it. Any one of the four places put back as it was fails this"""
+    import tempfile
+    import warnings
+    import tune_clean as TC
+    import wall_dots_why as WD
+    r = np.random.default_rng(6); SQ, n, lean, up = TC.SQ, 20000, np.radians(.12), 201.; a, s, c = .5, np.sin(lean), np.cos(lean); M = np.eye(4); M[:3, :3] = np.array([[np.cos(a), 0, np.sin(a)], [np.sin(a), 0, -np.cos(a)], [0, 1, 0]]) @ [[c, -s, 0], [s, c, 0], [0, 0, 1]]; M[:3, 3] = 4, 7, 190
+    with tempfile.TemporaryDirectory() as d:
+        g = np.arange(-50, 50); J = dict(ix=np.repeat(g, 100), iz=np.tile(g, 100)); k = len(J["ix"]); z = np.zeros(k); y = .1 * (J["ix"] + .5) * SQ; nn = np.array([[0., 0, -1], [-1., 0, 0]]); at = np.array([[0., 8 * SQ, 20 * SQ], [20 * SQ, 9 * SQ, 0]])      # (a wall the lean runs along, and one it runs into)
+        F = dict(centre=at, along=np.stack([TC.frame_of(v)[1] for v in nn]), up=np.tile([0., 1, 0], (2, 1)), normal=nn, half_l=np.full(2, 10 * SQ), half_h=np.full(2, 5 * SQ), nu=np.full(2, 20), nv=np.full(2, 10), mark=np.zeros(2, "u1"), judges=np.full(2, TC.BIT["wall_place"], np.uint32), fold=np.zeros(2, "u1")); C = dict(face=np.repeat([0, 1], 200), state=np.full(400, TC.FACE, "u1"), lo=np.zeros(400), hi=np.zeros(400))
+        TC.write_clean(f"{d}/clean.npz", dict(g=dict(J, y=y, gx=z + .1, gz=z, lo=y, hi=y, step=np.zeros(k, bool), kind=np.zeros(k, "u1"), e_rand=z, e_shared=z, judges=np.full(k, TC.BIT["ground_height"], np.uint32), fold=np.zeros(k, "u1")), f=F, c=C), dict(v=1)); T = T_ = TC.Clean(f"{d}/clean.npz")
+        q = r.uniform(-14, 14, (n, 2)); w = np.repeat([0, 1], n // 2); X = np.r_[np.c_[q[:, 0], .1 * q[:, 0] + r.normal(0, .3, n) * IN, q[:, 1]], at[w] + F["along"][w] * r.uniform(-2.8, 2.8, (n, 1)) + [0, 1, 0] * r.uniform(-1.4, 1.4, (n, 1)) + nn[w] * r.normal(0, .3, (n, 1)) * IN]
+        D = dict(P=X @ M[:3, :3].T + M[:3, 3] - [0, 0, up], used=np.repeat([1, 2], n), share=np.full(2 * n, .9), kind=np.repeat([1, 8], n), over=np.full(2 * n, 10), seen=np.full(2 * n, 12), walks=[("1", 2 * n)], line=None); got = {}
+        for old in (False, True):
+            H = held(T, M, D, old); at_ = H["at"]; e = (laid(D, M, at_) - X) / IN; O = haze_of(T, M, D, H); m = {int(f): float(at_["wall_mid"][at_["wall"] == f][0] / IN) for f in (0, 1)}; log = []
+            with warnings.catch_warnings(), np.errstate(all="ignore"):      # (one walk, two walls: most of its lines have nothing to tell)
+                warnings.simplefilter("ignore"); WD.one("lean", D, H, T, M, None, None, log.append)
+            off = re.search(r"the dots' middle off the twin ([-+][\d.]+) in", "".join(log)); assert O["same"] and off, log
+            got[old] = (abs(m[0]), abs(m[1]), float(np.hypot(e[:, 0], e[:, 2]).max()), float(abs(np.median(e[:, 1]))), abs(O["middles"][0]), abs(O["middles"][1]), abs(float(off[1])))
+    wide = up * np.tan(lean) / IN; assert max(got[False]) < .1, ("the heights are NOT taken off where they belong", got[False]); v = got[True]; assert max(v[0], v[4]) < .1 and max(abs(x - wide) for x in (v[1], v[2], v[5])) < .3 and v[3] > 1 and v[6] > 2, ("the old way is not the old way", wide, v)
+    log = []; near, far, must = mend_seen("lean", T_, M, D, log.append); assert near < .05 and abs(far - wide) < .3 and abs(must - wide) < .05 and "THE MEND IS SEEN." in log[0] and len(log[0]) < 890, log; flat = np.array(M); flat[:3, :3] = flat[:3, :3] @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T
+    assert mend_seen("no lean", T_, flat, dict(D, P=X @ flat[:3, :3].T + flat[:3, 3] - [0, 0, up]), log.append)[1] < .01 and "hardly a lean" in log[1], log
+    true = globals()["upright"]; globals()["upright"] = lambda B, old=None: np.array([0., 1., 0.])      # (the whole fault put back: it must be told on the file itself, and stop)
+    try:
+        mend_seen("put back", T_, M, D, log.append); raise AssertionError("the fault put back is not seen on the file")
+    except SystemExit:
+        assert "NOT SEEN" in log[2], log
+    finally:
+        globals()["upright"] = true
+    if OLD_HEIGHTS:
+        assert held(T, M, D)["at"]["up"][0] == 0, "DOTS_HEIGHTS=old is not heard"
+    else:
+        assert held(T, M, D)["at"]["up"][0] > 0, "the old way is on by itself"
+    say(f"  a twin that leans 0.12 degrees and heights from {up:.0f} m off: off by {max(got[False]):.2f} in at most; the old way {v[2]:.1f} in aside and {v[3]:.1f} in height, a wall it faces {v[1]:.1f}, the one beside it {v[0]:.1f}")
 
 
 def selftest_haze(say=print):
