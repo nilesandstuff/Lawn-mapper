@@ -1,3 +1,6 @@
+## 2027-01-02 ~08:10 UTC
+- 6.127 step 0 committed in wt10; background: npm test, push, run wf1 ($S/wf1.log). Then write result + outcome row.
+
 ## 2027-01-02 ~07:20 UTC
 - 6.127 (walls as faces from the dots): rule in wt10 doc (uncommitted). Workflow building step 0 (print A in wall_looks, print B wall-faces.mjs) in wt10. 6.128 (D4 cause) in wt9.
 
