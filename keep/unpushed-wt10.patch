@@ -11,7 +11,7 @@ index 2454dad7..1bb00df1 100644
  #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
  #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 1be0e5ec..7e1c0d80 100644
+index 1be0e5ec..4ef0e2dd 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -8344,7 +8344,7 @@ DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, r
@@ -32,7 +32,7 @@ index 1be0e5ec..7e1c0d80 100644
  
  #### (7) STEP 0 READ (wf1, S12 53254852842, 2027-01-02, 7 min, $0). THE WORD: A AND B HOLD
  HARD, second lot:
-@@ -8420,3 +8420,42 @@ HARD, second lot:
+@@ -8420,3 +8420,48 @@ HARD, second lot:
  GUESSES: A by both 50, B 85: both came. MIND, said before step 1 is run: the newest walk nearly doubles what is drawn (213 to 398 ft); and 4 of 21 and 2 of 10 faces have a joint left open for its step, where F5 lets one wall in 10 pass. How F5 counts is the bench's own count, by which (5)'s yards were passed, and is not chosen now.
  NEXT: step 1's reader, then its one run on the faces kept by wf1.
  
@@ -48,32 +48,38 @@ index 1be0e5ec..7e1c0d80 100644
 +**HOW EACH BAR IS COUNTED.** As the bench counted it that passed the yards of (5), and as the words of (4) say. Where the two differ, both are printed, the bar holds only if it holds by BOTH, and the word by either alone is told beside THE WORD.
 +| | as the bench counted | where the words of (4) say otherwise |
 +|---|---|---|
-+| F1 | a foot of wall is found if a foot of plate lies on it: 36 in off at most, 6 in past an end at most, turned 20 degrees at most; each once. Walls: the twin's own, with a foot found. Of 214 ft | the same |
-+| F2 | of the feet found, the nearest plate, 4 ft up; 50 and 80, and the share over 12 in. What lies within the wall's own relief is no error, as print A has it | the same. Every foot of plate, doubles too, is told beside |
-+| F3 | false feet of ALL plate that has an answer; plate by a wall but turned over 20 degrees, or past its end, is false | of the plate THE TWIN CAN JUDGE. By a wall, turned or past its end, where the twin cannot say what stands there, is not judged: a twin's wall ends where it was no longer seen, the yards' where it ended |
++| F1 | a foot of wall is found if a foot of plate lies on it: 36 in off at most, 6 in past an end at most, turned 20 degrees at most; each once. Walls: the twin's own, with a foot found. Of 214 ft. Plate is held to the NEAREST wall of all; if that one is not among the walls asked of (in the yards a neighbour's, here a sheet of the twin's that may not judge), its foot is left out | "feet up to 36 in off count here, so none falls between F2 and F3": held to the nearest wall THAT MAY JUDGE where one is in reach, whatever stands nearer |
++| F2 | of the feet found, the nearest plate, 4 ft up; 50 and 80, and the share over 12 in. What lies within the wall's own relief is no error, as print A has it | as F1, which brings in the feet behind glass. Every foot of plate, doubles too, is told beside |
++| F3 | false feet of all plate that has an answer; plate by a wall but turned over 20 degrees, or past its end, is false. (In the yards every foot had an answer. What the twin cannot say is in neither count: to call it false would be a harder bar than (4)'s, which has F4 for it. The share if all of it were false is printed beside, in no rule) | of the plate THE TWIN CAN JUDGE. By a wall, turned or past its end, where the twin cannot say what stands there, is not judged: a twin's wall ends where it was no longer seen, the yards' where it ended |
 +| F4 | never tried | plate that has an answer, of all plate: half or more |
-+| F5 | faces left open at a step, two to a joint, against a tenth of the walls found, AND NEVER FEWER THAN ONE JOINT LET PASS (it took the walls for 10 at least) | 1 wall in 10, no such floor: with 9 walls or fewer, no step |
++| F5 | faces left open at a step, two to a joint, against a tenth of the walls found, AND NEVER FEWER THAN ONE JOINT LET PASS (it took the walls for 10 at least) | the joints themselves, against 1 wall in 10, no such floor: with 9 walls or fewer, no step. In a chain of three faces the middle one steps at both ends: two joints, which the bench has as one and a half |
 +| F6 | squares of a foot, 1 to 8 ft up, where a plate stands; the eye's own lines; the plate without its lean | the plate as it is drawn, with its lean |
 +A wall is the twin's word on what stands there:
 +- ON A WALL: on a foot of the 214, with no open side behind it. Behind is 3, 4 and 5 ft in. Ground seen there at two of the three, or air seen empty there where the twin's own walls do not close round it, is NO BUILDING'S INSIDE, and plate there is false (fence, rail, free wall). A whole wall of the twin's has one word, by half its feet. What the twin cannot say of is taken for a wall; the print says how many feet that is. F1 goes on asking of all 214.
-+- NO WALL: no wall of the twin's, and the twin sees what is there: nothing within 18 in (AIR); a trunk or a crown of its own (PLANT); a thing with open air on both sides (the twin has no name for it: hedge, fence, vehicle or shrub in one sort).
++- NO WALL: no wall of the twin's, and the twin sees what is there: nothing within 18 in (AIR); a trunk or a crown of its own (PLANT); a thing with open air on both sides, or open before it and, 3 to 5 ft behind it, a wall of the twin's that may judge and looks out at it (a shrub against a house). The twin has no name for these: hedge, fence, vehicle or shrub in one sort.
 +- NOT JUDGED: a wall of the twin's whose place may not judge (and no open side behind it), the lock box, what was rubbed out, and where the air was not seen enough.
-+- A stretch over 10 ft runs on over feet not drawn or not judged and ends at a foot on a wall.
++- A false stretch is as long as it stands on the ground, from its first false foot to its last: over feet not drawn and not judged, and on over the next face where the two meet end to end as the finder has it (30 in, 36 aside, 20 degrees). A foot on a wall ends it. The print says its length and how much of it is false.
 +- Places are laid in the twin with the heights taken off along the map's own upright (6.126); each file must first show that mend, or nothing is read.
 +- A bar with nothing to count is NOT TOLD and does not hold. A joint's step is not in the kept file: it is measured again between the kept faces' ends.
 +
-+**F5 IS NEARLY TOLD ALREADY, said before the run.** HARD, by wf1's own counts and no twin: the six have 4 stepped faces, 2 joints as they are counted, so they want 20 walls found by either count, and the twin has 20 in all. The five have 2 faces, 1 joint: by the bench's count that always passes; by the words it wants 10 walls found, and only 10 faces were drawn, two of them end to end.
-+- So A TRIAL PAGE can come only if the six find all 20 walls and the five 10. Else, if no earlier line fits and the five find under 10 walls: F5 fails by both, and the word is DRAWN IN THE WRONG PLACE, or TURNS ON THE WALKS if another bar parts the two. By the bench's count alone it would be TURNS ON THE WALKS.
-+- HARD, on (5)'s 48 yards: without the floor of 10, F5 passes 47 and not 48, and every bar but F4 41 and not 42.
++**F5 IS NEARLY TOLD ALREADY, said before the run.** HARD, by wf1's own counts and no twin: the six have 4 faces that step. By the bench's count that is 2 joints, and wants 20 walls found; the twin has 20 in all. By the words it is 2 joints if they are two pairs, 3 or more if they hang together in a line, AND THEN F5 CANNOT HOLD, for 3 want 30 walls. Which it is was not looked up: the kept file was not opened. The five have 2 faces, 1 joint by both: by the bench's count that always passes; by the words it wants 10 walls found, and only 10 faces were drawn, two of them end to end.
++- So A TRIAL PAGE can come only if the six's joints are 2, the six find all 20 walls and the five 10. Else, if no earlier line fits and the five find under 10 walls: F5 fails by both, and the word is DRAWN IN THE WRONG PLACE, or TURNS ON THE WALKS if another bar parts the two. By the bench's count alone it would be TURNS ON THE WALKS.
++- HARD, on (5)'s 48 yards: without the floor of 10, F5 passes 47 and not 48, and every bar but F4 41 and not 42. No yard of them had more than one joint, so the two ways of counting joints are the same there.
 +- The run is still worth its minutes for F1 to F4 and F6, which nobody has seen. Nothing here was changed for it.
 +
 +TRIED, made-up files only:
-+- HARD: the self-test (135 s here): a made-up twin and faces of known answer for each of the table's eight lines, each giving its own word; 144 ft put 2 to 8 in off come back within .1 in; a hedge, a free wall and bare air of 12 ft each come back by their sorts; ground nobody looked over is not judged and not called false; leans within .2 in, turns within .1 degree; one joint on eight walls passes by the bench and fails by the words, and both words are told.
++- HARD: the self-test (224 s here, on a busy machine): a made-up twin and faces of known answer for each of the table's eight lines, each giving its own word; 144 ft put 2 to 8 in off come back within .1 in; a hedge, a free wall and bare air of 12 ft each come back by their sorts; ground nobody looked over is not judged and not called false; leans within .2 in, turns within .1 degree; one joint on eight walls passes by the bench and fails by the words, and both words are told.
 +- HARD: the same twin leaning .12 and .6 degrees, its heights 656 and 148 ft from the map's zero: the same feet and sorts, the distances within .15 in.
 +- HARD: against the bench itself, its own 16 fresh yards of design 2 read by both: feet found the same or one apart, walls, steps, plate drawn and false feet the same, distances within .06 in, the eye's shares within .004.
 +- HARD: scan/test/wall-faces-judge.test.js: the kept file lays the same dots on the same faces and gives the same steps; the way in with a stand-in for the store, each tool dying in turn: red, and no word.
 +- HARD: the whole way in, tune-measure.sh with the real tools and a folder for the store, made-up files, one map of 3.16 million dots: 2 min 54 s here, 39 s of it the reading; the word last.
-+NOT CHECKED: any real face, map or twin with this reader; how much of the real plate the twin's air can say anything of (F4 is a guess); whether the real twin's ground or air shows through large glass and calls a house wall a free one (only where its walls do not close round it; the print says how many feet); the other two makers' fresh yards, whose files are gone; the dispatch on GitHub.
++REVIEWED 2027-01-02, still before any run; four faults found in the reader, all four true by made-up yards, all mended; no bar, level, strength or row of the table touched:
++- glass could win F1 and F2 (HARD): twelve faces, five of them 14 in behind their walls: 3 / 14 / 14 in, F2 fails. With a sheet of the twin's own behind those walls, which may not judge, the same faces read 3 / 3 / 3 in and A TRIAL PAGE. Now by the words 3 / 14 / 14 again, DRAWN IN THE WRONG PLACE, and the other count beside it. How many such sheets c2 has by the 20 walls is not known; the print says how many feet of plate it turns on;
++- plate on shrubs that fill from a house to 4 ft out was "cannot say" and not false (HARD: 36 false feet of 180 read as 6, and F3 held). Now 36, and F3 fails;
++- a false stretch in two faces, or with open feet in it, was not told (HARD: 20 ft as two faces of 10). Now it is, by its length on the ground;
++- three faces in a chain with two joints were counted one and a half by the words too. Now two by the words, one and a half by the bench.
++All four are in the self-test. HARD, after the mending: the bench's own 16 fresh yards of design 2 stand to the bench as before, and the 14 of them whose first reading was kept read the same to the last figure printed.
++NOT CHECKED: any real face, map or twin with this reader; plate on a shrub more than 5 ft deep against a house (the twin cannot say of it, and it stays in neither count); whether a bay or a porch the twin saw standing 3 to 5 ft before a wall of its own, but has no face for, is so called false (the places of every stretch over 10 ft are kept to be looked at); how much of the real plate the twin's air can say anything of (F4 is a guess); whether the real twin's ground or air shows through large glass and calls a house wall a free one (only where its walls do not close round it; the print says how many feet); the other two makers' fresh yards, whose files are gone; the dispatch on GitHub.
 +SPECULATION: the whole run, some 10 minutes there.
 diff --git a/package.json b/package.json
 index 8ef22fb1..16816624 100644
@@ -114,10 +120,10 @@ index 6e991058..f0a93bb2 100755
    if [ -n "$ALL" ]; then [[ "$ALL" =~ ^[a-z0-9]{1,20}[+][a-z0-9]{1,20}[+][a-z0-9]{1,20}$ && -z "$MADE$GRAPH$CLEAN$TIE$EV$WAS$ST$FIRST" ]] || { echo "together=<the six walks' run>+<the five's>+<the first lot's>, and no word beside it"; exit 1; }
 diff --git a/scan/test/wall-faces-judge.test.js b/scan/test/wall-faces-judge.test.js
 new file mode 100644
-index 00000000..3c3b6851
+index 00000000..218f9d78
 --- /dev/null
 +++ b/scan/test/wall-faces-judge.test.js
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,68 @@
 +/**
 + * WALLS DRAWN AS FACES (docs/TWIN-TUNING.md 6.127 (8)), step 1: the kept faces are laid on their own file as they were when they were found, and the steps at open joints come back from the kept file; the way in (tune-measure.sh shapes why=faces) with stand-ins for the store: the self-test before anything is fetched, once and no more, a tool that
 + * dies ends it red and without a word, and no number of the rule is a word. The counting itself is tried by scan/tools/wall_faces_judge_yard.py, which the bench runs before it reads anything. node scan/test/wall-faces-judge.test.js
@@ -143,8 +149,10 @@ index 00000000..3c3b6851
 +    r.told.faces.forEach((g, i) => { assert.ok(Math.abs(g.step - (K[i].step || 0)) < 0.2, `a step of ${K[i].step} came back as ${g.step}`); assert.equal(g.step > RULE.joint, (K[i].step || 0) > RULE.joint); assert.equal(g.plate, [...K[i].plate].join('')); assert.equal(g.full.length, 12 * g.nt); stepped += g.step > 0; });
 +  } assert.ok(stepped >= 2, 'no joint was tried');
 +  // right at the bar, where the kept file rounds: what joints() left behind says it
-+  const two = (v, end) => fromFile({ faces: [{ p: [0, 0], t: [1, 0], a: -60, b: 60, from: -60, lean: 0, plate: `111111111${end}`, alone: 0 }, { p: [122, v], t: [1, 0], a: -60, b: 60, from: -60, lean: 0, plate: `${end}111111111`, alone: 0 }] }), over = (v, end) => steps(two(v, end)).map((x) => x > RULE.joint);
++  const two = (v, end) => fromFile({ faces: [{ p: [0, 0], t: [1, 0], a: -60, b: 60, from: -60, lean: 0, plate: `111111111${end}`, alone: 0 }, { p: [122, v], t: [1, 0], a: -60, b: 60, from: -60, lean: 0, plate: `${end}111111111`, alone: 0 }] }), over = (v, end) => steps(two(v, end)).step.map((x) => x > RULE.joint);
 +  assert.deepEqual([over(6, '0'), over(6, '1'), over(6.1, '1'), over(5.8, '0'), over(6.3, '1'), over(8, '0')], [[true, true], [false, false], [false, false], [false, false], [true, true], [true, true]]);
++  // and how many joints: three faces in a chain have two, whichever way each is laid; the finder's own count of stepped faces is three
++  const chain = fromFile({ faces: [[0, 0, 1], [122, 8, -1], [244, 0, 1]].map(([x, y, t]) => ({ p: [x, y], t: [t, 0], a: -60, b: 60, from: -60, lean: 0, plate: '0111111110', alone: 0 })) }), c = steps(chain); assert.equal(c.joints, 2); assert.equal(c.step.filter((x) => x > RULE.joint).length, 3); assert.equal(steps(two(8, '0')).joints, 1); assert.equal(steps(two(3, '1')).joints, 0);
 +  const k = join(d, 'b.json'), f = join(d, 'a.bin'); for (const bad of ['{"v":2,"level":0.5,"faces":[]}', '{"v":1,"faces":[]}', '{"v":1,"level":null,"faces":[{}]}']) { writeFileSync(k, bad); assert.throws(() => layKept(k, f), /^Error: NOT KEPT FACES/); }
 +  writeFileSync(k, '{"v":1,"level":null,"faces":[]}'); assert.ok(layKept(k, f).on.every((v) => v === 0)); const Y = yard(5001); writeFileSync(f, write(Y.T, { walks: Y.T.hdr.walks.map((w, q) => (q ? w : { ...w, id: '1798409126535' })) })); assert.throws(() => layKept(k, f), /^Error: REFUSED: this map holds the walk kept unread/);
 +});
@@ -596,10 +604,10 @@ index 00000000..c85e3f19
 +        print(__doc__); sys.exit(1)
 diff --git a/scan/tools/wall_faces_judge_yard.py b/scan/tools/wall_faces_judge_yard.py
 new file mode 100644
-index 00000000..e28e1e4d
+index 00000000..b25d7a87
 --- /dev/null
 +++ b/scan/tools/wall_faces_judge_yard.py
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,174 @@
 +#!/usr/bin/env python3
 +"""
 +THE MADE-UP TWIN AND FACES OF wall_faces_judge.py (docs/TWIN-TUNING.md 6.127 (8)): they prove the code, no number of a lot.
@@ -628,24 +636,27 @@ index 00000000..e28e1e4d
 +N, LONG = 12, 13.
 +FREE = (70., 62., 14.)      # ft: where the free wall starts, and how long it runs east
 +HEDGE = (10., 62., 14.); TRUNK = (110., 62.); UNSEEN = (20., 86.); UNJUDGED = (125., 60., 14.)
++GLASS, SHRUBS, DEEP = range(7, N), range(3), 4.      # of the second yard: walls with a sheet of the twin's own 14 in behind them, and walls with shrubs from them to so many ft out
 +
 +
-+def twin(d, lean=0., up=0.):
-+    """-> clean, tie, the two airs. Heights of the tie `up` m over the 3D file's; the twin `lean` degrees off upright"""
++def twin(d, lean=0., up=0., second=False):
++    """-> clean, tie, the two airs. second: with the sheets behind glass, which may not judge, and the shrubs against the house, whose ground nobody saw. Heights of the tie `up` m over the 3D file's; the twin `lean` degrees off upright"""
 +    import held_twin as HT
 +    import tune_clean as TC
 +    M = HT.frame(20, 1., (3., -5.)); a = np.radians(lean); x = np.array([[0, -.64, 0], [.64, 0, -.77], [0, .77, 0]]); M[:3, :3] = M[:3, :3] @ (np.eye(3) + np.sin(a) * x + (1 - np.cos(a)) * x @ x); ft = lambda *v: np.array(v) * FT  # noqa: E731
 +    walls = [((a, b), n, 9 * FT, False, True) for a, b, n in WY.walls(N, LONG)] + [((ft(*FREE[:2]), ft(FREE[0] + FREE[2], FREE[1])), np.array([0, -1.]), 8 * FT, False, True), ((ft(*UNJUDGED[:2]), ft(UNJUDGED[0] + UNJUDGED[2], UNJUDGED[1])), np.array([0, -1.]), 8 * FT, False, False)]
-+    c, on = HT.made_twin(d, walls, M); z = dict(np.load(c)); SQ = TC.SQ; B = np.linalg.inv(M); g = np.stack(np.meshgrid(np.arange(-260, 260), np.arange(-260, 260)), -1).reshape(-1, 2); q = (g + .5) * SQ; y = -(M[2, 0] * q[:, 0] + M[2, 2] * q[:, 1] + M[2, 3]) / M[2, 1]; P = np.c_[q[:, 0], y, q[:, 1]] @ M[:3, :3].T + M[:3, 3]
++    n_ = len(walls); W_ = WY.walls(N, LONG); walls += [((a - n * 14 * IN, b - n * 14 * IN), n, 9 * FT, False, False) for a, b, n in (W_[i] for i in GLASS)] if second else []
++    shrub = lambda P: np.any([(np.abs((P[:, :2] - (a + b) / 2) @ ((b - a) / np.linalg.norm(b - a))) < (LONG / 2 + .3) * FT) & ((P[:, :2] - a) @ n > 0) & ((P[:, :2] - a) @ n < DEEP * FT) for a, b, n in (W_[i] for i in SHRUBS)], 0) if second else np.zeros(len(P), bool)  # noqa: E731
++    c, on = HT.made_twin(d, walls, M); z = dict(np.load(c)); z["f_mark"][n_:] = TC.INHOLE; SQ = TC.SQ; B = np.linalg.inv(M); g = np.stack(np.meshgrid(np.arange(-260, 260), np.arange(-260, 260)), -1).reshape(-1, 2); q = (g + .5) * SQ; y = -(M[2, 0] * q[:, 0] + M[2, 2] * q[:, 1] + M[2, 3]) / M[2, 1]; P = np.c_[q[:, 0], y, q[:, 1]] @ M[:3, :3].T + M[:3, 3]
 +    inside = lambda P: np.any([(np.abs((P[:, :2] - (a + b) / 2) @ ((b - a) / np.linalg.norm(b - a))) < (LONG / 2 + .5) * FT) & ((P[:, :2] - a) @ n < .02) & ((P[:, :2] - a) @ n > -8 * FT) for a, b, n in WY.walls(N, LONG)], 0)  # noqa: E731
 +    dark = lambda P: inside(P) | (P[:, 1] > 80 * FT) | (P[:, 0] > 118 * FT) & (P[:, 1] > 55 * FT)  # noqa: E731
-+    k = (P[:, 0] > LOT[0][0]) & (P[:, 0] < LOT[0][1]) & (P[:, 1] > LOT[1][0]) & (P[:, 1] < LOT[1][1]) & ~dark(P); g, y = g[k], y[k]; n = len(g); o = np.zeros(n); T = B[:3, :3] @ np.array([0, 0, 1.]); T = T / np.linalg.norm(T); foot = B[:3, :3] @ [TRUNK[0] * FT, TRUNK[1] * FT, 0] + B[:3, 3]
++    k = (P[:, 0] > LOT[0][0]) & (P[:, 0] < LOT[0][1]) & (P[:, 1] > LOT[1][0]) & (P[:, 1] < LOT[1][1]) & ~dark(P) & ~shrub(P); g, y = g[k], y[k]; n = len(g); o = np.zeros(n); T = B[:3, :3] @ np.array([0, 0, 1.]); T = T / np.linalg.norm(T); foot = B[:3, :3] @ [TRUNK[0] * FT, TRUNK[1] * FT, 0] + B[:3, 3]
 +    z.update(g_ix=g[:, 0], g_iz=g[:, 1], g_y=y, g_gx=o - M[2, 0] / M[2, 1], g_gz=o - M[2, 2] / M[2, 1], g_lo=o, g_hi=o, g_step=o > 1, g_kind=np.full(n, TC.GROUND, "u1"), g_prov=np.full(n, 3, "u1"), g_e_rand=o, g_e_shared=o, g_judges=np.full(n, TC.BIT["ground_height"], np.uint32), g_fold=np.zeros(n, "u1"),
 +             t_foot=foot[None], t_dir=T[None], t_r=np.array([.2]), t_h0=np.zeros(1), t_h1=np.full(1, 6.), t_prov=np.full(1, 3, "u1"), t_passes=np.full(1, 3), t_judges=np.zeros(1, np.uint32), t_fold=np.zeros(1, "u1")); np.savez(c, **z)
 +    box = np.array([[x, y, h] for x in LOT[0] for y in LOT[1] for h in (-.3, 2.9)]) @ B[:3, :3].T + B[:3, 3]; org = np.floor(box.min(0)); dims = tuple(np.ceil((box.max(0) - org) / .1).astype(int)); through, hit = np.zeros(dims, "u1"), np.zeros(dims, "u1")
 +    for i in range(dims[0]):
 +        P = (org + (np.stack(np.meshgrid([i], np.arange(dims[1]), np.arange(dims[2]), indexing="ij"), -1).reshape(-1, 3) + .5) * .1) @ M[:3, :3].T + M[:3, 3]; e, n_, h = P.T; lot = (e > LOT[0][0]) & (e < LOT[0][1]) & (n_ > LOT[1][0]) & (n_ < LOT[1][1]) & (h < 2.9) & ~dark(P); E, Q = e / FT, n_ / FT
-+        solid = (h < .1) | np.any([(np.abs((P[:, :2] - a) @ n) < .1) & (np.abs((P[:, :2] - (a + b) / 2) @ ((b - a) / np.linalg.norm(b - a))) < (LONG / 2 + .2) * FT) for a, b, n in WY.walls(N, LONG)], 0) | (np.abs(Q - FREE[1]) < .35) & (E > FREE[0]) & (E < FREE[0] + FREE[2]) | (np.abs(Q - HEDGE[1]) < 1) & (E > HEDGE[0]) & (E < HEDGE[0] + HEDGE[2]) | (np.hypot(E - TRUNK[0], Q - TRUNK[1]) < .9)
++        solid = (h < .1) | np.any([(np.abs((P[:, :2] - a) @ n) < .1) & (np.abs((P[:, :2] - (a + b) / 2) @ ((b - a) / np.linalg.norm(b - a))) < (LONG / 2 + .2) * FT) for a, b, n in WY.walls(N, LONG)], 0) | (np.abs(Q - FREE[1]) < .35) & (E > FREE[0]) & (E < FREE[0] + FREE[2]) | (np.abs(Q - HEDGE[1]) < 1) & (E > HEDGE[0]) & (E < HEDGE[0] + HEDGE[2]) | (np.hypot(E - TRUNK[0], Q - TRUNK[1]) < .9) | shrub(P)
 +        through[i].flat[:] = np.where(lot & ~solid, 9, 0); hit[i].flat[:] = np.where(solid & ~(dark(P) & (h > .1)), 5, 0)
 +    air = []
 +    for nm, k in (("locked", 1), ("second", 0)):
@@ -724,7 +735,7 @@ index 00000000..e28e1e4d
 +        run(many, want="FLAT", a=(True, False)); run(many, want="CHANCE", level=(.5, .5, None))
 +        w, g, *_ = run(on_walls(range(8)) + dark, want="F4"); assert abs(g["m6"]["judged"] - 96 / 240) < 1e-9 and g["m6"]["false"] == 0
 +        w, g, H, _ = run(many, on_walls(range(4)), want="TURNS"); assert H["m5"]["both"]["F1"] is False and all(v is True for b, v in H["m5"]["both"].items() if b not in ("F1",)), H["m5"]
-+        w, g, _, P = run(many + [hedge, fence, sky], want="F3"); q = g["m6"]; assert q["false"] == 36 and [q["sorts"][z] for z in (J.THING, J.BUILT, J.AIR)] == [12, 12, 12] and sorted(z for _, z in q["stretches"]) == sorted((J.THING, J.BUILT, J.AIR)) and all(a == 12 for a, _ in q["stretches"]) and abs(q["share"]["words"] - .2) < 1e-9, q; assert sum(v["what"] == "false" for v in P["maps"]["m6"]["where"]) == 3
++        w, g, _, P = run(many + [hedge, fence, sky], want="F3"); q = g["m6"]; assert q["false"] == 36 and [q["sorts"][z] for z in (J.THING, J.BUILT, J.AIR)] == [12, 12, 12] and sorted(q["stretches"]) == [(12, 12, z) for z in sorted((J.THING, J.BUILT, J.AIR))] and abs(q["share"]["words"] - .2) < 1e-9, q; assert sum(v["what"] == "false" for v in P["maps"]["m6"]["where"]) == 3
 +        run(on_walls(ALL, 7.), want="F25"); w, *_ = run(on_walls(range(2, N)) + split(0) + split(1), want="F25"); assert w["bench"] == "F25"
 +        run(on_walls(range(4)), want="F16"); w, g, H, _ = run(on_walls(ALL, .5), want="F16", good=True); assert H["m6"]["both"] == dict(F1=True, F2=True, F3=True, F4=True, F5=True, F6=False), H["m6"]
 +        say("  a made-up twin and faces of known answer for each of the table's eight lines, the kept faces laid on their own file: every line says its own word; 144 of 144 ft found, off as they were put within .1 in; a hedge, a free wall and bare air each told by its sort; faces over ground nobody saw are not judged, and not called false")
@@ -734,6 +745,21 @@ index 00000000..e28e1e4d
 +        _, g, *_ = run(long()); q = g["m6"]; assert q["drawn"] == 180 and q["ft"] == 156 and q["sorts"][J.WALL] >= 156 and q["sorts"][J.PLANT] == q["sorts"][J.BUILT] == q["sorts"][J.UNSURE] == 0 and q["sorts"][J.TURNED] > 0 and q["share"]["bench"] > q["share"]["words"] > 0, q
 +        _, g, *_ = run(on_walls(ALL, 3., lean=.1)); e = g["m6"]; assert np.allclose(e["off"][:2], 3, atol=.15) and all(abs(abs(v[4]) - 9.6) < .2 and abs(v[3]) < .1 for v in e["each"]), e["each"]; assert e["eye"]["words"]["here"][0][3] < e["eye"]["bench"]["here"][0][3]
 +        _, g, *_ = run(on_walls(ALL, 3., turn=4.)); e = g["m6"]; assert all(abs(abs(v[3]) - 4) < .1 and abs(v[4]) < .2 for v in e["each"]) and e["ft"] == 144, e["each"]
++        # A CHAIN OF THREE FACES: the middle one steps at both ends, and there are two joints, not one and a half; four such faces in one chain would be three, and twenty walls found would not carry them
++        a, b, _ = WY.walls(N, LONG)[0]; u = (b - a) / FT / LONG; chain = [face(a / FT + u * 4.33 * i, u, 4, o, plate=("0" if i else "1") + "11" + ("0" if i < 2 else "1")) for i, o in enumerate((4., -4., 4.))]; _, g, H, _ = run(on_walls(range(1, N)) + chain); q = g["m6"]; assert (q["stepped"], q["steps"], q["joints"]) == (3, 1.5, 2), q
++        w20 = dict(q, steps=2., joints=3, ways={k: dict(v, walls=20) for k, v in q["ways"].items()}); h = J.holds(w20); assert h["bench"]["F5"] and not h["words"]["F5"] and not h["both"]["F5"] and J.holds(dict(w20, joints=2))["both"]["F5"]
++        # A FALSE STRETCH is as long as it stands on the ground: in two faces end to end, with every other foot open, with feet left out; two that are 6 ft apart, and one of 10 ft, are none
++        at = lambda u, L, **k: face((HEDGE[0] + u, HEDGE[1] - 1), EAST, L, **k)  # noqa: E731
++        for F, want in (([at(1, 6), at(7, 6)], [(12, 12)]), ([at(7, 6), face((HEDGE[0] + 7, HEDGE[1] - 1), (-1, 0), 6)], [(12, 12)]), ([at(1, 12, plate="10" * 6)], [(11, 6)]), ([at(.5, 13, plate="1110011100111")], [(13, 9)]), ([at(0, 10)], []), ([at(0, 4), at(10, 4)], [])):
++            _, g, _, P = run(many + F); q = g["m6"]; assert [v[:2] for v in q["stretches"]] == want and sum(v["what"] == "false" for v in P["maps"]["m6"]["where"]) == len(want), (q["stretches"], want)
++        say("  three faces in a chain: two joints by the words, one and a half as the bench counted; a false stretch is told by its length on the ground, in two faces, with open feet and with feet left out")
++        # THE SECOND YARD: five walls of glass with a sheet of the twin's own behind them, which may not judge, and shrubs from three walls to 4 ft out
++        c, on, air = twin(f"{d}/s", second=True); t = J.Twin(c, on, air, line); assert t.ft == ft; F = on_walls(ALL, [3] * 7 + [-14] * 5)
++        for T in (s, t):      # (the faces stand where the glass let the walk through)
++            w, g, H, _ = run(F, want="F25", T=T); q = g["m6"]; assert q["ft"] == 144 and np.allclose(q["off"], (3, 14, 14), atol=.1) and H["m6"]["words"]["F2"] is False, (q, H["m6"])
++        assert q["other"] == 60 and q["ways"]["bench"]["ft"] == 84 and H["m6"]["bench"]["F2"] and w["bench"] == "ALL" and any("60 ft of plate have a wall of the twin's that may not judge nearer" in v for v in log), (q, w)
++        w, g, H, _ = run(on_walls(ALL) + on_walls(SHRUBS, 3.7 * 12), want="F3", T=t); q = g["m6"]; assert q["sorts"][J.THING] == 36 and abs(q["share"]["words"] - .2) < 1e-9 and abs(q["share"]["bench"] - .2) < 1e-9 and [v[:2] for v in q["stretches"]] == [(12, 12)] * 3, q
++        say("  faces 14 in behind glass where the twin has a sheet of its own there: held to the judged wall all the same, DRAWN IN THE WRONG PLACE, and told that by the nearest of all it would have passed; faces on shrubs that stand 4 ft deep against a house: no wall there")
 +        # a trunk, a wall whose place may not judge, and no face at all
 +        T_ = face((TRUNK[0] - 6, TRUNK[1] - .4), EAST, 12); U = face((UNJUDGED[0] + 1, UNJUDGED[1] - .3), EAST, 12); _, g, *_ = run(many + [T_, U]); v = g["m6"]["sorts"]; assert 2 <= v[J.PLANT] <= 5 and v[J.PLANT] + v[J.AIR] + v[J.THING] + v[J.CANNOT] == 12 and v[J.UNSURE] == 12, v
 +        w, g, H, _ = run([], want="F4"); assert all(v is None for v in H["m6"]["both"].values()), H["m6"]
