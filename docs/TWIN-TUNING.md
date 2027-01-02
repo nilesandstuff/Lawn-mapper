@@ -8526,3 +8526,24 @@ nj4: THE FAINT DOTS 70, SEVERAL 15, TWO HEAPS 10. If the faint: NOT TOLD 55, THE
 | S3 of the bold's own surface held it to the left-out walk's bold dots, which are bold BECAUSE the others agree | held to all that walk's dots; a test by hand |
 | VOID hung on the reader alone | the tool asks the judge's own function and stops if they part |
 Tried and not used: how far the bold's own low strays could pull their middle down. Counted from the bold's own surface it reads 0.05 in where the truth is 0.5, for that surface sinks with them.
+
+#### (12) THE RUNS READ (lv1, S12 53260736902; lv2, 53261159473; 2027-01-02, 4 and 2 min, $0). THE WORD ON nj4: SEVERAL. THE CHOICE STAYS OFF
+Not void: the judge's own D4 is 0.31 and 0.19. HARD, in:
+| | nj4 | nj8 | uj4, first lot, no twin |
+|---|---|---|---|
+| D4 as judged; from the other side; step squares out | +.31; +.24; +.28 (+.12 to +.48) | +.19; +.20; +.20 (0 to +.41) | - |
+| its steps: the bold on their own surface; the faint given a say; counted in | -.04; +.30; +.03 | -.07; +.25; +.02 | - |
+| the usual bold dot moved, all of it; of that by the faint ones' say | +.13; +.11 | +.12; +.09 | +.06; +.06 |
+| faint dots 3 to 12 in over the surface, and under | 44,550 and 24,629 | 31,212 and 14,927 | 30,629 and 21,107 |
+| borne out, over and under | 71,822 and 74,554 | 52,153 and 55,207 | 42,676 and 44,325 |
+| by the twin's shape, 0 with the bold, 1 with all the dots | 3.85 (.92 to 17.60) | 4.21 (1.67 to 10.50) | - |
+| of the pull, everywhere alike, in 100 | 71 (60 to 80) | 75 (63 to 82) | 47 (14 to 67) |
+| the bold's own surface by all of 6.122's bars | holds | holds | holds step 0 |
+- THE WHOLE OF D4 IS THE FAINT DOTS' SAY, on both maps. The word is still SEVERAL: (4) also asks that the usual bold dot move by half of what that say gives, and it moves a third (.11 of .30). Kept as written.
+- THE TWIN'S SHAPE GOES WITH THE SURFACE on both maps, and beyond it. So the mend of (4) 5, the faint without a say, is NOT taken, though it holds every bar: it would only make D4 small.
+- BUT 71 and 75 in 100 of the pull are everywhere alike, where the twin's shape says nothing. So the page does not come back by this section: answer (a) asks for a third or less.
+- FAINT DOTS LIE OVER THE GROUND NEARLY TWICE AS OFTEN AS UNDER IT (1.8, 2.1, 1.5 to 1), borne out ones as often under. That is what (2) 1's lopsided asking would leave, and also what low plants would.
+GUESSES: the faint dots 70, several 15: the word missed, the cause right. Larger than .31 with the step squares out, 65: wrong (.28). nj8 the same word: right. The bold's own surface holds step 0: right.
+NEXT: (2) 1 itself, the asking, is tried: 6.129. If the ground dots are asked alike from over and under, the faint should lie as often under as over, and it is then seen whose middle was wrong. It is a fault in the map's own doubt and is worth mending whatever becomes of the drawing.
+THE OWNER'S WORD MAY BRING THE CHOICE BACK SOONER: a third of an inch on a trial page, off at first, is theirs to mind or not (2026-12-31: a side count is looked into, and the trial view is put before them). Told to them.
+
