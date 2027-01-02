@@ -8466,6 +8466,25 @@ All four are in the self-test. HARD, after the mending: the bench's own 16 fresh
 NOT CHECKED: any real face, map or twin with this reader; plate on a shrub more than 5 ft deep against a house (the twin cannot say of it, and it stays in neither count); whether a bay or a porch the twin saw standing 3 to 5 ft before a wall of its own, but has no face for, is so called false (the places of every stretch over 10 ft are kept to be looked at); how much of the real plate the twin's air can say anything of (F4 is a guess); whether the real twin's ground or air shows through large glass and calls a house wall a free one (only where its walls do not close round it; the print says how many feet); the other two makers' fresh yards, whose files are gone; the dispatch on GitHub.
 SPECULATION: the whole run, some 10 minutes there.
 
+#### (9) STEP 1 READ (wj1, S12 53264308199; wj2, 53265225489, 2027-01-02, 4 min each, $0). THE WORD: NOT TOLD. NO PAGE BY THIS RULE
+wj1's F6 was no number for the six and for wl0 (shares of some 10^13): dots laid where a window leaves the twin without a face have no distance, and they spoiled the whole share, which then "held". Found by reading the line, mended (such dots are in no share, 5 and 2 of them; a row like it now stops the run), and read once more with again=yes. Every other figure, and the word, are the same in both.
+HARD, second lot, the stricter count:
+| | the six (wl6) | the five (wl5) | today's map (wl0, in no rule) |
+|---|---|---|---|
+| F1 found, of 214 ft; walls | 109, 51 in 100; 13 HOLDS | 74, 35; 10 FAILS (40) | 115, 54; 11 |
+| F2 off at 50 / 80 / 95, in; over 12 in | 1.8 / 3.3 / 10.0; 1 in 100 HOLDS | 1.8 / 6.7 / 13.9; 9 HOLDS | 2.1 / 3.8 / 18.3; 12 |
+| F3 no wall there, in 100; stretches over 10 ft | 2 to 4; 0 HOLDS | 0 to 3; 0 HOLDS | 2 to 5; 0 |
+| F4 the twin can judge, of the plate | 30 in 100 FAILS (50) | 35 FAILS | 33 |
+| why not, ft: lock box or rubbed out; cannot say; its own wall that may not judge | 163; 92; 21 | 92; 15; 28 | 146; 86; 18 |
+| F5 joints that step; walls found | 2 on 13 FAILS | 1 on 10 HOLDS | 0 on 11 |
+| F6 the eye: today / only confirmed / faint / faces | 49 / 60 / 52 / 79: times 1.6 / 1.3 / 1.5 HOLDS | 52 / 67 / 55 / 73: 1.41 / 1.09 / 1.32 FAILS (1.1) | 49 / 60 / 52 / 77 |
+- WHERE THE TWIN COULD LOOK, THE FACES STAND RIGHT: half within 2 in, 80 in 100 within 3.3, by the six; hardly any where no wall is, and no false stretch over 10 ft. The same walls' single dots lie some 20 in off at 80.
+- F4 FAILS MOSTLY BY OUR OWN HAND: 163 of the six's 281 unjudged ft lie in the lock box or where the owner rubbed out. That was not thought of when half was asked. The bar is not moved for it. Without those feet the twin judges 120 of some 235 ft; told, in no rule.
+- NOT F4 ALONE: with F4 set aside the next line that fits is TURNS ON THE WALKS (F1 and F6 hold by the six and not by the five; F5 the other way about). So no answer of the owner's on the unjudged faces makes this A TRIAL PAGE by the table. The newest walk carried it.
+GUESSES: every bar 35 in 100: no. F5 told before the run to be the risk: it failed.
+WHAT FOLLOWS. The table: the unjudged faces are shown to the owner. CLAUDE.md, 2026-12-31: what is clearly better at what it was made for is put before the owner and not closed over a side count. So both in one: A SHOWING, by a link of its own, off everywhere else, the two trial pages of the bundle untouched: wl6's 3D view with its faces, those the twin could check in one colour and those it could not in another. It is no live page and no step to one; whether the faces go further is asked of the next new walk by these same bars.
+AND THE STEPS: why two corners do not meet (4 faces) is looked into before any second form is thought of.
+
 ### 6.128 WHY THE FLOOR STANDS HIGHER AS ONE SURFACE: WHERE D4's 0.31 in COMES FROM, AND WHAT EACH ANSWER LEADS TO (written 2027-01-02, after two readers and made-up yards, attacked the same night with yards of the attacker's own, (11), BEFORE ANY RUN; a print, no map and no page changes; scan/tools/ground_sheet_level.py, ground_sheet_level_yard.py, ground-sheet.mjs --level, tune_dots.py level_of; S12 `dots`, words sheet=yes why=level)
 HARD = read in the code or in a log. MADE-UP = drawn yards alone. SPECULATION is said so. Inches; + is up. D4, its bar of 0.3 and every other bar of 6.122 stay what they are.
 
