@@ -2,7 +2,7 @@
 """
 DO THE WALKS' NEAR LOOKS STAND NEARER THE WALLS THAN THE 3D FILE'S DOTS, AND WHERE IS THAT LOST (core session, 2027-01-01; the rule, written before any run: docs/TWIN-TUNING.md 6.124). Bench only, the second lot only: a print, no map changes by it.
 
-    python -I scan/tools/wall_looks.py read <clean.npz> <twin-map.json> <the six walks' made map> <the five older walks' made map> [--sheet <folder>] [<name>=<any made map> ..]
+    python -I scan/tools/wall_looks.py read <clean.npz> <twin-map.json> <the six walks' made map> <the five older walks' made map> [--sheet <folder>] [--best <file>] [<name>=<any made map> ..]
     python -I scan/tools/wall_looks.py --selftest [whole]                                    made-up yards, wall_looks_yard.py
 
 THE TWIN SAYS ONLY WHERE TO LOOK: each foot of wall it may judge (held_twin.py), in pieces of 4 ft and whole. Nothing is taken out of any distance: no wall's middle, no shift of a walk or of the lot.
@@ -154,6 +154,39 @@ def peaks(key, x):
     for _ in range(2):
         p = mid(np.maximum(np.searchsorted(g, p - 12.), st), np.minimum(np.searchsorted(g, p + 12.), en))
     return u, p - off, mid(st, en) - off, n
+
+
+BEST = 10.                                 # in, at 80: 6.127's F2 asks no less of a face, and no face stands nearer than its wall's own dots do
+
+
+def ceiling(off, size, turn):
+    """6.127, print A: each wall at ONE distance (the twin has told its turn and its ends), by feet of wall"""
+    k = np.isfinite(off); d, n, t = np.abs(off[k]), np.asarray(size)[k].astype(int), np.asarray(turn)[k]; v = np.repeat(d, n); who = np.repeat(t, n); g = np.unique(who)
+    if not len(v):
+        return dict(ft=0, walls=0, at=[None] * 3, over=None, bad=[None] * 3)
+    by = [v[who == q] for q in g]; r = np.random.default_rng(6127); z = [np.percentile(np.concatenate([by[i] for i in r.integers(0, len(g), len(g))]), 80) for _ in range(TIMES)]
+    return dict(ft=len(v), walls=len(g), at=np.percentile(v, (50, 80, 95)).tolist(), over=float((v > 12).mean()), bad=np.percentile(z, (10, 50, 90)).tolist())
+
+
+def one_each(K, mask):
+    """How far off the twin's wall each wall's dots lie thickest, in, by piece: within 36 in as 6.124 (14) asked it. A wall with too few dots there and enough within 60 is taken by those: it stands far off, and is not left out for that"""
+    a, far_ = (asked(K, mask, False, reach=(-v, v), least=100)[0] for v in (WINDOW, REACH)); return np.where(np.isfinite(a), a, far_)[K["turn"]]
+
+
+def told_best(nm, c, all_ft, must, say):
+    """Print A's line. must: by these walks the bar is asked (the six, the five); else it is told, in no rule"""
+    if not c["ft"]:
+        say(f"    {nm}: THE BEST ANY FLAT FACE COULD DO (6.127, print A): NOT TOLD, no wall has dots enough."); return c
+    c["holds"] = c["at"][1] <= BEST + 1e-9; d = next((d for d in range(1, 9) if (round(c["at"][1], d) <= BEST) == c["holds"]), 9)      # (a figure more where the one shown would say other than the bar does)
+    say(f"    {nm}: THE BEST ANY FLAT FACE COULD DO (6.127, print A): each wall at one distance, off the twin's wall at 50 / 80 / 95 of {c['ft']} ft (of {all_ft} that may be judged) on {c['walls']} walls {c['at'][0]:.1f} / {c['at'][1]:.{d}f} / {c['at'][2]:.1f} in, over 12 in {100 * c['over']:.0f} in 100; the 80 mark with whole walls drawn anew {TIMES} times, 10 / 50 / 90 of them {c['bad'][0]:.1f} / {c['bad'][1]:.1f} / {c['bad'][2]:.1f}"
+        + (f". The other {all_ft - c['ft']} ft have under 100 dots of their wall's within {REACH:.0f} in: no face could stand there, and they are not counted" if all_ft > c["ft"] else "")
+        + (f" (must: {BEST:.0f} or less as it is, by the six and by the five): {'GOES ON' if c['holds'] else 'STOPS'}." if must else ". In no rule.")); return c
+
+
+def best_of_file(D, W):
+    """The same of a map no watch went with, by the dots of its file alone (their height over the ground is kept in tenths of a metre there)"""
+    k = np.isin(D["used"], (2, 3)); P = D["P"][k]; who, d, _ = W.before(P[:, 0], P[:, 1], D["over"][k] * .1); turn = np.unique(W.turn, return_inverse=True)[1].ravel(); on = who >= 0
+    return ceiling(one_each(dict(d=d.astype(float), who=np.where(on, turn[np.maximum(who, 0)], -1), turn=turn, pieces=len(W.size)), on), W.size, W.turn)
 
 
 # ---------------------------------------------------------------- one map, its cells from the looks to the file
@@ -390,9 +423,10 @@ def eight(W, D, old=False):
     return dict(shift=float(v[1]), left=float(v[2]), rms=float(v[3]), walls=int(v[4]), twin=a[1] if a else "not told", own=b[1] if b else "not told") if v else None
 
 
-def two_numbers(files, W, say=say):
-    """6.124 (13): which of two pairs of numbers is the walls' -> (the word of the near looks, the word of the dots)"""
+def two_numbers(files, W, say=say, best=None):
+    """6.124 (13): which of two pairs of numbers is the walls' -> (the word of the near looks, the word of the dots). best: filled with print A of 6.127, by the files' names"""
     import tune_dots as TD
+    best = {} if best is None else best
     import wall_dots_why as WD
     worst = lambda v: float(np.sqrt(np.mean(np.sort(np.abs(v))[:-1] ** 2))) if len(v) > 1 else np.nan  # noqa: E731
     p3 = lambda v: " / ".join(f"{x:.1f}" if np.isfinite(x) else "none" for x in v); words = ["NOT TOLD", "NOT TOLD"]; turn = np.unique(W.turn, return_inverse=True)[1].ravel()  # noqa: E731
@@ -417,8 +451,9 @@ def two_numbers(files, W, say=say):
         if nm == files[0][0] and as_is and right:
             won, fine = as_is["rms"] - right["rms"] >= 2, near.sum() > 5 and worst(z[near]) <= LIKE[1]; words[1] = "NOT TOLD" if as_is["rms"] < 9 else "THE HEIGHTS" if right["rms"] <= LIKE[1] else "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR" if won and fine else "WALLS NOBODY SAW FROM NEAR" if fine else "STILL OPEN"
         # what a face through the dots would stand on
-        F = asked(dict(N, who=np.where(who >= 0, turn[np.maximum(who, 0)], -1)), dots, False, least=100)[0][turn]; k = np.flatnonzero(dots & (np.abs(near_d) < WINDOW)); hold = np.bincount(who[k], np.abs(near_d[k] - b[who[k]]) <= 6, len(W.size)) / np.maximum(1, np.bincount(who[k], minlength=len(W.size))); t = np.isfinite(b); half = t & (hold >= (np.median(hold[t]) if t.any() else 0)); seen = np.isfinite(a); ft = lambda v, m: " / ".join(f"{int(W.size[m & (np.abs(np.nan_to_num(v, nan=999.)) <= x)].sum())}" for x in (3, 6, 12)) + f" of {int(W.size[m].sum())} ft"  # noqa: E731
-        say(f"    {nm}: HOW MANY FEET OF WALL THE DOTS PUT WITHIN 3 / 6 / 12 in of the twin's (no rule; which dot is which wall's, and how the wall is turned, the twin has said). 4 FT PIECES: all {ft(b, t)}; truly seen from within 16 ft {ft(b, t & seen)}, the others {ft(b, t & ~seen)}; the half whose dots pile up best {ft(b, half)}, the other half {ft(b, t & ~half)}. EACH WALL AT ONE DISTANCE, where all its dots lie thickest: {ft(F, np.isfinite(F))}."); del K
+        by = dict(N, who=np.where(who >= 0, turn[np.maximum(who, 0)], -1)); F = asked(by, dots, False, least=100)[0][turn]; k = np.flatnonzero(dots & (np.abs(near_d) < WINDOW)); hold = np.bincount(who[k], np.abs(near_d[k] - b[who[k]]) <= 6, len(W.size)) / np.maximum(1, np.bincount(who[k], minlength=len(W.size))); t = np.isfinite(b); half = t & (hold >= (np.median(hold[t]) if t.any() else 0)); seen = np.isfinite(a); ft = lambda v, m: " / ".join(f"{int(W.size[m & (np.abs(np.nan_to_num(v, nan=999.)) <= x)].sum())}" for x in (3, 6, 12)) + f" of {int(W.size[m].sum())} ft"  # noqa: E731
+        say(f"    {nm}: HOW MANY FEET OF WALL THE DOTS PUT WITHIN 3 / 6 / 12 in of the twin's (no rule; which dot is which wall's, and how the wall is turned, the twin has said). 4 FT PIECES: all {ft(b, t)}; truly seen from within 16 ft {ft(b, t & seen)}, the others {ft(b, t & ~seen)}; the half whose dots pile up best {ft(b, half)}, the other half {ft(b, t & ~half)}. EACH WALL AT ONE DISTANCE, where all its dots lie thickest: {ft(F, np.isfinite(F))}.")
+        best[nm] = told_best(nm, ceiling(one_each(by, dots), W.size, W.turn), int(W.size.sum()), True, say); del K
     say(f"THE WORDS (6.124 (13)): the near looks, {words[0]}; the dots, {words[1]}."); return tuple(words)
 
 
@@ -452,9 +487,11 @@ def holes(name, W, D, sheet=None, say=say):
 
 
 def read(a, say=say, two=True):
-    sheet = None
+    sheet = to = None
     if "--sheet" in a:
         i = a.index("--sheet"); sheet = a[i + 1]; a = a[:i] + a[i + 2:]
+    if "--best" in a:      # (print A of 6.127 written out, for the word of its step 0)
+        i = a.index("--best"); to = a[i + 1]; a = a[:i] + a[i + 2:]
     clean, tie, six, five, *more = a; import tune_dots as TD
     more = [(x.split("=", 1)[0], TD.read(os.path.join(x.split("=", 1)[1], "mapcloud.bin"))) for x in more]
     for nm, D in more:      # (its dots left out by name would not do: how sure the other walks' dots are may rest on it)
@@ -467,7 +504,11 @@ def read(a, say=say, two=True):
     for nm, D in files[:1] + more:
         holes(nm, W, D, sheet if sheet and os.path.exists(os.path.join(sheet, nm + ".z")) else None, say)
     if two:
-        two_numbers((("THE SIX", six, SIX), ("THE FIVE OLDER", five, SIX[1:])), W, say)
+        two_numbers((("THE SIX", six, SIX), ("THE FIVE OLDER", five, SIX[1:])), W, say, best := {})
+        for nm, D in more:
+            told_best(nm, best_of_file(D, W), int(W.size.sum()), False, say)
+        if to:
+            json.dump(dict(bar=BEST, six=dict(best["THE SIX"], map=files[0][0]), five=dict(best["THE FIVE OLDER"], map=files[1][0])), open(to, "w"))
     say(f"  {time.time() - t0:.0f} s."); return w
 
 

@@ -8089,6 +8089,7 @@ HARD, second lot, whole walls off the clean twin, root mean square with the fart
 WHAT FOLLOWS
 1. THE JUDGE IS MENDED in its four places, and every ruling that leaned on a `dots` print is told again where it could turn (6.126). tune_dots.py and the files frozen with it were kept untouched for 6.118's and 6.119's runs; those have run.
 2. FACES MAY BE ASKED AGAIN, as (13) says: whole walls stand about 4 in off, and half the pieces, told by how well their dots pile up, 94 of 110 ft within 6 in. That is the sign that was missing. Not yet shown: that the walls can be found, turned and ended without the twin.
+   CORRECTED 2027-01-02 (6.127 (1)): that sign holds for the six walks only. By the five the best-piled half is 76 of 108 ft within 6 in and the other half 66 of 102: no sign.
 GUESSES: the near looks 65, right; the dots' word 25, a poor one.
 
 ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
@@ -8298,3 +8299,110 @@ WHAT IS DONE, by (6)'s table:
 - The own-line row stays closed, with these numbers.
 GUESSES: D4 holds 65: wrong. Own-line something to show 40: no. The bundle's ground 95 and thin things 80: right. THE HEIGHTS 97: right.
 
+### 6.127 WALLS DRAWN AS FACES IN THE 3D VIEW, FOUND BY THE FILE'S OWN DOTS (written 2027-01-02, BEFORE ANY RUN ON A LOT; two designs, attacked twice, settled here; a drawing only, off by default; no map and no map's file changes)
+
+THE QUESTION. 6.124 (14): told which dot is which wall's and how the wall is turned, the dots put whole walls about 4 in off the clean twin. Can the file find, turn and end those walls BY ITSELF, well enough to draw a face, as 6.122 drew the ground?
+
+THE DECISION. ONE RULE, AND IT STARTS WITH A PRINT THAT CAN STOP IT. No page is built before every line of (4) holds. Of the two designs the one that looks for WHOLE WALLS FIRST is taken, mended; faces grown from pieces are dropped (by pieces the five walks lie within 6 in on only 142 of 210 ft).
+WHAT IT COULD GIVE IS MODEST, said first: in made-up yards about one and a half times today's share of wall in the right place, seen from 25 ft; little from 60 ft; the opening view hardly changes. It makes nothing in the map truer.
+
+#### (1) WHAT 6.124 (14) SAID TOO MUCH
+HARD (wl3): "half the pieces, told by how well their dots pile up, 94 of 110 ft within 6 in. That is the sign that was missing" holds for the six walks only. By the five, the best-piled half is 76 of 108 ft and the other half 66 of 102: 70 and 65 in 100. That is no sign. It rests on the newest walk. So no face here is graded good or poor by how its dots pile up, and everything below is asked of the six AND of the five.
+
+#### (2) THE FINDER (scan/public/wall-faces.js; it reads the 3D file and nothing else)
+No dot that stands on the lidar is read (use 4). Nothing is squared, snapped or set level or plumb: a wall keeps its own turn and its own lean.
+1. THE DOTS: named built, and used by the map as built, 1 to 9 ft over the ground. (The second condition is in the code every yard of (5) was read by, and was not said here until 2027-01-02; a built dot the map did not use is not asked; print B counts both.) Plan swept every 1.5 degrees and 3 in. A foot of a line says yes or no by its 9 in against what stands 9 to 24 in to either side, each foot held to a limit, so length counts and one thick clump does not.
+2. Each run is then set by its own dots: place, turn, lean, one voice a foot. Runs of one line are joined over 9 ft or less. Beside a stronger face nothing more is drawn within 3 ft.
+3. A RUN IS DRAWN IF: 6 ft or longer; three quarters of its dots are named built; no more than half of it has ground close on both sides; it is seen to stand 7 ft; AND THE SIGN.
+   As the code counts these, and as every yard of (5) was read (said here 2027-01-02): "named built" is of the dots at the wall, 1 to 7 ft up, that are named built, low plants, tree, evergreen or other (a fence is there), the remaining names not counted; "ground on both sides" is the ground's dots 18 to 60 in off, the side with fewer holding more than half of what the other does.
+4. THE SIGN, IS IT ONE LINE: how much more a foot says for the line than the same feet do when their 2 ft pieces are set sideways by lot, 99 times.
+5. THE LEVEL THE SIGN MUST REACH IS THE FILE'S OWN, and no twin sets it: the lowest of .40 to .70 at which chance draws 10 ft or less for every 100 real ones. CHANCE is the file's own built dots moved by lot, three ways, each by itself: cut in 2 ft columns, turned and set 1 to 3 ft aside; the same in 4 ft columns; each walk's own 4 ft pieces strewn 2 to 6 ft. Ten draws of each. No such level: THAT FILE HAS NO FACES.
+
+WHAT IT REPLACES: design 1's three bars (score, 8 ft, agreeing looks) were set on its own made-up yards. HARD there, as the attack said: 2 ft columns moved by lot gave 103 to 144 ft for each 100 real ones. The attack's mended bars gave 12 to 31.
+
+#### (3) THE DRAWING
+- Squares of a foot. A square is full where it holds 4 dots within 6 in, and 45 in 100 of what the face's middle square holds; an unseen spot stays open.
+- Each square in the middle colour of ITS OWN dots. (One colour for a face painted the windows over in our first pictures.)
+- NOTHING IS WITHHELD AND NOTHING IS HIDDEN. The face is a screen of two specks in three. A full square's dots within 6 in are laid on it. Within 36 in of a full square, dots that NO other look bears out go small and faint. A dot another look bears out is never dimmed and never moved over 6 in. Walls with no face stay dots as today.
+- A joint that steps over 6 in is left open: the last foot of both faces stays dots. Corners are closed only where two faces end within a foot or so of meeting, at whatever angle they stand.
+- One strength for all faces: no grade. A face that meets no other at either end is drawn plainer and named "stands alone: a wall, a fence or a hedge". That is a look, never a no.
+
+#### (4) THE PRINTS AND THE BARS, FIXED BEFORE THE RUN
+Maps: `wl6`, `wl5`, `wl0` of pack 1798666624082 (kept); clean c2; tie tlm. Free runner, $0, minutes. The walk kept unread is refused by name.
+
+STEP 0, ONE DISPATCH, TWO PARTS:
+**A. THE BEST ANY FLAT FACE COULD DO** (wall_looks.py, one line more in `why=looks`; no finder). Each wall at ONE distance, the twin having told its turn and its ends. MUST: 10 in or less off at 80 in 100 of the feet, by the six and by the five. Told beside it: 50 and 95, the share over 12 in, and the 80 mark with whole walls drawn anew 400 times.
+ Why it may stop the rule: a face is made of its wall's own dots. In the made-up yards the finder's 80 mark was 1.6 in under to 1.9 in over this one (10th to 90th of 144 yards). What we have: the six 139 / 149 / 214 and the five 127 / 139 / 192 of 214 ft within 3 / 6 / 12 in, so both marks lie between 6 and 12 and are not known.
+**B. BY THE FILE ALONE** (scan/tools/wall-faces.mjs; no twin). First a made-up yard whose faces are known, and one with no wall, which must give none. MUST: a level exists for wl6, wl5 and wl0. Told: chance by level, feet drawn, feet alone, and why each other run was left as dots.
+
+STEP 0 IS BUILT (2027-01-02, NOT RUN ON A LOT). Nothing in the rule changed by it.
+DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, run a fresh name (say `wf1`), words `why=looks made=wl6+wl5 clean=c2 tie=tlm holes=wl0 faces=yes`. Free runner, $0, one run.
+- It goes: both self-tests, before anything is fetched; the count of holes' surface, as always; PRINT B of wl6, wl5, wl0; all of 6.124's print with PRINT A in it; the faces and A's figures kept, private, as wall-faces-<run>.tar, for step 1 is to read those very files; last, THE WORD OF STEP 0.
+- THE WORD, the first line of the table below that fits: THE WALLS ARE NOT FLAT ENOUGH; THE FILE CANNOT TELL A WALL FROM CHANCE; else A AND B HOLD, and step 1 may be written. The other lines are step 1's.
+- No word, and the run ends red: a self-test that fails, a tool that dies, faces that cannot be kept, no wall for A to judge, two prints not of the same three maps, a file with no built dot for the finder to ask, or the walk kept unread in any file (no dot is counted then).
+- A counts every foot the twin can judge, one distance a wall. A wall whose dots lie farther than 36 in off is taken by those within 60 and not left out; a foot is left out only where its wall has under 100 dots within 60 in, and the line says how many. In wl3's print all 214 of 214 ft were told within 36 in by the six and by the five, so this moves nothing there.
+- A is told of wl0 too, in no rule, by its file alone: no watch went with that map.
+- Without `faces=yes` the same words do what they did, with print A's lines added.
+
+STEP 1, ONLY IF A AND B HOLD: the faces of wl6 and wl5, files fixed in step 0, are held once to the twin. This reader is NOT written yet; it is written then, with a made-up yard of known answer, and changes no number below.
+| | MUST, by the six and by the five | why this bar |
+|---|---|---|
+| F1 REACH | 40 in 100 or more of the 214 ft the twin can judge (86 ft), on 6 walls or more | under that most walls stay as they are. Good made-up yards drew 41 to 88 |
+| F2 PLACE | off the twin 4.5 in or less at 50, 10 or less at 80, and 15 in 100 or less over 12 in | dots are laid on from 6 in, so the usual foot must lie well inside that. Feet up to 36 in off count here, so none falls between F2 and F3 |
+| F3 NO WALL THERE | 10 in 100 or less of the plate the twin can judge; plant, air, AND built things with no building's inside on either side (fence, van), told by sort | the same tenth that chance is allowed. Any false stretch over 10 ft is shown to the owner whatever the share |
+| F4 NOT JUDGED | the twin can judge half the plate or more | else the word is NOT TOLD, and the owner is shown the rest |
+| F5 JOINTS | steps over 6 in on 1 wall in 10 or fewer | the attack's fault |
+| F6 THE EYE | of what is seen square-on from 25 ft where a face stands, the share within 6 in of the twin's wall: 1.3 times today's, 1.1 times "only confirmed dots", 1.2 times the same dots made faint with no face | if faint dots do as well, the face adds nothing. The bar that could not be met (the whole view, at 80) is gone; so is any claim for the opening view |
+
+THE OUTCOME, the first line that fits:
+| seen | word | what follows |
+|---|---|---|
+| A over 10 by either | THE WALLS ARE NOT FLAT ENOUGH | stop. No finder can mend it; only better depth or truer walks can |
+| no level for wl6, wl5 or wl0 | THE FILE CANNOT TELL A WALL FROM CHANCE | stop |
+| F4 fails | NOT TOLD | no page; the unjudged faces are shown to the owner on the walks' photos |
+| a must holds by one set of walks and fails by the other | TURNS ON THE WALKS | no page; asked again with the next new walk |
+| F3 fails | IT WALLS WHAT IS NO WALL | stop |
+| F2 or F5 fails | DRAWN IN THE WRONG PLACE | stop |
+| F1 or F6 fails | RIGHT, AND NOT WORTH A PAGE | a row in docs/SMALL-GAINS.md |
+| all hold | A TRIAL PAGE | (6) |
+NO SECOND FORM: no bar, level or strength is tried again on these maps after the run. In no rule, told: each wall's turn and lean, 60 ft, wl0's own faces against the twin, feet standing alone, the bad end by whole walls.
+THESE MAPS AND THIS TWIN ARE NEARLY USED UP FOR THIS QUESTION (W30, W46 and wl3 asked before, and the bars were written knowing wl3). A pass is a guard against harm, not news; the news is the next walk.
+
+#### (5) WHAT WAS TRIED: MADE-UP YARDS ONLY, by three makers (each design's own and the attack's); settled on 8 yards of each, told on fresh ones. NOTHING OF A LOT WAS OPENED
+HARD, for these yards. The bars and the finder were fixed before a fresh yard was read (one small thing, lone full squares left open, while they were being made), and nothing was changed after. F4 was not tried: these yards have a truth everywhere.
+| fresh yards | yards | reach, of 100 ft of wall | off at 50 / 80 / 95, in | the same feet, the truth telling turn and ends | no wall there, of 100 drawn | pass every bar but F4 |
+|---|---|---|---|---|---|---|
+| design 1's | 16 | 62 | 2.5 / 6.1 / 10.0 | 2.0 / 5.6 / 9.4 | 0 | 16 |
+| the attack's | 16 | 57 | 2.1 / 6.0 / 11.0 | 1.6 / 5.0 / 10.3 | 2 | 13 |
+| design 2's | 16 | 78 | 2.4 / 5.7 / 11.7 | 2.2 / 5.5 / 11.4 | 0 | 13 |
+- So the finder loses an inch or less against being told. 42 of 48 good yards pass.
+- Yards without a wall: 8 of 8 gave no face.
+- WHAT IT CANNOT TELL, AND WHAT REMAINS OPEN: a tall straight fence or hedge named built and seen from one side. 13 of 100 ft drawn were fence or hedge where such stood (F3 stops 4 of 8 yards), 7 with one tall hedge. Nearly all of it "stands alone", but so do 17 to 76 ft of true wall a yard, so "alone" cannot be a no.
+- Harder yards: 7 walls in 10 standing 6 to 11 in off for every walk, 1 of 8 passes (F2; A let 7 of them on); three tenths of the walls by 5 ft patches named something else, 2 (F1); strewn walks, haze, three walks only, more poor patches, clumped dots, walks 8 in apart, 3 to 7 of 8.
+- A as a stop, 144 yards: it let 134 on, of which 113 held F2; of the 10 it stopped, 3 would have held. With A at 8 in or less, 100 of 107 held F2; from 8 to 10, 13 of 27.
+- The eye from 25 ft where a face stands, in 100 of the light from within 6 in, today / only confirmed / faint dots / faces: 40/47/44/74, 47/55/50/72, 52/62/56/78. From 60 ft: 36/47/41/63, 38/54/42/60, 47/63/52/71.
+- Confirmed dots of an air conditioner, chimney or tub by a wall: none dimmed; at most 1.5 in 100 moved, 6 in at most.
+- Time here: 3.4 million dots, 1.33 million of them built: found in 1.8 s, laid in 0.1 s. Twice the same to the byte. The 3D file is not touched.
+- Print B run whole on two made-up files: 7 and 10 s with 4 draws of each chance. Print A's line was added to a copy of wall_looks.py: its self-test passes whole (139 s), and a wall set known distances off comes back as set.
+SPECULATION: that the real lots are like any of these. No made-up yard has the labeller's real mistakes, real glass or the lidar's own errors.
+
+#### (6) IF ALL HOLDS, THE PAGE
+Second lot, trial pages only, off at first: a button "wall faces (trial)" beside "ground as one surface". Words: "Walls drawn through the dots, not measured. About N in 100 feet stand over 6 in off, and the drawing cannot say which. Most buildings lack a side: what was not seen stays open. Walls without a face stay dots. Come closer to see it." N is F2's own count. Shown to the owner; whether it is ever on by itself is their word, asked after the next new walk there.
+The old property gets no page until a new walk checks it: faces made without that walk, its own 4 ft pieces within 6 in at 50 and 12 at 80, on 60 ft or more.
+COST PER NEW WALK: $0. The faces are found where the map is made (some 4 minutes for 3 million dots here, nearly all of it the chance draws; SPECULATION: the same on the free runner), and a side file of some 2 KB a yard is kept; the phone only lays the dots (SPECULATION: under a second). Nothing to weigh against the 10 cents.
+
+GUESSES, mine: A holds by both 50 in 100 (the five are the risk); B then 85; every bar then 35. All of it about 15 in 100.
+NOT CHECKED: any real map or its dots; the twin; whether the real files' built dots are named well enough to reach 40; a phone; the page's own code (the eye was reckoned with the page's dot sizes and strengths, not seen on it); step 1's reader, which is not written; the dispatch itself on GitHub, which was tried with stand-ins for the store only; how many built dots the real maps left unused.
+BUILT AND TRIED 2027-01-02, step 0 (made-up files only):
+- HARD: the finder in the repository gives what the bench's gave, to the last figure, on two made-up yards; scan/test/wall-faces.test.js holds it to the bench's numbers on a third.
+- HARD: print B's self-test (28 to 39 s here): one wall set exactly comes back within 0.3 in, with its turn, lean and ends; a low one, one with ground on both sides and one named half a plant stay dots, each by its own reason; a yard with 275 ft of wall gives a level of .54, 84 of 100 ft, 2.9 / 4.2 in off at 50 / 80 and nothing where no wall stands; a yard with no wall gives 6 runs, no level and no face.
+- HARD: print A in the self-test of wall_looks.py (150 to 195 s here, all of it): 18 walls planted 2.3 / 3.7 / 6.0 in off at 50 / 80 / 95 come back as 2.1 / 4.0 / 5.8, and by the file alone within 0.3 in of that.
+- HARD: print B on one made-up file of 3.05 million dots, all ten draws of each way: 221 s here, on a busy machine. The whole dispatch, SPECULATION: half an hour.
+REVIEWED 2027-01-02, still before any run; no bar, level or strength touched. MENDED, and none of it moves a number of (5):
+- two dots at the far corners of what the file can say (surfaces.py clips there) made the finder give up without a word, and the run would have said THE FILE CANNOT TELL A WALL FROM CHANCE. Now they cost time only;
+- dots that stand on the lidar were counted in the signs of 3, against "no such dot is read";
+- a map with no built dot to ask would have got the same wrong word. Now: no word, red;
+- print A would have left out a wall whose dots lie over 36 in off;
+- a chance share printed as 10 could stand beside a level that failed at 10.4: a figure more now.
+HARD, made-up files through tune-measure.sh whole with a stand-in for the store: walls as planted, A AND B HOLD; walls 14 in off at random, NOT FLAT ENOUGH (20.3 in at 80); wl0's place taken by a yard with no wall, CANNOT TELL A WALL FROM CHANCE. Print B alone on 3.44 million dots, 1.62 million of them asked, all draws: 181 s here.
+FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader is not written.

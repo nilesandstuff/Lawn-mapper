@@ -173,7 +173,7 @@ def apart(d, say):
     import tune_dots as TD
     V = walls(18); off = np.random.default_rng(8).normal(0, 2.6, 18); ids = WL.SIX; N = 18
 
-    def lot(at, shy=(), short=0., place=0., seed=1, flat=False, haze=False):
+    def lot(at, shy=(), short=0., place=0., seed=1, flat=False, haze=False, ids=ids):
         r = np.random.default_rng(seed); R = {k: [] for k in ("w", "pic", "e", "n", "h", "r")}; cams = []; pic = 0
         for i, (a, b, n) in enumerate(V):
             t = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a)
@@ -185,13 +185,25 @@ def apart(d, say):
         np.savez(f"{at}/wall-looks.npz", doc=json.dumps(dict(steps=STEPS, walks=[dict(id=a, photos=72, high=0, placed=True) for a in ids])), **{k: R[k].astype(t) for k, t in J.items()}, kind=np.full(m, 8, "u1"), q=np.full(m, 2, "u1"), fill=np.zeros(m, "u1"), phone=np.zeros(m, "u1"), cube=np.arange(m, dtype="u4"), out=np.zeros(m, "u1"), row=np.arange(m, dtype="i4")); return np.array(cams)
     shy = (1, 4, 8, 11, 14); (c0, on0), (c1, on1) = twin(d + "/a0", N), twin(d + "/a1", N, .12, 190.); L = []
     for what, k, t, want in (("walls seen from far only, and a twin that leans", dict(shy=shy), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS")), ("the same, and the far looks 22 in short", dict(shy=shy, short=22.), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR")), ("the far looks alone", dict(shy=shy, short=22.), (c0, on0), ("THE LOOKS' OWN WAY", "WALLS NOBODY SAW FROM NEAR")), ("every wall seen from near", {}, (c0, on0), ("NOT TOLD", "NOT TOLD")), ("every near look 12 in out", dict(place=12.), (c0, on0), ("NOT THAT", "STILL OPEN")), ("the near looks haze, the far ones 22 in short", dict(shy=shy, short=22., haze=True), (c1, on1), ("NOT TOLD", "STILL OPEN"))):
-        cams = lot(d + "/p", **k); W = WL.Feet(*t); log = []; w = WL.two_numbers((("MADE UP", d + "/p", ids),), W, log.append); clean(log); assert w == want, (what, want, w, log)
+        cams = lot(d + "/p", **k); W = WL.Feet(*t); log = []; w = WL.two_numbers((("MADE UP", d + "/p", ids),), W, log.append, best := {}); clean(log); assert w == want, (what, want, w, log)
+        if not k:      # (6.127, print A: every wall seen from near, so each stands as far off as it was planted; and by the file alone, as a map without a watch is asked)
+            A, V2 = best["MADE UP"], WL.best_of_file(WL.load(d + "/p", ids)[1], W); x = np.repeat(np.abs(off), np.bincount(np.unique(W.turn, return_inverse=True)[1].ravel(), W.size, 18).astype(int)); x = np.percentile(x, (50, 80, 95))
+            assert A["walls"] == 18 and A["ft"] == W.size.sum() and np.abs(np.subtract(A["at"], x)).max() < .6 and np.abs(np.subtract(V2["at"], A["at"])).max() < .3 and A["holds"] and any("print A" in v and "GOES ON" in v for v in log), (A, V2, x, log[-3:]); top = (A["at"], x)
+            lot(d + "/q", place=44.); V3 = WL.best_of_file(WL.load(d + "/q", ids)[1], W); assert V3["ft"] == W.size.sum() and V3["at"][0] > 36 and V3["over"] == 1, V3      # (walls that stand 44 in off are not left out for it)
         if not L:      # (the places of the photos come back, and the file put upright lies on the twin)
             K, D = WL.load(d + "/p", ids); P, O, C = WL.cameras(K, D); e = np.linalg.norm(O - cams[K["pic"] - 1], axis=1); assert C["placed"] == C["photos"] and np.nanmax(e) < .1, (C["placed"], np.nanmax(e)); E, up, across, lean = WL.upright(W, D); assert abs(up - 190) < .05 and abs(lean - .12) < .002 and abs(across - 190 * np.radians(.12) / IN) < .3 and abs(TD.held(W.T, W.M, E)["at"]["zero"]) < 1e-3, (up, lean, across)
             was, now, same = WL.eight(W, D, True), WL.eight(W, D), WL.eight(W, E); assert was["rms"] > now["rms"] + 2 and abs(now["rms"] - same["rms"]) < .05 and abs(now["shift"] - same["shift"]) < .05, (was, now, same)      # (6.126: the judge as it is now needs no such raising)
         L.append(f"{what}: {w[0]}; {w[1]}")
     lot(d + "/p", flat=True); K, D = WL.load(d + "/p", ids); O = WL.cameras(K, D)[1]; assert np.isnan(O[:, 0]).all(), "cells on a wall without thickness say a place, and there are two"
     say("  two numbers that did not agree: " + ". ".join(L) + ". A photo whose cells lie on one plane has no place")
+    c = WL.ceiling(np.array([2., -9, 11, np.nan]), np.array([10, 10, 2, 9]), np.array([0, 1, 2, 3])); assert (c["ft"], c["walls"], c["over"]) == (22, 3, 0) and np.allclose(c["at"], (9, 9, 10.9)); log = []
+    WL.told_best("x", dict(c), 31, True, log.append); assert "The other 9 ft have under 100 dots" in log[-1] and log[-1].endswith("GOES ON.")
+    for v, want in ((10., "10.0 / 10.0 in, over 12 in 0 in 100"), (10.02, "10.02 / 10.0 in")):      # (ten is on the good side, a hair over it is not, and its figure says so)
+        WL.told_best("x", WL.ceiling(np.array([v]), np.array([8]), np.array([0])), 8, True, log.append); assert want in log[-1] and log[-1].endswith("GOES ON." if v == 10 else "STOPS."), log[-1]
+    WL.told_best("x", WL.ceiling(np.array([np.nan]), np.array([8]), np.array([0])), 8, True, log.append); assert log[-1].endswith("NOT TOLD, no wall has dots enough."); clean(log)
+    log = []; lot(d + "/maps-m6"); lot(d + "/maps-m5", ids=ids[1:]); WL.read([c0, on0, d + "/maps-m6", d + "/maps-m5", "--best", d + "/best.json", f"m0={d}/maps-m6"], log.append); clean(log); J = json.load(open(d + "/best.json")); L2 = [v for v in log if "print A" in v]      # (the way the bench calls it: two lines under the rule and one of the live one in none, and the figures for the word)
+    assert len(L2) == 3 and "m0: " in L2[2] and L2[2].endswith("In no rule.") and [J[k]["map"] for k in ("six", "five")] == ["m6", "m5"] and J["bar"] == 10 and J["six"]["holds"] is J["five"]["holds"] is True and J["six"]["ft"] == J["five"]["ft"] > 200, (L2, J)
+    say(f"  print A of 6.127: 18 walls planted {top[1][0]:.1f} / {top[1][1]:.1f} / {top[1][2]:.1f} in off at 50 / 80 / 95 come back as {top[0][0]:.1f} / {top[0][1]:.1f} / {top[0][2]:.1f}")
 
 
 def holed(d, c, on, say):
