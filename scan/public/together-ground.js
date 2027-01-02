@@ -57,6 +57,12 @@ export function standing(R, ticked, least, sure) {
   return new Uint32Array(out);
 }
 
+/**
+ * IS THE CHOICE OFFERED AT ALL? Not since 2027-01-02: asked again by a judge put right, the surface's floor as a whole stands 0.31 in over the dots'
+ * own where 0.3 is let pass (6.126 (12); 6.122 (6)'s D4). It comes back when it is known why. All of it stays here and is tested.
+ */
+export const OFFERED = false;
+
 /** What the page says of it. Of two maps the line is short, for the buttons under it must stay on the phone, and it says what a word given now is kept as. */
 export const WORDS = {
   what: 'One surface: each square foot of ground at the middle height of its dots, from every walk, ticked or not. It hides how far they scatter.',
@@ -68,7 +74,7 @@ export const WORDS = {
 };
 
 /** The choice on the page. tell(text): the page's own line at the top ('' gives it back). changed(): the way the ground is drawn is another one now (see `on`). */
-export function groundChoice({ THREE, uni, tell, changed = () => {} }) {
+export function groundChoice({ THREE, uni, tell, changed = () => {}, offered = OFFERED }) {
   const $ = (s) => document.querySelector(s), able = []; let picked = false, shown = null, told = '', stale = false, was = false;
   const on = () => picked && able.some((A) => A.R);
   const say = (t) => { told = t; tell(t); };
@@ -137,7 +143,7 @@ export function groundChoice({ THREE, uni, tell, changed = () => {} }) {
   return {
     refresh,
     /** A map has come on the stage that can be drawn so. file: what its file holds (together-file.js), or where it is read again, a map's arrays having gone from the page. free: lets go of an array once it is on the graphics card. trial: one of two maps */
-    offer(L, hdr, { file, free, trial = false }) { if (truerGround(hdr)) able.push({ L, file: typeof file === 'string' ? { url: file } : { hdr: { n: hdr.n, grid: hdr.grid, middle: hdr.middle }, walks: file.walks, pos: file.pos, col: file.col, used: file.used, seen: file.seen, asked: file.asked }, free, trial, R: null }); },
+    offer(L, hdr, { file, free, trial = false }) { if (offered && truerGround(hdr)) able.push({ L, file: typeof file === 'string' ? { url: file } : { hdr: { n: hdr.n, grid: hdr.grid, middle: hdr.middle }, walks: file.walks, pos: file.pos, col: file.col, used: file.used, seen: file.seen, asked: file.asked }, free, trial, R: null }); },
     /** Which map is looked at now */
     show(L) { shown = L; label(); },
     /** The phone took the graphics card's memory back, and what was worked out was nowhere else: every dot again, and the choice can be picked anew */

@@ -8277,3 +8277,24 @@ WHY: most gains should grow a little. A dot set beside the wrong foot of wall ad
 - tg2 to tg6 MAY RUN. What walk 1798409126535 is kept for is to be a proof that no choice was made by. These runs put an old question again to the same mixed dots; no line tells that walk by itself, and no new choice of a setting is made from them but the tables of (6), all written down. If a line of them should turn out to tell that walk apart, it is not read. WHAT IT COSTS: nothing new, for those maps were judged with its dots already in December; so a later proof on that walk may not be claimed for the bundle, own-heights, the depth repair or own-line, whose numbers hold its dots. That was so before today and is now said.
 - The lidar's roofs in the clean twin stay as they are: only tune_depth.py reads them, and no open question hangs on them.
 
+#### (12) THE RUNS READ (tg1 to tg6, S12, 2027-01-02; the first 53243641296; $0). ONE WORD TURNED THAT MATTERS: THE ONE SURFACE
+THE HEIGHTS: SEEN on every map of every run, the old way 16.7 in aside, as the lean makes it. The old column gives the old logs' numbers wherever a word hangs on one. HARD, in, at 80 in 100, as it was and as it is:
+| | as it was | as it is | word |
+|---|---|---|---|
+| A. ONE SURFACE, nj4: D1; D2; D3; D4 | .41; .47; 0.0; up 0.26 | .40; .45; +0.5; UP 0.31 (0.3) | D4 FAILS: WAITS |
+| the same, nj8 (told alone) | .45; .56; -0.9; up 0.21 | .44; .56; -0.5; up 0.19 | holds |
+| B. THE BUNDLE, nj3 beside nj1: ground dots; the middle a square foot | 6.46 of 7.92; 3.04 of 3.70 | 6.37 of 7.91 (.81); 2.93 of 3.74 | both halves hold: nj3 STAYS THE ONE SHOWN |
+| its thin things beside today's | 396 lost, 371 won of 2,911 | 319 lost, 399 won of 3,203: 80 MORE | holds; M2's second half still fails |
+| C. THE DEPTH REPAIR, nj8 beside nj4: walls; ground | 21.75 to 20.89; 6.46 to 5.35 | 21.55 to 20.50 (.951); 6.37 to 5.27 | BETWEEN stays |
+| D. OWN-LINE: L1; L2; L5 | .82; .91; 92.6% | .81; .90; 93.6% | fails all three; (4b) asks L5 not missed: NOT MADE, stays closed |
+| F. CHANCE, C: ground; walls; middle | .12; .19; .28 | .13; .15; .32 | the new C |
+| E. OWN-HEIGHTS, B1 to B4, B6, B7 | hold | hold | the bundle has its place |
+| G. R6 on all maps | NO SIGN | NO SIGN; nj0's shift 5.4 in and 5.0 left of 7.3 where it was 11.3 and 7.0 of 10.3 | R5 now says THE WALL'S LAYER IS FULL |
+| I. QUIET DOTS | fails three | fails three | not built |
+| J. PATCHES | not built | T3 and T4 of the walls fail too | not built |
+WHAT IS DONE, by (6)'s table:
+- THE ONE-SURFACE CHOICE COMES OFF THE PAGE (together-ground.js OFFERED = false, the scan deploy of today), for every kind of file, until it is known why the floor as a whole stands higher. It missed by a hundredth of an inch; the bar was written before and is not moved. It is not closed: nearness, steps and the rest hold by a wide way (.40 where .70 is asked). THE CAUSE IS LOOKED FOR NEXT (6.128).
+- The bundle's question may be put to the owner again. The one surface is no part of it.
+- The own-line row stays closed, with these numbers.
+GUESSES: D4 holds 65: wrong. Own-line something to show 40: no. The bundle's ground 95 and thin things 80: right. THE HEIGHTS 97: right.
+

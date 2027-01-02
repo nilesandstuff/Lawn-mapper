@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { parseTogether, readTogether } from '../public/together-file.js';
 import { edgeLines, along, strokes, inOrder, besides, looks, edgeFeet, edgeSays, edgeHeights, FOOT } from '../public/roof-edges.js';
-import { AS_IS, LOOSE, WORDS, groundChoice, laid, standing, truerGround } from '../public/together-ground.js';
+import { AS_IS, LOOSE, OFFERED, WORDS, groundChoice, laid, standing, truerGround } from '../public/together-ground.js';
 import { MAKES, drawn, groundSheet, heightAt, plates, pressed, tints } from '../public/ground-sheet.js';
 import { PART, twin, plants } from '../src/twin.js';
 
@@ -181,13 +181,16 @@ const line = (more = {}) => ({ id: 'w1:1', walk: 'w1', laid: true, borne: true, 
   class Attr { constructor(a) { this.array = a; } onUpload() {} } class Geo { constructor() { this.attributes = {}; } setAttribute(k, v) { this.attributes[k] = v; } setIndex(v) { this.index = v; } setDrawRange() {} } class Thing { constructor(g, m) { this.geometry = g; this.material = m; this.kids = []; this.visible = true; } add(o) { this.kids.push(o); } }
   const THREE = { BufferAttribute: Attr, BufferGeometry: Geo, Points: Thing, Mesh: Thing, Sphere: class {}, ShaderMaterial: class { constructor(o) { Object.assign(this, o); } clone() { return { ...this }; } } };
   const was = { document: globalThis.document, Worker: globalThis.Worker }, truer = { n: 3, under: 'sheet', heights: 'own-heights', grid: 'the grid', middle: 'the middle' }, tick = (ms = 0) => new Promise((ok) => setTimeout(ok, ms));
-  const made = () => { const P = page(), jobs = [], said = [], ways = [], uni = { smin: { value: 0 }, doubt: { value: 0 } }; globalThis.document = { querySelector: P.q, createElement: () => ({}) }; globalThis.Worker = class { constructor(u) { assert.equal(u, '/ground-worker.js'); jobs.push(this); } postMessage(m) { this.got = m; } terminate() { this.ended = true; } };
-    const C = groundChoice({ THREE, uni, tell: (t) => { said.push(t); P.q('#status').textContent = t || 'the page\'s own words'; }, changed: () => ways.push(C.on()) }), pick = (v) => { P.q('#ground').value = v; P.q('#ground').on.change({ target: { value: v } }); };
+  const made = (offered = true) => { const P = page(), jobs = [], said = [], ways = [], uni = { smin: { value: 0 }, doubt: { value: 0 } }; globalThis.document = { querySelector: P.q, createElement: () => ({}) }; globalThis.Worker = class { constructor(u) { assert.equal(u, '/ground-worker.js'); jobs.push(this); } postMessage(m) { this.got = m; } terminate() { this.ended = true; } };
+    const C = groundChoice({ offered, THREE, uni, tell: (t) => { said.push(t); P.q('#status').textContent = t || 'the page\'s own words'; }, changed: () => ways.push(C.on()) }), pick = (v) => { P.q('#ground').value = v; P.q('#ground').on.change({ target: { value: v } }); };
     const map = () => ({ sheet: { value: 0 }, plates: null, group: new Thing(), walks: [0, 1].map(() => ({ pts: new Thing(new Geo(), new THREE.ShaderMaterial({ uniforms: {} })) })) }), seen = () => P.q('#ground-say').kids.filter((k) => k.className === 'on').map((k) => k.textContent).join(); return { P, C, jobs, said, ways, pick, map, seen }; };
   const out = () => ({ lay: new Int16Array(3), loose: new Uint32Array([0]), at: new Float32Array(30), tint: new Uint8Array(6), seen: new Uint8Array([5, 0, 0, 5]), sure: new Uint8Array([5, 0, 0, 0]), many: 2, walks: [{ start: 0, n: 2 }, { start: 2, n: 1 }] });
   try {
     // a file without the two words: no box, no line, nothing worked out whatever is picked
     for (const h of [{}, { ...truer, under: 'at44' }, { ...truer, heights: undefined }]) { const { P, C, jobs, pick, map } = made(), L = map(); C.offer(L, h, { file: 'u', trial: true }); C.show(L); for (const b of ['#ground-box', '#ground-row', '#ground-say', '#ground-more']) assert.equal(P.q(b).hidden, true, b); pick('one'); assert.equal(jobs.length, 0); assert.equal(C.on(), false); assert.equal(L.sheet.value, 0); }
+    // held back (OFFERED, 6.126 (12)): as the page calls it, no file is offered the choice, whatever its header says
+    { const { P, C, jobs, pick, map } = made(OFFERED), L = map(); assert.equal(OFFERED, false); C.offer(L, truer, { file: 'u', trial: true }); C.show(L); assert.equal(P.q('#ground-box').hidden, true); pick('one'); assert.equal(jobs.length, 0); assert.equal(C.on(), false); }
+    assert.ok(!/offered/.test(readFileSync(new URL('../public/together-view.js', import.meta.url), 'utf8').split('\n').find((l) => l.includes('groundChoice({'))), 'the page takes it as it stands there');
     // of two maps: the box on the new one alone; off, and nothing asked of the phone, until it is picked; the worker gets that map's own address
     const { P, C, jobs, said, ways, pick, map, seen } = made(), a = map(), b = map(); C.show(a); assert.equal(P.q('#ground-box').hidden, true); C.offer(b, truer, { file: 'the new map', free: () => {}, trial: true }); C.show(b); assert.equal(P.q('#ground-box').hidden, false); assert.equal(P.q('#ground-say').hidden, true); await tick(); assert.deepEqual([jobs.length, C.on(), b.sheet.value, ways.length], [0, false, 0, 0]);
     // it fails before it began: the signal is named and not the phone; while it works: the phone. Either way every dot again
