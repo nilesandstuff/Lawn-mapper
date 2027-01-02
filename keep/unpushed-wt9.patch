@@ -10,6 +10,140 @@ index 1fc2481d..4fc7b33c 100644
  #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index 09ce2497..f555984a 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -8784,3 +8784,129 @@ HARD:
+ GUESSES: E10 and E12 even: they parted the two lots. I thought the second lot's walks stood inches apart when asked: wrong, by its walks' middles they do not.
+ NEXT: 6.130, the asking done at the heights own-heights gives, first without the word, for it should better today's marks by itself; then with it.
+ 
++
++### 6.130 THE DOTS ASKED AT THE HEIGHTS THE WALKS REALLY STAND AT (written and built 2027-01-02, after two readers and made-up yards, BEFORE ANY RUN; the 3D view's file alone, no map; study word ask-heights of surfaces.py, OFF; scan/tools/ask_heights.py, ask_heights_yard.py, asked.py; S12 `make`, then `dots` with high=yes)
++
++In short: a dot of the 3D view is drawn faint where the other walks' looks refuse it. Each dot is put into their depth pictures at the height ITS OWN walk measured. On the first lot two walks stand 5 and 11 in low, so their good dots are refused by all the others, and they refuse the others'. Here the walks are first set level with one another, by the ground they share, and the dots are asked then. NO DOT IS DROPPED OR MOVED, no height is written, and no lidar and no twin has a say. Nothing below has been run on a lot.
++
++#### (1) THE QUESTION
++Does a dot's share tell better what is there from what is not, once the dots are asked at the heights the walks stand at; and does 6.129's word then do no harm on the first lot?
++
++HARD (the logs of ge and gu, 6.129 (12), and the code):
++- FIRST LOT: ground that nearly nobody bears out is there for a walk left out 56 times in 100, ground that all bear out 72. Second lot: 45 and 88. Built things part well on both: 23 and 82, 20 and 86.
++- HOW THE WALKS STAND: by 6.129's E12 two of the first lot's ten are 11.3 and 5.5 in low, the other six it could tell within 2.0; on the second lot all six within 1.2.
++- WHY THEY ARE LOW, IN THE CODE: the walk graph LAYS a walk on the others, up and down as well. These two it did not lay, so they keep the height their own session began at.
++- THE 5.5 IS LIKELY TOO SMALL. Against the lidar's ground, a loose check, six of that lot's walks lie within 1.3 in of one another and the low two about 11 and 15 in under them. Nothing here is set by that.
++- OWN-HEIGHTS FINDS THESE HEIGHTS ALREADY (a walk's one number, and a slow difference over the yard), BUT AFTER THE ASKING, when the dots are written. Its one number at 50 and 95 in 100 of the squares: second lot 1.1 and 1.9 in, first lot 0.6 and 49.2. The 49 in is no walk: it is a part of one that is tied to nothing, and is known.
++- THE SLOW DIFFERENCE IS MUCH THE SAME ON BOTH LOTS: 2.5 / 5.8 / 12.9 in at 50 / 80 / 95, and 2.9 / 6.8 / 15.5. So it cannot be what parts the lots; the one number is.
++- WHO READS THE SHARE: as 6.129 (1). The 3D view, the readers of its file, and `dedupe`. No map, no ground of a walk, no shade, no water.
++
++#### (2) THE RULE
++1. The walks' heights are told ONCE, before any dot is asked, from the squares (1 ft) where two or more have ground: one number a walk, and a slow difference over some yards. This is own_heights.py's own reckoning, moved into a function of its own and not changed.
++2. Zero is the middle of the walks told. A walk that shares under 30 squares with the others is asked as today; a part of a walk tied to nothing goes with its walk unless it shares enough itself.
++3. A dot is looked for in another walk's picture at the height THAT walk would have it at. The dot is put up or down; no picture is bent.
++4. THE ONE NUMBER IS FOR EVERY DOT; THE SLOW DIFFERENCE FOR GROUND DOTS ALONE.
++5. Only the share comes of it, and through the share which dot of a 3 in cube is kept.
++
++WHY THIS FORM AND NOT THE OTHERS (21 made-up yards, seven kinds, three of each; what the share tells, of one good dot and one stray how often the good one has the higher share; the truth is known there):
++| form | ground, gain in points | why not |
++|---|---|---|
++| one number a walk (`ask-heights=one`) | 8 to 15 where walks stand low and do not wander; 6 to 9 where all wander too; -0.2 to +0.9 where they only wander | as good wherever there is no wander. It is the one to fall back on (S6) |
++| and the slow difference, every dot (`=all`) | as the form built | for a wall or a crown it is a guess: the slow difference is told from ground some feet off. Walls and crowns as good either way; level built things some 4 points better on yards that only wander. The print tells it beside the form |
++| THE ONE BUILT: slow difference for ground alone | 8 to 15; 10 to 14; 1 to 6 | |
++| the next walk's heights in place of its own (THE NULL) | 2 to 14 worse, all 21 yards | it is what a wrong height does |
++| each picture bent to the others | not built | it says where each PICTURE stands from few cells, so noise becomes height, and it changes what the witness saw |
++| a number for each ten seconds of a walk | not built; on a reader's yards the best of all where walks wander (84 to 91 against 76 to 78) | it needs times and a smoothing of their own. (8), a section of its own |
++| own-heights moved to before the asking | not built | its writing would be tied to the asking; each is to be taken back by itself |
++
++#### (3) WHAT IS MADE, AND THE WAY BACK
++- `ask-heights`, the change. `heights-why`, a print: each walk left out IN TURN OF THE SHARES AND OF THE HEIGHTS, and asked from under 13 ft. It tells all forms and the null on the same looks, and the map is the same without it.
++- The 3D file's header says `askedAt`.
++- OFF, EVERY BYTE IS TODAY'S: surfaces.py's own drawn walks were made by this code and by the code before it, with five sets of words (own-heights alone and =one, ground-even, asked-far, asked-apply among them): no file and no line of the log differed. The self-test, which every `dots high=yes` runs first, makes them with the word off, on and turned back.
++- If it ever goes live, TUNE_OLD `askheights` takes it back.
++
++WHAT THE PRINT ASKS, two things:
++- THERE: is the dot, at the height a form has it at, there for the walk left out (set on the rest by one number)? More of its looks are to have a surface at the dot than see past it, stop short of it or have their own ground over it. So a dot put too low is as little "there" as one put too high.
++- TELLS: has a dot that is really something a higher share than one that is nothing? THE WORD "REALLY" IS THE SAME FOR EVERY FORM: the left-out walk and the dot's own walk, set on one another by the ground those two share. Were each form to judge at its own heights, a walk put wrong would be "rightly doubted", and the null won (tried, and thrown away).
++
++#### (4) THE BARS, FROZEN
++| bar | must | why |
++|---|---|---|
++| S0 nothing else | the map's other files the same as ge0's, gu0's; as many dots in the 3D file, on the same grid, with the same heights, kinds and surface | the code's own promise; missing it is a fault, not a result |
++| S1 there | ground dots there for the walk left out. First lot: 3 points in 100 more, and 90 of 100 draws of the 12 ft places over 0. Second: no more than 0.5 fewer | where walks stand low, heights put right must be seen by a walk that had no say in them. Yards with low walks 4.6 to 9.4; level ones 0.9 and not 3, so chance and small wander do not pass |
++| S2 tells | First lot: 2 points more, the range over 0. Second: no more than 0.5 fewer | the question itself. Yards with low walks 6.9 to 11.1 (truth 8 to 15), level ones 0.4 to 0.7. The print moves less than the truth |
++| S3 THE NULL | each walk given the next one's heights: THERE worse with the whole range under 0, TELLS worse. On each lot | else the print cannot see a wrong height on that lot and NOTHING of it is read there. Yards 21 of 21 |
++| S4 things no worse | built, trees, low plants (1,000 looks or more): there and tells, none more than 1.5 fewer | walls and crowns take the one number, and it comes from ground. Yards' worst -1.5, and that is the kind S5 is for |
++| S5 no walk's things put wrong by its ground | by walk, its built and tree dots there for the others: a walk 4 in or more off loses no more than 1 point, any other no more than 5 (1,000 looks or more) | IF A WALK'S GROUND ALONE READS LOW AND ITS WALLS ARE RIGHT, the one number spoils its walls. Yards made so: 7, 6 and 3 points lost, all caught; walks made low as a whole held theirs or gained up to 23, but one lost 8 (a false alarm, 1 in 9 yards) |
++| S6 the slow difference earns its place | the form over the one number: there, more, the range over 0; tells, no more than 1 fewer | the simpler form wins a tie. Yards 21 of 21 |
++| S7 cover | square feet with a ground dot drawn whole, and with one that half or more bear out: 99% or more of without | as 6.129's E5 |
++| S8 off the twin (second lot) | dots drawn whole, ground: at 80 in 100 no more than 0.13 in farther, at 50 and 95 no more than 0.2. Walls: no more than 0.3 farther at any | 0.13 is the twin's own chance (6.126); walls swing more. PLANTS HAVE NO SUCH BAR: the twin has too few whole ones, so S4 alone speaks for them |
++S1 and S2 need 5,000 looks at ground. Under the least asked: NOT TOLD, no pass and no stop.
++ALL THESE NUMBERS WERE SET AFTER SEEING THE YARDS. S1 stood at 1 and S2 at 3 until "there" was made to count a dot put too low (the word before counted only looks that see past it); then the yards gave more of S1 and it was RAISED to 3, and S2 LOWERED to 2, some three times the most a level yard gives. No level yard passes either; of six that only wander two pass both, and those gain 6 points in truth.
++
++THEN GROUND-EVEN ON TOP, BY 6.129's OWN BARS, E0 TO E12, NONE MOVED, asked anew of these maps. It is a new map and not a second try of the old: 6.129's word on gu1 stands. Said before: ON THE FIRST LOT E3, E9, E10, E11 AND E12 ARE TO HOLD NOW, for it was the low walks that failed them.
++- On seven yards with a low walk or a low ground, asked as today: E12 failed on all seven (the low walk's true ground doubted went from 5 to 56 in 100 up to 27 to 79), E10 on six, E11 on four. Asked at the heights: none failed on any. E12 held on all seven (no walk over 12 in 100), E10 and E11 held on the three that had dots enough to tell them; the other four yards are too small (NOT TOLD).
++- NOT CLEAN: on one of the two yards made most like the first lot (two walks low, all wander) E3 still failed; on the one made like the second (all level, all wander) E2 failed before and after, and E4 held before and failed after.
++- A LEAK, TOLD: in those prints the left-out walk had a say in the heights, for they are told once. S1 to S5 have no such leak.
++
++#### (5) WHAT EACH OUTCOME DOES
++| outcome | then |
++|---|---|
++| S0 fails | VOID. If only because two runs never make the same map, ge0 and gu0 are made again in one run with ah0 and au0 |
++| S3 fails on a lot | that lot's print is VOID, no word from it; what would see a wrong height there is a section of its own |
++| all hold, both lots | `ask-heights` joins the bundle that waits for the owner's look (askheights its way back), in one line: on the old property good dots of two walks stop being faint. Not live before their yes. Then E0 to E12 |
++| S1 or S2 fails on the first lot, S3 holds | off, CLOSED as the cure for the first lot's marks: the heights were not the main reason. 6.129 (12)'s guess was wrong, and is so marked. Ground-even stays off too |
++| S1 or S2 fails on the second | off: it costs the lot that stands level. Not closed: the word for walks 4 in or more off alone is a section of its own |
++| S4 or S5 fails | off, not closed: the named walk's ground reads low and its things do not. Then only its ground dots take its height, and its things are asked as today: a section of its own, its bars first. If S5 fails on a walk UNDER 4 in off, the slow difference is looked at first |
++| S6 alone fails | `ask-heights=one` is the one to go on with. Its own S1 to S5 are read in the same print (the forms stand side by side); E0 to E12 then want a map of it |
++| S7 or S8 alone fails | a side count: looked into, and the owner is shown the two maps (2026-12-31). Off till then |
++| the S bars hold, and an E bar fails | `ask-heights` goes on by itself. Ground-even goes by 6.129 (5). If E10 or E12 fails on the first lot AGAIN, it is not the heights: the word is then CLOSED |
++| NOT TOLD, and nothing fails | off; what walk would tell it is said |
++6.122's D4 and the page's "one surface": by 6.129 (6), word for word, with ah1 in the place of ge1 and ah0 of ge0, and the first column asking the S bars as well.
++No number here moves after the run.
++
++#### (6) THE RUNS (S12, the free runner, $0), in this order
++ge0, ge1, gu0 and gu1 are kept and stand beside. Two maps a lot, four in all.
++1. `make`, run `ah`, pack 1798666624082, walks `1798666624082,1796846156385,1796674435810,1796506957481,1796332044737,1796247961444`. Some 40 to 50 min:
++```
++graph=lm1 ah0:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+even-why+heights-why+ask-heights,only=1798666624082+1796846156385+1796674435810+1796506957481+1796332044737+1796247961444 ah1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+ask-heights+ground-even,only=1798666624082+1796846156385+1796674435810+1796506957481+1796332044737+1796247961444
++```
++2. `make`, run `au`, pack 1796420902873, walks `1796420902873,1795556910374,1795557888788,1795720228639,1795728070119,1795728472189,1795742769217,1795807198787,1795807963134,1795898565063`. Some 40 to 50 min:
++```
++graph=ly5 au0:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+even-why+heights-why+ask-heights au1:mend=yes,new=plantfar=33,far=25:-1:never,sky=2:15:30,study=default+asked-share+tops+ground-under=sheet+step-tilt+ceil-agree+ceil-asked+roof-open+built-on-map-plants+tree-green+box-shapes+small-seen+own-heights+asked+ask-heights+ground-even
++```
++3. `dots`, walks EMPTY, a few minutes each:
++| run | pack | words |
++|---|---|---|
++| ad1 | 1798666624082 | `high=yes made=ge0+ah0 clean=c2 tie=tlm` |
++| ad2 | 1796420902873 | `high=yes made=gu0+au0` |
++| ad3 | 1798666624082 | `even=yes made=ah0+ah1 clean=c2 tie=tlm` |
++| ad4 | 1796420902873 | `even=yes made=au0+au1` |
++| ad5 | 1798666624082 | `sheet=yes why=level made=wl0+ah1+ah0 clean=c2 tie=tlm` |
++| ad6 | 1796420902873 | `sheet=yes why=level made=uj0+au1+au0` |
++
++THE ORDER OF READING:
++1. In the log of `au`, map au0, the five lines THE HEIGHTS THE WALKS STAND AT: S3 FIRST, then S1, S2, S4, S5, S6. The same of `ah`, ah0. If S1 or S2 fails on the first lot, nothing of 3 is run.
++2. ad1, ad2: S0, S7, S8.
++3. Only then ground-even: of au0 the lines THE NEWLY DOUBTED GROUND DOTS, E12 first, then E10, E11, E3, E2, E4; of au1 the line "ground: there for the left-out walk" (E9). The same of ah0, ah1. Then ad3, ad4.
++4. Only if all of those hold: ad5, ad6, for D4.
++Beside them, no bar: the lines "there for the left-out walk" of ah0 and au0 against ge0's and gu0's (ground 45 to 88 and 56 to 72); by what the first lot's low end falls is the plain measure of it.
++
++#### (7) COST PER NEW WALK, if it ever goes live
++The heights are told in some seconds (own-heights does the same sum already, and could then take it over). The asking has the same looks as today, so no time worth naming: under half a minute, on the free runner, $0. Memory: one more number a dot and a walk, 120 to 130 MB in the making. No file more; the header's word. The print, on the bench alone: 31 askings on the second lot and 49 on the first, 10 to 15 min. The phone could not do it: it does not hold the other walks' pictures.
++
++#### (8) SPECULATION, so it can be shown wrong
++- S0: 85 (two runs making one map has been seen, not proved for these words). S3: second lot 75 (its walks stand within 1.2 in, so "the next one's" is hardly wrong but for the slow difference), first 92. S1: first 75, second 90. S2: first 70, second 85. S4: 80. S5: 65 (three of ten walks' things are looked at little). S6: 75. S7: 90. S8: 85. All of S: 25.
++- On top: E12 on the first lot 75, E10 70, E11 75, E3 50, E9 45. All of 6.129's on both lots: 15.
++- The first lot's ground that nearly nobody bears out, there for a walk left out: 56 in 100 today; 40 to 50 after.
++- WHAT WILL BE LEFT: a walk's height wanders in TIME, and a slow difference by PLACE cannot hold a walk that came by twice at two heights. A number for each ten seconds of a walk is the next thing to try, in a section of its own.
++
++#### (9) WHAT IT CANNOT SAY, AND WHAT WAS NOT CHECKED
++- No real walk, picture or 3D file was opened. The low walks' two numbers are from logs.
++- THE JUDGE IS PARTLY THE PUPIL: a walk left out is set on the rest by ground too, if by one number alone. If ALL walks read ground low by as much, nothing here sees it.
++- WHETHER THE LOW WALKS ARE LOW AS A WHOLE, or only in their ground, is not known. S5 is for that, and it is weak: one false alarm on the yards, and a walk with under 1,000 looks at its things is not asked.
++- A walk kept out for its 30 squares, or whose shared ground is all on one side of the yard, keeps today's asking or a poor number. The print says "(shares too little ground)".
++- A FAULT OF own-heights' OWN WRITING, found by a reader and NOT MENDED HERE: with under 30 shared squares, all on a slope, it can give a walk a number 1 to 3.5 ft wrong, and there it is WRITTEN into the 3D file's heights. Here such a walk is left as today. It is to be mended before the bundle goes live.
++- The yards' trees and walls are simple, and only their ground wanders as the lots' does. Time and memory on a real map are reckoned, not measured. Python 3.11 was run; the workflow itself and 3.12 were not.
++- That S0 holds across two runs is assumed.
++- docs/LIDAR-GATES.md: no row; no lidar is read. docs/SMALL-GAINS.md: no row before a run.
 diff --git a/scan/test/wall-looks.test.js b/scan/test/wall-looks.test.js
 index b90a1088..cddd457f 100644
 --- a/scan/test/wall-looks.test.js
