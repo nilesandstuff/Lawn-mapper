@@ -1,3 +1,15 @@
+diff --git a/.github/workflows/scan-deploy.yml b/.github/workflows/scan-deploy.yml
+index e37b1950..fd10cea9 100644
+--- a/.github/workflows/scan-deploy.yml
++++ b/.github/workflows/scan-deploy.yml
+@@ -95,6 +95,7 @@ jobs:
+           node scan/test/together.test.js
+           node scan/test/ground-sheet.test.js
+           node scan/test/eyes.test.js
++          node scan/test/walls-page.test.js
+           node scan/test/ask-page.test.js
+           node scan/test/roof-no.test.js
+           node scan/test/prepare.test.js
 diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
 index f87b6c73..ff301299 100644
 --- a/.github/workflows/scan-tune.yml
@@ -184,12 +196,28 @@ index 41549464..bfe42770 100644
  if [ -n "$SHOW" ]; then
    [ -n "$WAS" ] && [ -n "$KEY" ] || stop "show=<map> was=<today's map> lot= say=<a line of eyes-words.json>"; [ "$SHOW" != "$WAS" ] || stop "a map beside itself"
    python -I scan/tools/eyes_pair.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED: nothing made"
+diff --git a/scan/tools/wall-faces-yard.mjs b/scan/tools/wall-faces-yard.mjs
+index c53ea2d7..727e7584 100644
+--- a/scan/tools/wall-faces-yard.mjs
++++ b/scan/tools/wall-faces-yard.mjs
+@@ -101,8 +101,8 @@ export function more(T, P) {
+   const n = T.hdr.n + P.length, g = (a, k) => { const b = new a.constructor(n * k); b.set(a); return b; }, last = (w, i, a) => (i === a.length - 1 ? { ...w, n: w.n + P.length } : w), o = { ...T, hdr: { ...T.hdr, n, walks: T.hdr.walks.map(last) }, walks: T.walks.map(last), pos: g(T.pos, 3), col: g(T.col, 4), used: g(T.used, 1), over: g(T.over, 1), seen: g(T.seen, 1), asked: g(T.asked, 1) };
+   P.forEach(([a, b, z, k, u], q) => { const i = T.hdr.n + q; o.pos.set([a, b, z], i * 3); o.col.set([150, 140, 130, k], i * 4); o.used[i] = u; o.over[i] = Math.min(255, Math.round(z / 10)); o.seen[i] = 5; o.asked[i] = 200; }); return o;
+ }
+-/** the file, zipped as the map writes it; more: put over its header */
+-export function write(T, more = {}) {
++/** the file, zipped as the map writes it; more: put over its header; under: the map's squares and the lidar's, a byte a square each (none: empty) */
++export function write(T, more = {}, under = null) {
+   const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]), raw = (a) => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength)), h = Buffer.from(JSON.stringify({ ...T.hdr, ...more })), head = Buffer.alloc(8), cells = Buffer.alloc(T.hdr.grid.w * T.hdr.grid.h); head.write('MCL1'); head.writeUInt32LE(h.length, 4);
+-  return gzipSync(Buffer.concat([pad(Buffer.concat([head, h])), raw(T.pos), raw(T.col), raw(T.used), pad(cells), pad(cells), raw(T.over), raw(T.seen), raw(T.asked)]));
++  return gzipSync(Buffer.concat([pad(Buffer.concat([head, h])), raw(T.pos), raw(T.col), raw(T.used), pad(under ? Buffer.from(under[0]) : cells), pad(under ? Buffer.from(under[1]) : cells), raw(T.over), raw(T.seen), raw(T.asked)]));
+ }
 diff --git a/scan/public/together-walls.js b/scan/public/together-walls.js
 new file mode 100644
-index 00000000..b6f0b8f1
+index 00000000..6cc1e1b2
 --- /dev/null
 +++ b/scan/public/together-walls.js
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,121 @@
 +/**
 + * ONE MAP WITH ITS WALLS DRAWN THROUGH THE DOTS (core session, 2027-01-02; walls.html?lot=second; docs/TWIN-TUNING.md 6.127 (9), (10)): a showing by a link of its own, for the owner's eyes. No live page and no trial page reads it, and no map.
 + *
@@ -217,7 +245,9 @@ index 00000000..b6f0b8f1
 +  return { at, was, now };
 +}
 +export const put = (T, C, v) => { C.at.forEach((i, k) => { T.pos[i * 3] = v.xy[2 * k]; T.pos[i * 3 + 1] = v.xy[2 * k + 1]; T.asked[i] = v.asked[k]; }); };
-+/** The full squares of every face as four corners each (m: east, height, south), whose they are and whether the model checked that foot. The ground under a face is its own dots' (their height less how far over the ground they are), foot by foot */
++/** Was every foot of the face that lies under this stretch of it, lo to hi (in along it), checked? A face closed at a corner runs up to 12 in on past the feet that were judged, and one cut back there has its squares across two of them: a square is checked only where all of it is */
++export function wholly(f, seen, lo, hi) { const a = Math.floor((lo - f.from + .1) / 12), b = Math.ceil((hi - f.from - .1) / 12); if (a < 0 || b > seen.length || b <= a) return false; for (let j = a; j < b; j++) if (seen[j] !== '1') return false; return true; }      // (.1: what the kept file is rounded to)
++/** The full squares of every face as four corners each (m: east, height, south), whose they are and whether the model checked all of that square's foot. The ground under a face is its own dots' (their height less how far over the ground they are), foot by foot */
 +export function squares(T, K, L, seen) {
 +  const G = K.map((f) => new Float64Array(2 * f.nt)), at = [], face = [], ok = [];
 +  for (let i = 0; i < L.on.length; i++) if (L.on[i] === 1) { const q = L.to[i], f = K[q], c = Math.max(0, Math.min(f.nt - 1, Math.floor(((T.pos[i * 3] / 2.54 - f.p[0]) * f.t[0] + (T.pos[i * 3 + 1] / 2.54 - f.p[1]) * f.t[1] - f.a) / 12))); G[q][2 * c] += T.pos[i * 3 + 2] / 100 - T.over[i] / 10; G[q][2 * c + 1]++; }
@@ -225,7 +255,7 @@ index 00000000..b6f0b8f1
 +    const g = (c) => (c >= 0 && c < f.nt && G[q][2 * c + 1] ? G[q][2 * c] / G[q][2 * c + 1] : NaN), edge = (c, d) => { const a = g(c), b = g(c + d); return Math.abs(a - b) < .5 * FT ? (a + b) / 2 : a; }; f.floor = g(f.nt >> 1); if (!(f.floor > -1e9)) f.floor = g([...Array(f.nt).keys()].find((c) => g(c) > -1e9)) || 0;
 +    for (let c = 0; c < f.nt; c++) for (let h = 0; h < TALL; h++) { if (!f.full[c * TALL + h]) continue;
 +      for (const [d, v] of [[0, h], [1, h], [1, h + 1], [0, h + 1]]) { const u = Math.min(f.b, f.a + 12 * (c + d)), a = f.lean * (12 * v - 48), e = (f.p[0] + f.t[0] * u + f.t[1] * a) * IN, n = (f.p[1] + f.t[1] * u - f.t[0] * a) * IN; at.push(e, edge(c, d ? 1 : -1) + v * FT, -n); }
-+      face.push(q); ok.push(seen[q][Math.max(0, Math.min(f.plate.length - 1, Math.floor((f.a + (c + .5) * 12 - f.from) / 12)))] === '1' ? 1 : 0); } });
++      face.push(q); ok.push(wholly(f, seen[q], f.a + 12 * c, Math.min(f.b, f.a + 12 * (c + 1))) ? 1 : 0); } });
 +  return { at: new Float32Array(at), face: Int16Array.from(face), ok: Uint8Array.from(ok) };
 +}
 +/** Which side of each face lies open, 1 to its right and -1 to its left: where more of the map's ground is within 5 ft of a place 8 ft off its middle. To stand there, no more */
@@ -235,13 +265,24 @@ index 00000000..b6f0b8f1
 +  return s.map(([a, b]) => (a[2] >= b[2] ? 1 : -1));
 +}
 +
++/** Where to stand before a face, `off` m off its middle on its open side v, and what to look at (m: east, height, south): 6 ft over the ground THERE or over the wall's own foot, whichever is higher, for on a slope the two are far apart. The ground there is the map's own dots of it within 5 ft
++ *  (10 or 20 where there are too few), the higher ones of them, so that a step or a bank does not hide the eye; none, and it is the wall's */
++export function before(T, f, v, off) {
++  const u = (f.a + f.b) / 2, e = (f.p[0] + f.t[0] * u) * IN, n = (f.p[1] + f.t[1] * u) * IN, x = e + v * f.t[1] * off, y = n - v * f.t[0] * off, N = [];
++  for (let i = 0; i < T.used.length; i++) if (T.used[i] === 1) { const a = T.pos[i * 3] / 100 - x, b = T.pos[i * 3 + 1] / 100 - y, d = a * a + b * b; if (d < (20 * FT) ** 2) N.push([d, T.pos[i * 3 + 2] / 100]); }
++  let here = f.floor; for (const r of [5, 10, 20]) { const z = N.filter(([d]) => d < (r * FT) ** 2).map((p) => p[1]).sort((a, b) => a - b); if (z.length >= 10) { here = z[Math.floor(.8 * z.length)]; break; } }
++  return { eye: [x, Math.max(here, f.floor) + 6 * FT, -y], to: [e, f.floor + 4 * FT, -n] };
++}
++/** What the page says of the blue: the inches up to the next whole one, so that no number told is better than the measured one */
++export const checkedWords = (t) => `Checked against the video model: half stand within ${Math.ceil(t.at50)} in of its walls, 8 of 10 ft within about ${Math.ceil(t.at80)} in; ${Math.ceil(100 * t.none - 1e-6)} ft in 100 had no wall there.`;
++
 +/** (the name together-view.js calls) */
 +export async function trial({ lot, THREE, stageUp, layer, readTogether, parseTogether, view }) {
 +  const at = (file, init) => fetch(`/api/scan/eyes?lot=${encodeURIComponent(lot)}&file=${encodeURIComponent(file)}`, { credentials: 'same-origin', ...init }), status = (t) => { $('#status').textContent = t; }, flip = $('#flip');
 +  const res = await at('walls.json', { cache: 'no-store' }).catch(() => null); if (!res) { status('No signal. Try again in a moment.'); return; }
 +  const j = await res.json().catch(() => null), W = res.ok ? readWalls(j) : null; if (!W) { status(res.status !== 404 ? 'It could not be read.' : j?.error === 'not made yet' ? 'Nothing is waiting to be looked at here.' : 'Sign in on the first page, then open this again.'); return; }
 +  const sw = (c, t) => `<i style="background:rgb(${c})"></i> ${t}`;
-+  $('#what').innerHTML = `Drawn through the dots, not measured. ${sw(COLOUR.checked, `Checked against the video model: half stand within ${Math.round(W.told.at50)} in of its walls, 8 of 10 ft within about ${Math.round(W.told.at80)} in; ${Math.round(100 * W.told.none)} ft in 100 had no wall there.`)} ${sw(COLOUR.not, 'Could not be checked.')} Some corners are left open, and walls with nothing drawn stay dots. Come closer to see it.`;
++  $('#what').innerHTML = `Drawn through the dots, not measured. ${sw(COLOUR.checked, checkedWords(W.told))} ${sw(COLOUR.not, 'Could not be checked.')} Some corners are left open, and walls with nothing drawn stay dots. Come closer to see it.`;
 +  stageUp(); const { scene, camera, controls, renderer } = view(); let T = null, K, C, S, side, mesh, tint, lone, pos, asked, on = true, picked = -1, over = false;
 +  renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); over = true; $('#again').hidden = false; words(); }); $('#again').addEventListener('click', () => location.reload());
 +
@@ -267,8 +308,8 @@ index 00000000..b6f0b8f1
 +  /* ---- where the camera stands ---- */
 +  let flying = 0; $('#stage').addEventListener('pointerdown', () => { flying++; }, { capture: true });
 +  function fly(eye, to) { const a = camera.position.clone(), b = controls.target.clone(), t0 = performance.now(), me = ++flying, go = () => { if (me !== flying) return; const f = Math.min(1, (performance.now() - t0) / 600), e = f * f * (3 - 2 * f); camera.position.lerpVectors(a, eye, e); controls.target.lerpVectors(b, to, e); if (f < 1) requestAnimationFrame(go); }; go(); }
-+  /** Before one wall, on its open side, at the height of an eye: as far off as shows it whole, 35 ft at the most */
-+  function closer() { const f = K[picked], u = (f.a + f.b) / 2, wide = Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect), off = Math.max(12, Math.min(35, 1.1 * (f.b - f.a) / 24 / wide)) * FT, e = (f.p[0] + f.t[0] * u) * IN, n = (f.p[1] + f.t[1] * u) * IN, v = side[picked], to = new THREE.Vector3(e, f.floor + 4 * FT, -n); fly(new THREE.Vector3(e + v * f.t[1] * off, f.floor + 6 * FT, -(n - v * f.t[0] * off)), to); }
++  /** Before one wall, on its open side, at the height of an eye over the ground there: as far off as shows it whole, 35 ft at the most */
++  function closer() { const f = K[picked], wide = Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect), off = Math.max(12, Math.min(35, 1.1 * (f.b - f.a) / 24 / wide)) * FT, { eye, to } = before(T, f, side[picked], off); fly(new THREE.Vector3(...eye), new THREE.Vector3(...to)); }
 +  const ray = new THREE.Raycaster();
 +  /** The wall under a fingertip, or just beside it: dots before it hide it from the eye, not from the finger */
 +  function under(x, y) { const r = renderer.domElement.getBoundingClientRect(); for (const d of [0, 9, 18]) { let b = null; for (let k = 0; k < (d ? 8 : 1); k++) { const X = x + d * Math.cos(k * Math.PI / 4), Y = y + d * Math.sin(k * Math.PI / 4); ray.setFromCamera(new THREE.Vector2(2 * (X - r.left) / r.width - 1, 1 - 2 * (Y - r.top) / r.height), camera); const h = ray.intersectObject(mesh)[0]; if (h && (!b || h.distance < b.distance)) b = h; } if (b) return S.face[b.faceIndex >> 1]; } return -1; }
@@ -282,7 +323,8 @@ index 00000000..b6f0b8f1
 +    } catch (e) { late = true; flip.dataset.retry = '1'; flip.disabled = false; flip.textContent = e.message === 'newer' ? 'A newer one has been put here. Read the page again.' : /fetch|network|load failed/i.test(e.message) ? 'No signal. Tap to try again.' : `It could not be read (${e.message}). Tap to try again.`; return; } finally { $('#bar').style.width = '0'; }
 +    flip.textContent = 'Drawing the walls…'; await new Promise((ok) => setTimeout(ok, 30));
 +    K = fromFile({ faces: W.faces }); const L = lay(M, K); S = squares(M, K, L, W.faces.map((f) => f.seen)); C = changes(M, K, L); side = outside(M, K);
-+    const g = layer(M).walks.find((w) => w.pts).pts.geometry; pos = g.getAttribute('position'); asked = g.getAttribute('asked');
++    const Y = layer(M); Y.floor.visible = Y.lidar.visible = false;      // (the 3D view's coloured squares and the lidar's outline, flat under the yard: this page names neither and has no box for them)
++    const g = Y.walks.find((w) => w.pts).pts.geometry; pos = g.getAttribute('position'); asked = g.getAttribute('asked');
 +    const geo = new THREE.BufferGeometry(), n = S.face.length, ix = new Uint32Array(6 * n); for (let i = 0; i < n; i++) ix.set([0, 1, 2, 0, 2, 3].map((k) => 4 * i + k), 6 * i); tint = new THREE.BufferAttribute(new Uint8Array(12 * n), 3, true); geo.setAttribute('position', new THREE.BufferAttribute(S.at, 3)); geo.setAttribute('tint', tint); geo.setIndex(new THREE.BufferAttribute(ix, 1));
 +    // a screen, two specks in three, laid an inch and more behind its own dots, so that what the photos saw shows on it and what is behind shows through it. From over some 50 ft a dot is never under a pixel and would hide it whole: there it is drawn 3 ft before them
 +    mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { px: { value: renderer.getPixelRatio() } }, vertexShader: 'attribute vec3 tint; varying vec3 vC; void main() { vC = tint; vec4 e = modelViewMatrix * vec4(position, 1.0); float d = max(0.05, length(e.xyz)); e.xyz *= 1.0 + mix(0.04, -1.0, smoothstep(10.0, 18.0, d)) / d; gl_Position = projectionMatrix * e; }', fragmentShader: 'uniform float px; varying vec3 vC; void main() { vec2 c = floor(gl_FragCoord.xy / px); if (mod(c.x + c.y, 3.0) < 0.5) discard; gl_FragColor = vec4(vC * 0.8, 1.0); }' })); mesh.frustumCulled = false; scene.add(mesh);
@@ -299,10 +341,10 @@ index 00000000..b6f0b8f1
 +}
 diff --git a/scan/test/walls-page.test.js b/scan/test/walls-page.test.js
 new file mode 100644
-index 00000000..0f081b3b
+index 00000000..79b48626
 --- /dev/null
 +++ b/scan/test/walls-page.test.js
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,76 @@
 +/**
 + * A MAP WITH ITS WALLS DRAWN, FOR THE OWNER'S EYES (docs/TWIN-TUNING.md 6.127 (10)): the bench's file (scan/tools/wall-showing.mjs), what the page makes of it (scan/public/together-walls.js), the route, and the way in (eyes.sh walls=, take=walls) with stand-ins for the store. The other pages and the two maps on trial know nothing of it.
 + * The page itself is driven in a browser by scan/tools/walls-page-check.mjs, by hand. node scan/test/walls-page.test.js
@@ -313,7 +355,7 @@ index 00000000..0f081b3b
 +import { tmpdir } from 'node:os';
 +import { dirname, join, resolve } from 'node:path';
 +import { fileURLToPath } from 'node:url';
-+import { changes, outside, put, readWalls, squares } from '../public/together-walls.js';
++import { before, changes, checkedWords, outside, put, readWalls, squares, wholly } from '../public/together-walls.js';
 +import { RULE, fromFile, lay } from '../public/wall-faces.js';
 +import { eyes } from '../src/eyes.js';
 +import { mayDrop, mayPut, run } from '../tools/eyes-r2.mjs';
@@ -328,8 +370,9 @@ index 00000000..0f081b3b
 +  // which feet were checked: never more than step 1 had
 +  assert.deepEqual([r.all, r.wide, r.checked], [Y.all, 3, Y.all - Y.un - 3]); assert.equal(ones(J.faces[0].seen), 0); assert.equal(ones(J.faces[1].seen), Y.feet[1].length >> 1); assert.equal(ones(J.faces[2].seen), Y.feet[2].length - 5); for (let i = 3; i < J.faces.length; i++) assert.equal(J.faces[i].seen, J.faces[i].plate);
 +  assert.ok(readFileSync(join(Y.out, J.file)).equals(readFileSync(Y.cloud)), 'the map is put as it was kept'); assert.ok(said.every((s) => s.length < 890 && !/17\d{11}|\/tmp|\[|1234|678/.test(s)), 'a place or a name in the log');
++  assert.deepEqual(J.told, { at50: 1.9, at80: 4.2, none: .034, drawn: Y.all, checked: r.checked }, 'of every foot drawn, not of the nearest plate alone'); assert.match(checkedWords(J.told), /half stand within 2 in of its walls, 8 of 10 ft within about 5 in; 4 ft in 100 /); assert.match(checkedWords({ at50: 2, at80: 3.6, none: .03 }), /within 2 in .* about 4 in; 3 ft/);
 +  const other = (f) => { const j = JSON.parse(JSON.stringify(Y.J)); f(j.maps.m6); const p = join(d, 'other.json'); writeFileSync(p, JSON.stringify(j)); return p; };
-+  for (const f of [(m) => { m.drawn++; }, (m) => { m.faces++; }, (m) => { m.level = .5; }, (m) => { m.seen++; }, (m) => { m.where[1].from[0] += 1; }, (m) => { m.where[1].of++; }, (m) => { m.where[2].ft = 9; }, (m) => { m.off = null; }]) assert.throws(() => go({}, other(f)), /^Error: NOT MADE/); assert.throws(() => go({ lot: 'first' }), /NOT MADE/);
++  for (const f of [(m) => { m.drawn++; }, (m) => { m.faces++; }, (m) => { m.level = .5; }, (m) => { m.seen++; }, (m) => { m.where[1].from[0] += 1; }, (m) => { m.where[1].of++; }, (m) => { m.where[2].ft = 9; }, (m) => { m.every = [0]; }, (m) => { delete m.every; }]) assert.throws(() => go({}, other(f)), /^Error: NOT MADE/); assert.throws(() => go({ lot: 'first' }), /NOT MADE/);
 +  { const p = join(d, 'never.bin'); writeFileSync(p, write(Y.T, { planes: [], middle: [1234.5, -678.25], walks: Y.T.hdr.walks.map((w, q) => (q ? w : { ...w, id: '1798409126535' })) })); assert.throws(() => go({}, Y.judged, p), /REFUSED: this map holds the walk kept unread/); }
 +
 +  // what the page makes of it
@@ -342,6 +385,15 @@ index 00000000..0f081b3b
 +  put(T, C, C.was); assert.deepEqual(T.pos, was[0]); assert.deepEqual(T.asked, was[1], 'off: every dot as the file has it');
 +  for (let i = 0; i < S.at.length; i += 3) { const f = K[S.face[Math.floor(i / 12)]], e = S.at[i] / .0254 - f.p[0], n = -S.at[i + 2] / .0254 - f.p[1]; assert.ok(Math.abs(e * f.t[1] - n * f.t[0]) < 48 * Math.abs(f.lean) * 2 + .1); const h = (S.at[i + 1] - S.at[i] * .05) / .3048; assert.ok(h > -.8 && h < 12.8, `a corner ${h} ft over the ground`); }
 +  assert.ok(outside(T, K).every((v) => Math.abs(v) === 1));
++  // no square is blue over anything but checked feet of its own face's plate, on faces closed at a corner past their plate too; counted here in tenths of an inch, apart from the page's own rule
++  { const f = { from: 10 }; for (const [lo, hi, y] of [[10, 22, 1], [22, 34, 1], [10.05, 22.05, 1], [5, 17, 0], [13, 25, 1], [34, 46, 0], [30, 42, 0], [46, 50, 1], [46, 58, 1], [50, 62, 0], [58, 62, 0], [-2, 10, 0]]) assert.equal(wholly(f, '1101', lo, hi), !!y, `${lo} to ${hi}`); }
++  const blue = (o, W, T) => { const K = fromFile({ faces: W.faces }), L = lay(T, K), S = squares(T, K, L, W.faces.map((f) => f.seen)); let past = 0, n = 0; S.face.forEach((q, i) => { const f = K[q], u = [0, 1].map((v) => (S.at[(i * 4 + v) * 3] / .0254 - f.p[0]) * f.t[0] + (-S.at[(i * 4 + v) * 3 + 2] / .0254 - f.p[1]) * f.t[1]); if (u[1] > f.from + 12 * f.plate.length + 1 || u[0] < f.from - 1) past++; if (!S.ok[i]) return; n++; for (let x = u[0] + .2; x < u[1] - .2; x += .1) assert.equal(W.faces[q].seen[Math.floor((x - f.from) / 12)], '1', `${o}: blue where nothing was checked`); }); return { past, n, K, S }; };
++  for (const seed of [5003, 5004]) { const e = join(d, `s${seed}`), Z = madeUp(e, seed); make(Z.kept, Z.judged, 'm6', Z.cloud, Z.out, { id: 'm6a', lot: 'second', run: 'x1' }, () => {}); const r = blue(seed, readWalls(JSON.parse(readFileSync(join(Z.out, 'walls.json')))), readDots(Z.cloud)); assert.ok(r.past > 5 && r.n > 300, `${seed}: ${r.past} squares past a plate, ${r.n} blue`); }
++  blue(5001, W, T);
++  // on ground that rises 30 in 100 the eye stands over the ground where it stands, near or far, and not in it: of the slope as it was made, not as the page reads it
++  { const e = join(d, 'steep'), Z = madeUp(e, 5001, .54, { rise: .3 }), T = readDots(Z.cloud), K = fromFile(JSON.parse(readFileSync(join(Z.kept, 'faces/m6-faces.json')))), L = lay(T, K); squares(T, K, L, K.map((f) => [...f.plate].join(''))); const side = outside(T, K); let under = 0;
++    K.forEach((f, q) => { for (const ft of [12, 24, 35]) { const { eye, to } = before(T, f, side[q], ft * .3048), over = (eye[1] - .3 * eye[0]) / .3048; let n = 0; for (let i = 0; i < T.hdr.n; i++) if (T.used[i] === 1 && Math.hypot(T.pos[i * 3] / 100 - eye[0], T.pos[i * 3 + 1] / 100 + eye[2]) < 1.5) n++; assert.ok(over > (n < 10 ? 1 : 5.5), `face ${q}, ${ft} ft off: the eye ${over} ft over the ground`); /* (past the yard's edge there is no ground to ask) */ assert.ok(Math.abs(eye[1] - f.floor - 6 * .3048) < 35 * .3048 * .45 && Math.abs(to[1] - f.floor - 4 * .3048) < 1e-9 && eye[1] >= f.floor + 6 * .3048 - 1e-9); if (f.floor + 6 * .3048 - .3 * eye[0] < 0) under++; } }); assert.ok(under > 0, 'by the wall\'s own foot alone some would stand in the ground');
++    const no = { used: new Uint8Array(3), pos: new Int16Array(9) }; assert.ok(Math.abs(before(no, K[0], 1, 5).eye[1] - K[0].floor - 6 * .3048) < 1e-9, 'no ground there: the wall\'s own'); }
 +
 +  // the route: the page's own word is kept and never lost, the rest is the bench's; nothing that waits names it
 +  const R2 = store({ 'eyes/second/walls.json': JSON.stringify(J) }), ask = (m, q, body, h = {}, admin = true) => { const u = `https://s.example/api/scan/eyes${q}`; return eyes(new Request(u, { method: m, headers: h, ...(body ? { body: JSON.stringify(body) } : {}) }), { TWIN: R2 }, new URL(u), { isAdmin: async () => admin }); }, Q = '?lot=second&file=walls-said.json';
@@ -362,6 +414,8 @@ index 00000000..0f081b3b
 +  let w = way(A); assert.ok(w.ok && w.made, w.out); assert.match(w.asked, putting); assert.ok(!/trial|raw-|pack/.test(w.asked)); w = way(['take=walls', 'lot=second']); assert.ok(w.ok && /eyes-r2\.mjs drop second walls\n$/.test(w.asked)); w = way(['take=yes', 'lot=second']); assert.ok(w.ok && /eyes-r2\.mjs drop second\n$/.test(w.asked));
 +  for (const [x, env] of [[A, { GONE: 'wall-faces-judged-x1.json' }], [A, { GONE: 'wall-faces-x1.tar' }], [A, { GONE: 'maps-m6.tar' }], [A, { OF: '1700000000009' }], [['walls=m6', 'lot=second'], {}], [['walls=m6', 'from=x1', 'lot=first'], { PACK: '1796420902873' }], [[...A, 'take=yes'], {}], [[...A, 'show=m7'], {}], [['lot=second'], {}]]) { w = way(x, env); assert.ok(!w.ok && !putting.test(w.asked), x.join(' ')); }
 +
++  // the 3D view's coloured squares and the lidar's outline, which this page does not name, are put out; madeUp()'s file has both
++  assert.ok([T.grid, T.lidar].every((g) => !g || g.some((v) => v)) && Y.under.every((u) => u.some((v) => v))); assert.match(src('scan/public/together-walls.js'), /= layer\(M\); Y\.floor\.visible = Y\.lidar\.visible = false;/); assert.match(src('scan/public/together-view.js'), /L\.floor = plane\(.*L\.lidar = plane\(/);
 +  // the page has what its code asks for, and no other page, nor what makes a map, names it
 +  const page = src('scan/public/walls.html'), js = src('scan/public/together-walls.js'); for (const id of js.matchAll(/\$\('#([a-z-]+)'\)/g)) assert.ok(page.includes(`id="${id[1]}"`), `the page has #${id[1]}`); assert.match(page, /"\/together-trial\.js": "\/together-walls\.js"/); assert.match(src('scan/public/together-view.js'), /\(await import\('\/together-trial\.js'\)\)\.trial\(\{ lot, THREE, stageUp, layer,.* readTogether, parseTogether,.*view:/);
 +  for (const p of ['together.html', 'together-view.js', 'together-trial.js', 'index.html', 'eyes-wait.js', 'app.js', 'ask.html', 'ask-view.js', 'twin-view.js']) assert.ok(!/together-walls|walls\.html|wall-faces/.test(src(`scan/public/${p}`)), p); assert.ok(!/together-walls|wall-showing/.test(src('scan/tools/surfaces.py')));
@@ -369,16 +423,16 @@ index 00000000..0f081b3b
 +} finally { rmSync(d, { recursive: true, force: true }); }
 diff --git a/scan/tools/wall-showing.mjs b/scan/tools/wall-showing.mjs
 new file mode 100644
-index 00000000..6094e9a5
+index 00000000..aae76c90
 --- /dev/null
 +++ b/scan/tools/wall-showing.mjs
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,47 @@
 +/**
 + * THE KEPT WALL FACES PUT BEFORE THE OWNER'S EYES (core session, 2027-01-02; docs/TWIN-TUNING.md 6.127 (10)): one kept map's 3D file, and beside it its faces as step 0 kept them, each foot with a yes where step 1 says the twin could check it. /walls.html?lot=second reads the two (scan/public/together-walls.js). Nothing is found or judged here.
 + *
 + *   node scan/tools/wall-showing.mjs make <folder of wall-faces-<run>.tar> <wall-faces-judged-<run>.json> <map> <its mapcloud.bin> <out> --id <id> --lot <second> --run <run>
 + *
-+ * WHICH FEET WERE CHECKED. Step 1 kept, of each face, how many feet the twin could not judge and the first and the last of them, not every one. So every foot from that first to that last is shown as not checked: a checked foot between two others may be shown as not checked, never the other way about. The log says how many.
++ * WHICH FEET WERE CHECKED. Step 1 kept, of each face, how many feet the twin could not judge and the first and the last of them, not every one. So every foot from that first to that last is shown as not checked: a checked foot between two others may be shown as not checked, never the other way about. The log says how many. On the page a square is blue only where every foot under it was checked (together-walls.js wholly()).
 + * The log: counts and feet. The two files are the yard's shape: private.
 + */
 +import { copyFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
@@ -405,12 +459,13 @@ index 00000000..6094e9a5
 +  const T = readDots(cloud); leftWalks(T, []); const mid = T.hdr.middle, K = W.fromFile(o), L = W.lay(T, K); if (K.filter((f) => f.full.some((v) => v)).length < K.length / 2) no('most faces have no dots on them in this file: it is another map\'s');
 +  const at = new Map(J.where.filter((w) => w.what === 'not judged').map((w) => [w.face, w])), S = o.faces.map((f, i) => seenOf(f, at.get(i), mid)), yes = (s) => [...s.seen].filter((v) => v === '1').length, checked = sum(S.map(yes)), wide = sum(S.map((s) => s.wide));
 +  if (sum([...at.values()].map((w) => w.ft)) !== all - J.seen || checked + wide !== J.seen) no('step 1\'s own counts do not add up with its places');
-+  const none = Math.max(...Object.values(J.share).filter(Number.isFinite)); if (!J.off || !J.off.slice(0, 2).every(Number.isFinite) || !Number.isFinite(none)) no('step 1 kept no distance to tell');
++  const none = Math.max(...Object.values(J.share).filter(Number.isFinite)); const off = J.every?.slice(1, 3);      // (every foot of plate on a wall, as it is drawn; not J.off, which takes of each foot of the twin's wall the nearest plate alone)
++  if (off?.length !== 2 || !off.every(Number.isFinite) || !Number.isFinite(none)) no('step 1 kept no distance to tell');
 +  mkdirSync(out, { recursive: true }); const file = `walls-${id}.bin`; copyFileSync(cloud, join(out, file));
-+  writeFileSync(join(out, 'walls.json'), JSON.stringify({ v: 1, id, lot, made: new Date().toISOString(), of: { map, faces: run }, file, n: T.hdr.n, bytes: statSync(cloud).size, told: { at50: J.off[0], at80: J.off[1], none, drawn: all, checked }, level: o.level, faces: o.faces.map((f, i) => ({ ...f, seen: S[i].seen })) }));
++  writeFileSync(join(out, 'walls.json'), JSON.stringify({ v: 1, id, lot, made: new Date().toISOString(), of: { map, faces: run }, file, n: T.hdr.n, bytes: statSync(cloud).size, told: { at50: off[0], at80: off[1], none, drawn: all, checked }, level: o.level, faces: o.faces.map((f, i) => ({ ...f, seen: S[i].seen })) }));
 +  const on = [0, 0, 0]; for (const v of L.on) on[v]++;
 +  say(`THE WALLS FOR THE OWNER'S EYES, ${map}, the faces of ${run}: ${K.length} faces, ${all} ft; shown as checked ${checked} ft, as not checked ${all - checked}. Of those last ${wide} ft stand between feet step 1 could not judge and may have been checked: which, it did not keep. On ${S.filter(yes).length} faces something is checked, on ${S.filter((s, i) => yes(s) === feet(o.faces[i])).length} all of it.`);
-+  say(`  Said on the page: where checked, half within ${J.off[0].toFixed(1)} in, 8 of 10 ft within ${J.off[1].toFixed(1)}; no wall there on ${(100 * none).toFixed(0)} of 100 ft. Dots laid on a face ${on[1].toLocaleString('en-US')}, faint beside one ${on[2].toLocaleString('en-US')}, of ${T.hdr.n.toLocaleString('en-US')}. The 3D file, ${(statSync(cloud).size / 1e6).toFixed(1)} MB, is put as it was kept.`);
++  say(`  Said on the page, up to the next inch: where checked, of every foot of plate half within ${off[0].toFixed(1)} in, 8 of 10 within ${off[1].toFixed(1)}; no wall there on ${(100 * none).toFixed(0)} of 100 ft. Dots laid on a face ${on[1].toLocaleString('en-US')}, faint beside one ${on[2].toLocaleString('en-US')}, of ${T.hdr.n.toLocaleString('en-US')}. The 3D file, ${(statSync(cloud).size / 1e6).toFixed(1)} MB, is put as it was kept.`);
 +  return { checked, wide, all };
 +}
 +
@@ -421,10 +476,10 @@ index 00000000..6094e9a5
 +}
 diff --git a/scan/tools/walls-page-check.mjs b/scan/tools/walls-page-check.mjs
 new file mode 100644
-index 00000000..666b19f6
+index 00000000..77b544df
 --- /dev/null
 +++ b/scan/tools/walls-page-check.mjs
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,63 @@
 +/**
 + * THE WALLS' PAGE IN A BROWSER AT A PHONE'S SIZE, on a made-up yard (core session, 2027-01-02; docs/TWIN-TUNING.md 6.127 (10)). By hand, not in the deploy: it needs playwright and its chromium, and three.js from the net or from a folder.
 + *
@@ -444,15 +499,17 @@ index 00000000..666b19f6
 +import { make } from './wall-showing.mjs';
 +import { write, yard } from './wall-faces-yard.mjs';
 +
-+/** A made-up map m6 with its kept faces, and what step 1 would have kept of them: of face 0 nothing could be judged, of face 1 the second half, of face 2 its first foot and its fifth (so that the three between are in doubt), of the rest all. -> the folder's files */
-+export function madeUp(d, seed = 5001, level = .54) {
-+  const T = yard(seed).T, mid = [1234.5, -678.25]; for (let i = 0; i < T.hdr.n; i++) { const c = { 1: [88, 104, 62], 8: [196, 178, 150], 2: [52, 84, 40] }[T.col[i * 4 + 3]] || [120, 110, 100], k = .8 + .4 * ((i * 7919) % 97) / 97; for (let j = 0; j < 3; j++) T.col[i * 4 + j] = Math.min(255, c[j] * k); T.pos[i * 3 + 2] += Math.round(T.pos[i * 3] * .05); }      // (ground that rises 5 in 100 to the east)
++/** A made-up map m6 with its kept faces, and what step 1 would have kept of them: of face 0 nothing could be judged, of face 1 the second half, of face 2 its first foot and its fifth (so that the three between are in doubt), of the rest all. rise: how much its ground rises to the east. The map's coloured squares and the lidar's outline lie under it as in a real file, its grid about its middle (bare: both empty). -> the folder's files */
++export function madeUp(d, seed = 5001, level = .54, { rise = .05, bare = false } = {}) {
++  const T = yard(seed).T, mid = [1234.5, -678.25]; for (let i = 0; i < T.hdr.n; i++) { const c = { 1: [88, 104, 62], 8: [196, 178, 150], 2: [52, 84, 40] }[T.col[i * 4 + 3]] || [120, 110, 100], k = .8 + .4 * ((i * 7919) % 97) / 97; for (let j = 0; j < 3; j++) T.col[i * 4 + j] = Math.min(255, c[j] * k); T.pos[i * 3 + 2] += Math.round(T.pos[i * 3] * rise); }
 +  const K = drawnFaces(findFaces(T), level), F = JSON.parse(asFile(K, level)).faces, feet = F.map((f) => [...f.plate].map((v, j) => (v === '1' ? j : -1)).filter((j) => j >= 0)), all = feet.flat().length;
 +  const P = (i, j) => { const f = F[i], u = f.from + (j + .5) * 12; return [0, 1].map((k) => +((f.p[k] + f.t[k] * u) * .0254 + mid[k]).toFixed(2)); }, no = [feet[0], feet[1].slice(feet[1].length >> 1), [feet[2][0], feet[2][4]]];
++  const G = T.hdr.grid, under = [new Uint8Array(G.w * G.h).fill(1), new Uint8Array(G.w * G.h)], lay = (f, lo, hi, g, v) => { for (let u = f.a; u <= f.b; u += 6) for (let s = lo; s <= hi; s += 6) under[g][(Math.floor((f.p[1] + f.t[1] * u - f.t[0] * s) / 12) - G.j0) * G.w + Math.floor((f.p[0] + f.t[0] * u + f.t[1] * s) / 12) - G.i0] = v; }; lay(F[1], 18, 150, 0, 5); lay(F[1], -150, -18, 0, 11); for (const f of F) lay(f, -12, 12, 0, 8); lay(F[1], -120, 12, 1, 1);      // turf, by a wall paving and a pool, built at the walls' feet, and a building of the lidar's
++  const grid = { ...G, i0: G.i0 + Math.round(mid[0] / G.cellM), j0: G.j0 + Math.round(mid[1] / G.cellM) };
 +  const where = no.map((J, i) => ({ what: 'not judged', face: i, ft: J.length, of: feet[i].length, sort: 'x', from: P(i, J[0]), to: P(i, J.at(-1)) })), un = no.flat().length;
 +  mkdirSync(join(d, 'kept/faces'), { recursive: true }); const at = { cloud: join(d, 'm6.bin'), judged: join(d, 'judged.json'), kept: join(d, 'kept'), out: join(d, 'out') };
-+  writeFileSync(at.cloud, write(T, { middle: mid, planes: [], at: '2027-01-02T00:00:00Z' })); writeFileSync(join(d, 'kept/faces/m6-faces.json'), asFile(K, level)); writeFileSync(join(d, 'kept/faces/told.json'), JSON.stringify({ maps: { m6: { level, faces: F.length, feet: all, alone: 0 } } }));
-+  const J = { word: 'x', maps: { m6: { level, faces: F.length, drawn: all, seen: all - un, off: [1.8, 3.3, 10], share: { words: .02, bench: .034 }, where } } }; writeFileSync(at.judged, JSON.stringify(J).replace('"word"', '"bad":NaN,"word"')); return { ...at, T, F, J, all, un, feet };
++  writeFileSync(at.cloud, write(T, { middle: mid, grid, planes: [], at: '2027-01-02T00:00:00Z' }, bare ? null : under)); writeFileSync(join(d, 'kept/faces/m6-faces.json'), asFile(K, level)); writeFileSync(join(d, 'kept/faces/told.json'), JSON.stringify({ maps: { m6: { level, faces: F.length, feet: all, alone: 0 } } }));
++  const J = { word: 'x', maps: { m6: { level, faces: F.length, drawn: all, seen: all - un, off: [1.8, 3.3, 10], every: [all - un, 1.9, 4.2, 10], share: { words: .02, bench: .034 }, where } } }; writeFileSync(at.judged, JSON.stringify(J).replace('"word"', '"bad":NaN,"word"')); return { ...at, T, F, J, all, un, feet, under };
 +}
 +/** The store, stood in for */
 +export const store = (files = {}) => { const m = new Map(Object.entries(files).map(([k, b], i) => [k, { bytes: Buffer.from(b), etag: `f${i}` }])); let n = 0; return { m, get: async (k) => { const o = m.get(k); return o ? { ...o, body: new Response(o.bytes).body, size: o.bytes.length } : null; }, put: async (k, v) => { const o = { bytes: Buffer.from(typeof v === 'string' ? v : new Uint8Array(v)), etag: `e${++n}` }; m.set(k, o); return o; } }; };
@@ -471,6 +528,11 @@ index 00000000..666b19f6
 +    const shot = async (n) => { await p.waitForTimeout(900); if (pics) { mkdirSync(pics, { recursive: true }); await p.screenshot({ path: join(pics, `${n}.png`) }); } return p.locator('#stage canvas').screenshot(); }, text = (s) => p.locator(s).textContent(), kept = () => JSON.parse(R2.m.get('eyes/second/walls-said.json')?.bytes || '{"answers":[]}').answers;
 +    await p.goto(`http://localhost:${srv.address().port}/walls.html?lot=second`); await p.waitForFunction(() => /You see the walls/.test(document.querySelector('#flip').textContent), null, { timeout: 60000 }).catch(async () => { throw new Error(`the page stands at "${await text('#status')}", "${await text('#flip')}": ${bad.join(' | ')}`); });
 +    const on = await shot('1-walls'); const low = await p.evaluate(() => [document.querySelector('#foot').getBoundingClientRect().bottom, document.documentElement.scrollWidth]); assert.ok(low[0] <= 844 && low[1] <= 390, `all of it is on the phone at once: ${low}`);
++    assert.match(await text('#what'), /half stand within 2 in of its walls, 8 of 10 ft within about 5 in; 4 ft in 100 had no wall/);
++    // the map's coloured squares and the lidar's outline are in the file and not in the picture: a file without them gives the same one. And it would show: with the line that puts them out taken away it does not
++    { const ready = () => p.waitForFunction(() => /You see the walls/.test(document.querySelector('#flip').textContent), null, { timeout: 60000 }), at = 'eyes/second/walls-m6a.bin', full = R2.m.get(at), e = mkdtempSync(join(tmpdir(), 'walls-')), js = readFileSync(join(pub, 'together-walls.js'), 'utf8'), line = 'Y.floor.visible = Y.lidar.visible = false;'; assert.ok(Y.under.every((u) => u.some((v) => v)) && js.includes(line));
++      try { madeUp(e, 5001, .54, { bare: true }); R2.m.set(at, { ...full, bytes: readFileSync(join(e, 'm6.bin')) }); } finally { rmSync(e, { recursive: true, force: true }); } assert.ok(!R2.m.get(at).bytes.equals(full.bytes)); await p.reload(); await ready(); assert.ok((await shot('1-bare')).equals(on), 'something flat lies under the yard'); R2.m.set(at, full);
++      await p.route('**/together-walls.js', (r) => r.fulfill({ contentType: 'text/javascript', body: js.replace(line, '') })); await p.reload(); await ready(); assert.ok(!(await shot('1-with-the-sheets')).equals(on), 'the squares would be seen'); await p.unroute('**/together-walls.js'); await p.reload(); await ready(); assert.ok((await shot('1-again')).equals(on)); }
 +    await p.tap('#flip'); const off = await shot('2-dots'); assert.ok(!on.equals(off)); await p.tap('#flip'); assert.ok((await shot('3-back')).equals(on), 'on again is the same picture');
 +    await p.tap('#next'); await shot('4-first'); assert.match(await text('#pick-say'), /^Wall 1 of \d+: \d+ ft, 0 of them checked/); for (let i = 0; i < 2; i++) await p.tap('#next'); await shot('5-third'); await p.tap('#flip'); await shot('6-third-dots'); await p.tap('#flip');
 +    // a tap on the stage picks the wall it is on: the middle of the picture, for the last flight ended before one

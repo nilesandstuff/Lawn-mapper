@@ -11,7 +11,7 @@ index b9cc21c3..1f8ebb4a 100644
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index d539bd2d..abaaf66a 100644
+index d539bd2d..a6edf8bf 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -8547,3 +8547,113 @@ GUESSES: the faint dots 70, several 15: the word missed, the cause right. Larger
@@ -45,20 +45,20 @@ index d539bd2d..abaaf66a 100644
 +| the same, only where what hides it is within a foot | the lean hardly mended: 2.1 to 4.0 to 1 |
 +| over, too, from its own side only | even, but by finding less: of the strays over, 10 in 100 found in place of 53 |
 +| no names asked, no foot's limit | as good on a lawn; decks, pits and low plants suffer |
-+| THE ONE BUILT: all round, by name, under a foot | 3.4 to 6.7 to 1 became 1.1 to 3.1 (19 kinds of yard); strays under found, 9 to 29 in 100 before, 38 to 58 after |
++| THE ONE BUILT: all round, by name, under a foot | the counts over to under, 3.6 to 6.8 to 1, became 1.1 to 3.1 (33 yards of ten kinds); strays under found, 9 to 29 in 100 before, 38 to 58 after |
 +THE THREE SIDES and the limit are there for kerbs, steps and pits: their edge is ground, but on one or two sides of the dot, or far over it.
 +
 +#### (3) WHAT IS MADE, AND THE WAY BACK
-+Two maps in one run, alike but for the word. `asked` on both prints 6.71's own judge. `even-why` prints E2 to E4. The header of the 3D file says `even`. Off, every byte is today's (held by a test on drawn walks, against the code as it was before this too). If it ever goes live, TUNE_OLD `groundeven` takes it back.
++Two maps in one run, alike but for the word. `asked` on both prints 6.71's own judge. `even-why` prints E2 to E4. The header of the 3D file says `even`. Off, every byte is today's: `ground_even_yard.py whole` makes surfaces.py's own drawn walks with the word off, on and turned back (half a minute, by hand, in no workflow), and once the code as it was before this was run beside it, with today's words and with eight more: nothing differed. If it ever goes live, TUNE_OLD `groundeven` takes it back.
 +
 +#### (4) THE BARS, FROZEN
 +| bar | must | why |
 +|---|---|---|
 +| E0 nothing else | the map's other files the same; of the dots that are not ground dots none lost, none with another share | the code's own promise; missing it is a fault, not a result |
 +| E1 alike | the rate of doubting over, against under, for dots 3 to 12 in off their square foot's middle: 0.75 to 1.33, and nearer 1 than without | the question itself. Rates, for the counts carry how many lie over at all. Both lots stand at 1.3 to 1.8 today |
-+| E2 really low | each walk left out in turn, its own ground the floor: of the newly doubted, the share lying 4 in or more UNDER it at least 0.9 of the share of today's doubted-for-over lying 4 in or more OVER it; 1,000 dots each | the new doubt is to be as good as the old one. Right rule on 16 yards: 0.95 to 1.12 |
++| E2 really low | each walk left out in turn, its own ground the floor: of the newly doubted, the share lying 4 in or more UNDER it at least 0.9 of the share of today's doubted-for-over lying 4 in or more OVER it; 1,000 dots each | the new doubt is to be as good as the old one. Right rule on 24 yards: 0.88 to 1.14, one of them under the bar |
 +| E3 more than being low (THE NULL) | the newly doubted are 4 in or more under the left-out walk's floor at least 5 points in 100 oftener than dots as low, by the inch, and NOT doubted; so in two thirds of the walks left out | else the rule says no more than "it is low", which needs no asking. Yards: 9 to 24 points |
-+| E4 low ground kept, by a walk left out | of dots within 3 in of its floor in a hollow or at the foot of a step (6 in), doubted: 5 points more at most; 1,000 dots | a look over a lip is the one way this rule can do harm. Yards: 1.5 to 4.0 |
++| E4 low ground kept, by a walk left out | of dots within 3 in of its floor in a hollow or at the foot of a step (6 in), doubted: 5 points more at most; 1,000 dots | a look over a lip is the one way this rule can do harm. Yards: 1.2 to 4.0 |
 +| E5 cover | square feet with a ground dot drawn whole: 99% or more of without | the view is not to get holes |
 +| E6 off the twin | ground dots drawn whole, off the twin's ground: at 80 in 100 no more than 0.13 in farther, at 50 and 95 no more than 0.2 | 0.13 is its own chance (6.126) |
 +| E7 low ground kept, by the twin | as E4, the twin's ground the floor: 5 points more at most; 1,000 dots | E4's walks can smooth a hollow away; the twin is another witness |
@@ -68,7 +68,7 @@ index d539bd2d..abaaf66a 100644
 +
 +E9 IS HALF BLIND HERE, said before: its judge knows "there" and "seen past", never "under my ground". A dot rightly doubted for lying low counts there as "there". So the word can only narrow it (drawn yards: under a quarter 38 to 45 in 100 and 34 to 45, half or more unmoved). The first lot had 18 points when 6.71 was read, so it may miss there though the rule is right. What then: (5).
 +
-+THE OTHER NULL, BY LOT: on the yards, looks refusing by lot in place of by their ground. It never passed E1 or E5, and failed E2 in 6 of 16. MIND: it passed E2 to E4 together in 10 of 16. So those three alone do not prove this rule; E1 and E5 are needed beside them. "Any ground about, from any side" failed E4 in 9 of 16.
++THE OTHER NULL, BY LOT: on the yards, looks refusing by lot in place of by their ground. It never passed E1 or E5, and failed E2 in 10 of 24. MIND: it passed E2 to E4 together in 14 of 24. So those three alone do not prove this rule; E1 and E5 are needed beside them. "Any ground about, from any side" failed E4 in 11 of 24.
 +
 +#### (5) WHAT EACH OUTCOME DOES
 +| outcome | then |
@@ -86,7 +86,7 @@ index d539bd2d..abaaf66a 100644
 +
 +#### (6) WHAT BECOMES OF 6.122's D4 (the floor standing 0.31 in higher as one surface, bar 0.3)
 +THIS IS A NEW MAP AND NOT A SECOND TRY OF THE OLD ONE. 6.122's word on nj4 stands. The SAME bars of 6.122, none moved, are asked anew of a map made with the word, and of its twin map made without.
-+- D4 GETS SMALLER BY THE MAKING. Low dots that go faint no longer pull the bold ones' middle down, and D4 is the distance of that middle from the surface. On the yards the whole dots came up by 0.13 to 0.24 in, whatever was right. So D4 HOLDING IS NO PROOF THE ASKING IS RIGHT. The proof is E2, E3, E4 and E7, whose witnesses are a walk left out and the twin's shape. They are read FIRST.
++- D4 GETS SMALLER BY THE MAKING. Low dots that go faint no longer pull the bold ones' middle down, and D4 is the distance of that middle from the surface. On the yards the whole dots came up by 0.12 to 0.28 in, whatever was right. So D4 HOLDING IS NO PROOF THE ASKING IS RIGHT. The proof is E2, E3, E4 and E7, whose witnesses are a walk left out and the twin's shape. They are read FIRST.
 +| ge1, with the word | then |
 +|---|---|
 +| (5)'s bars hold on both lots, and all of 6.122's bars hold on ge1, step 0 on the first lot's | the page's choice "one surface" comes back, off by default, only for a file whose header says `even` |
@@ -121,7 +121,7 @@ index d539bd2d..abaaf66a 100644
 +
 +#### (10) WHAT IT CANNOT SAY, AND WHAT WAS NOT CHECKED
 +- No real walk, picture or 3D file was opened. That cells named ground are many enough round a dot on a real lawn is a GUESS from the code.
-+- Right rule, 16 yards of this kind: E2, E3, E4 and E5 held in all; E1 in 9 when it still asked only 1.5 to 1 (it asks 1.33 since, so in fewer). Those yards began at 2.8 to 8.6 to 1, the lots at 1.3 to 1.8. E1 was tightened for that reason, before any run.
++- THE RIGHT RULE MISSES E1 ON MOST YARDS: of 24 it held in 5, and in 12 at the 1.5 first asked. Those yards began at 2.8 to 10.7 to 1, the lots at 1.3 to 1.8, so 1.5 would have asked the lots for next to nothing; it was tightened before any run. E3, E4 and E5 held in all 24, E2 in 23. E2's 0.9 and E3's 5 points were set after seeing 4 of those yards (0.8 and 10 at first); so the yards do not prove those two bars, they made them.
 +- DEPTH THAT SMOOTHS HOLLOWS IS THE WEAK SPOT. On the second reader's yards with such depth, all walks alike, true low ground doubted rose from 9 to 20 and from 14 to 26 in 100, mostly in hollows, and E4 did not see it (the left-out walk smooths them too). E7 is the guard, and only on the second lot.
 +- Two walks whose floors stand 5 or 6 in apart: the lower one's true ground is doubted more than today, as the higher one's always was. This makes the two alike; it does not say which is right. `own-heights` takes off slow differences after the asking, not before it. Asking at the heights it gives would be a section of its own.
 +- "Nobody else looked" shrinks a little, always towards doubt.
