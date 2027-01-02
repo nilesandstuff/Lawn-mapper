@@ -186,14 +186,14 @@ index 00000000..3c3b6851
 +console.log('wall-faces-judge.test.js: ok');
 diff --git a/scan/tools/wall-faces-lay.mjs b/scan/tools/wall-faces-lay.mjs
 new file mode 100644
-index 00000000..75d22143
+index 00000000..9eff1ec4
 --- /dev/null
 +++ b/scan/tools/wall-faces-lay.mjs
 @@ -0,0 +1,35 @@
 +/**
 + * THE KEPT FACES LAID ON THE VERY FILE THEY WERE FOUND IN, for step 1's judge (core session, 2027-01-02; docs/TWIN-TUNING.md 6.127 (8)). Nothing is found anew and no number is set here: the faces are those step 0 kept (wall-faces.mjs read), and how dots are laid on them is scan/public/wall-faces.js lay().
 + *
-+ *   node scan/tools/wall-faces-lay.mjs <name>-faces.json <mapcloud.bin> <out>      <out>.json: each face, its full squares and how far it steps at an open joint (in); <out>.bin: of each dot what lay() made of it (one byte), then the face it was laid on (two)
++ *   node scan/tools/wall-faces-lay.mjs <name>-faces.json <mapcloud.bin> <out>      <out>.json: each face, its full squares and how far it steps at an open joint (in), and how many such joints there are; <out>.bin: of each dot what lay() made of it (one byte), then the face it was laid on (two)
 + *
 + * The step is not in the kept file, for a page has no use for it: it is measured again between the faces' ends by joints()' own test. The file rounds a place to .1 in, so a step within .15 in of the bar is told by what joints() left behind: the last foot of both faces is not drawn.
 + * A file that holds the walk kept unread is refused, and so is one that is no map's.
@@ -203,19 +203,19 @@ index 00000000..75d22143
 +import * as W from '../public/wall-faces.js';
 +import { leftWalks, readDots } from './ground-sheet.mjs';
 +
-+/** each face's greatest step at a joint left open, in; 0 none (wall-faces.js joints(), on faces that are drawn already) */
++/** step: each face's greatest step at a joint left open, in; 0 none. joints: how many such joints there are (in a chain of three faces the middle one steps at both ends: three faces, two joints). wall-faces.js joints(), on faces that are drawn already */
 +export function steps(K, R = W.RULE, near = .15) {
-+  const S = K.map(() => 0), last = (f, e) => f.plate[e === 'a' ? 0 : f.plate.length - 1];
-+  K.forEach((f, i) => K.forEach((g, j) => { const d = f.t[0] * g.t[0] + f.t[1] * g.t[1]; if (j <= i || Math.abs(d) < .94) return;
++  const S = K.map(() => 0); let joints = 0; const last = (f, e) => f.plate[e === 'a' ? 0 : f.plate.length - 1];
++  K.forEach((f, i) => K.forEach((g, j) => { const d = f.t[0] * g.t[0] + f.t[1] * g.t[1]; if (j <= i || Math.abs(d) < .94) return; let met = false;
 +    for (const e of ['a', 'b']) for (const h of ['a', 'b']) { const x = g.p[0] + g.t[0] * g[h] - f.p[0] - f.t[0] * f[e], y = g.p[1] + g.t[1] * g[h] - f.p[1] - f.t[1] * f[e], u = x * f.t[0] + y * f.t[1], v = Math.abs(x * f.t[1] - y * f.t[0]);
-+      if (Math.abs(u) > 30 || v > R.same || (e === 'a') === (h === 'a' === d > 0) || !(Math.abs(v - R.joint) <= near ? !last(f, e) && !last(g, h) : v > R.joint)) continue; S[i] = Math.max(S[i], v, R.joint + .01); S[j] = Math.max(S[j], v, R.joint + .01); } }));
-+  return S;
++      if (Math.abs(u) > 30 || v > R.same || (e === 'a') === (h === 'a' === d > 0) || !(Math.abs(v - R.joint) <= near ? !last(f, e) && !last(g, h) : v > R.joint)) continue; met = true; S[i] = Math.max(S[i], v, R.joint + .01); S[j] = Math.max(S[j], v, R.joint + .01); } joints += met; }));
++  return { step: S, joints };
 +}
 +
 +export function layKept(kept, file) {
 +  const o = JSON.parse(readFileSync(kept, 'utf8')); if (o.v !== 1 || !Array.isArray(o.faces) || !(o.level === null || o.level > 0) || (o.level === null && o.faces.length)) throw new Error('NOT KEPT FACES: this is no file of step 0');
 +  const T = readDots(file); leftWalks(T, []); const K = W.fromFile(o), S = steps(K), { on, to } = W.lay(T, K);
-+  return { n: T.hdr.n, on, to, told: { level: o.level, n: T.hdr.n, faces: K.map((f, i) => ({ p: f.p, t: f.t, a: f.a, b: f.b, from: f.from, lean: f.lean, alone: f.alone, plate: [...f.plate].join(''), step: S[i], nt: f.nt, full: [...f.full].join('') })) } };
++  return { n: T.hdr.n, on, to, told: { level: o.level, n: T.hdr.n, joints: S.joints, faces: K.map((f, i) => ({ p: f.p, t: f.t, a: f.a, b: f.b, from: f.from, lean: f.lean, alone: f.alone, plate: [...f.plate].join(''), step: S.step[i], nt: f.nt, full: [...f.full].join('') })) } };
 +}
 +
 +if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
@@ -227,10 +227,10 @@ index 00000000..75d22143
 +}
 diff --git a/scan/tools/wall_faces_judge.py b/scan/tools/wall_faces_judge.py
 new file mode 100644
-index 00000000..c5e2fee2
+index 00000000..c85e3f19
 --- /dev/null
 +++ b/scan/tools/wall_faces_judge.py
-@@ -0,0 +1,328 @@
+@@ -0,0 +1,363 @@
 +#!/usr/bin/env python3
 +"""
 +WALLS DRAWN AS FACES, STEP 1: THE FACES STEP 0 KEPT, HELD ONCE TO THE CLEAN TWIN (core session, 2027-01-02; the rule, its bars and its table, fixed before: docs/TWIN-TUNING.md 6.127 (4); how each bar is counted: 6.127 (8)). Bench only, the second lot only: a print, no map and no page changes by it.
@@ -266,7 +266,7 @@ index 00000000..c5e2fee2
 +F = ("F1", "F2", "F3", "F4", "F5", "F6")
 +SAID = {True: "HOLDS", False: "FAILS", None: "NOT TOLD"}
 +WALL, PLANT, BUILT, THING, AIR, TURNED, UNSURE, CLOSED, CANNOT = range(9)
-+SORT = {PLANT: "a plant (a trunk or a crown of the twin's)", BUILT: "a wall of the twin's with no building's inside behind it (a fence, a rail, a free wall)", THING: "a thing that stands with open air on both sides (the twin has no name for it: hedge, fence, vehicle)", AIR: "air, seen empty",
++SORT = {PLANT: "a plant (a trunk or a crown of the twin's)", BUILT: "a wall of the twin's with no building's inside behind it (a fence, a rail, a free wall)", THING: "a thing that stands with open air on both sides, or open before it and the twin's own wall behind it (no name for it: hedge, shrub, fence, vehicle)", AIR: "air, seen empty",
 +        TURNED: "by a wall, turned or past its end, where the twin cannot say what stands", UNSURE: "on a wall of the twin's whose place may not judge", CLOSED: "in the lock box, or rubbed out", CANNOT: "where the twin cannot say"}
 +TABLE = {"FLAT": ("THE WALLS ARE NOT FLAT ENOUGH", "stop. No finder can mend it; only better depth or truer walks can"), "CHANCE": ("THE FILE CANNOT TELL A WALL FROM CHANCE", "stop"), "F4": ("NOT TOLD", "no page; the faces the twin could not judge are shown to the owner on the walks' photos"),
 +         "TURNS": ("TURNS ON THE WALKS", "no page; asked again with the next new walk"), "F3": ("IT WALLS WHAT IS NO WALL", "stop"), "F25": ("DRAWN IN THE WRONG PLACE", "stop"), "F16": ("RIGHT, AND NOT WORTH A PAGE", "a row in docs/SMALL-GAINS.md"), "ALL": ("A TRIAL PAGE", "6.127 (6)")}
@@ -368,25 +368,30 @@ index 00000000..c5e2fee2
 +        return out
 +
 +    def near(s, e, n, t):
-+        """Where each foot of plate stands: on a foot of the twin's walls (-1 none; the bench's reach: 36 in off, 6 past an end, 20 degrees turned), and whether it lies by a judged one, turned or past its end"""
-+        R = s.R; x = np.c_[e, n]; who, close = np.full(len(x), -1), np.zeros(len(x), bool); half = 6 * s.scale
++        """Where each foot of plate stands: on a foot of the twin's walls (-1 none; the bench's reach: 36 in off, 6 past an end, 20 degrees turned), and whether it lies by a judged one, turned or past its end. TWO ANSWERS: by the words of (4) ("feet up to 36 in off count here") the nearest wall that MAY JUDGE, where one is in reach; as the bench had it, the nearest of all.
++        A sheet of the twin's that may not judge (glass, a door, a double) so takes no foot from the wall before it by the words"""
++        R = s.R; x = np.c_[e, n]; who, any_, close = np.full(len(x), -1), np.full(len(x), -1), np.zeros(len(x), bool); half = 6 * s.scale
 +        for i in range(len(x)):
 +            v = (x[i] - R["p4"]) / IN; al, d = np.abs((v * R["t"]).sum(1)), np.abs((v * R["n"]).sum(1)); k = np.flatnonzero((al <= half + PAST) & (d <= MOST) & (np.abs(R["t"] @ t[i]) >= LIKE)); close[i] = bool((R["judged"] & (al < half + BY_PAST) & (d < BY)).any())
 +            if len(k):      # (of each face the foot nearest along it; of the faces the one least far off)
-+                k = k[np.lexsort((al[k], R["f"][k]))]; k = k[np.r_[True, R["f"][k][1:] != R["f"][k][:-1]]]; who[i] = k[np.argmin(d[k])]
-+        return who, close
++                k = k[np.lexsort((al[k], R["f"][k]))]; k = k[np.r_[True, R["f"][k][1:] != R["f"][k][:-1]]]; any_[i] = k[np.argmin(d[k])]; k = k[R["judged"][k]] if R["judged"][k].any() else k; who[i] = k[np.argmin(d[k])]
++        return who, any_, close
 +
-+    def what(s, X, y, t):
-+        """What stands at feet of plate that lie on no wall of the twin's. X: in the twin, y its ground there, t (twin, level) along the plate"""
++    def backed(s, x, d):
++        """Does a wall of the twin's that may judge stand behind these places of the map (x), looking out at them? Along d (level) from 36 in on (nearer, and the place is by the wall) to 5 ft, as far as the sides are asked"""
++        R = s.R; k = R["judged"]; N, T, Q = R["n"][k], R["t"][k], R["p4"][k]; d = d / np.linalg.norm(d, axis=1)[:, None]; to = -(d @ N.T); go = ((x[:, None] - Q[None]) * N[None]).sum(2) / np.maximum(to, 1e-9); al = ((x[:, None] + d[:, None] * go[..., None] - Q[None]) * T[None]).sum(2); return ((to > 1e-6) & (go > MOST * IN) & (go <= SIDE[-1] * FT) & (np.abs(al) <= 6 * IN * s.scale)).any(1)
++
++    def what(s, X, y, t, x):
++        """What stands at feet of plate that lie on no wall of the twin's. X: in the twin, y its ground there, t (twin, level) along the plate; x: the same places on the map"""
 +        import tune_dots as TD
 +        m = len(X); out = np.full(m, CANNOT)
 +        if not m:
 +            return out
 +        T = s.W.T; up = np.array([h * FT / s.scale for h in UP]); P = np.repeat(X, len(up), 0); P[:, 1] = np.repeat(y, len(up)) + np.tile(up, m); q = TD.stand(P, s.A, STAND / s.scale, MISS).reshape(m, -1); stands = (q == 1).sum(1) >= 2; out[((q == 2).sum(1) >= 3) & ~stands] = AIR
-+        n = np.c_[-t[:, 2], 0 * t[:, 0], t[:, 0]]; both = np.ones(m, bool)
++        n = np.c_[-t[:, 2], 0 * t[:, 0], t[:, 0]]; side = []
 +        for g in (1, -1):
-+            o = s.open(np.concatenate([X + g * n * d * FT / s.scale for d in SIDE]), np.tile(y, len(SIDE))).reshape(len(SIDE), -1); both &= (o > 0).sum(0) >= 2
-+        out[stands & both] = THING; plant = np.zeros(m, bool)
++            o = s.open(np.concatenate([X + g * n * d * FT / s.scale for d in SIDE]), np.tile(y, len(SIDE))).reshape(len(SIDE), -1); side.append((o > 0).sum(0) >= 2)
++        back = [s.backed(x, -g * (n @ s.W.M[:3, :3].T)[:, :2]) for g in (1, -1)]; out[stands & (side[0] & (side[1] | back[0]) | side[1] & back[1])] = THING; plant = np.zeros(m, bool)
 +        if len(T.T.get("t", {}).get("r", ())) and len(T.T.get("k", {}).get("rin", ())):
 +            plant |= (T.crown_at(P)["say"].reshape(m, -1) == 1).sum(1) >= 2
 +        if len(T.T.get("t", {}).get("r", ())):
@@ -405,6 +410,30 @@ index 00000000..c5e2fee2
 +        K = json.load(open(f"{d}/o.json")); b = np.fromfile(f"{d}/o.bin", np.uint8); n = K["n"]; assert len(b) == 3 * n; K["on"], K["to"] = b[:n], b[n:].view("<i2"); return K
 +
 +
++def lines(fs):
++    """The faces in lines: one goes on in the next where their ends meet as joints() has it (wall-faces.js: 30 in along, 36 aside, 20 degrees), however much they step; each end goes on once, the nearest first -> [[(face, laid the other way about)]]"""
++    E = []
++    for i, f in enumerate(fs):
++        for j, g in enumerate(fs[:i]):
++            t, v = (np.array(z["t"], float) for z in (f, g)); c = t @ v
++            for e in "ab":
++                for h in "ab":
++                    x = np.array(g["p"]) + v * g[h] - np.array(f["p"]) - t * f[e]; al, d = abs(x @ t), abs(x[0] * t[1] - x[1] * t[0])
++                    if abs(c) >= LIKE and al <= 30 and d <= MOST and (e == h) == (c < 0):
++                        E.append((float(np.hypot(al, d)), (i, e), (j, h)))
++    to, out, done = {}, [], set()
++    for _, a, b in sorted(E):
++        if a not in to and b not in to:
++            to[a], to[b] = b, a
++    for i in sorted(range(len(fs)), key=lambda i: (i, "a") in to and (i, "b") in to):      # (an open end first; what is left goes round)
++        at, line = (i, "b" if (i, "a") in to and (i, "b") not in to else "a"), []
++        while at and at[0] not in done:
++            done.add(at[0]); line.append((at[0], at[1] == "b")); at = to.get((at[0], "ab"[at[1] == "a"]))
++        if line:
++            out.append(line)
++    return out
++
++
 +def count(name, K, D, s, say=say):
 +    """Every number of one map's faces against the twin, by the bench's count and by the words'"""
 +    import tune_dots as TD
@@ -413,36 +442,41 @@ index 00000000..c5e2fee2
 +    if fs and sum("1" in f["full"] for f in fs) < len(fs) / 2:
 +        raise SystemExit(f"{name}: most of the kept faces have no dots on them in this file: they are another map's. NOTHING IS READ")
 +    c = [(i, j, f["from"] + (j + .5) * 12) for i, f in enumerate(fs) for j, v in enumerate(f["plate"]) if v == "1"]; who, foot = (np.array([v[q] for v in c], int) for q in (0, 1)); u = np.array([v[2] for v in c], float); p, t = (np.array([fs[i][q] for i in who], float).reshape(-1, 2) for q in ("p", "t")); P = (p + t * u[:, None]) * IN + mid; m = len(P)
-+    on, close = s.near(P[:, 0], P[:, 1], t); g = np.flatnonzero(np.isin(D["used"], (1, 2, 3)) & (D["over"] < 255)); floor = np.zeros(m)
++    on, any_, close = s.near(P[:, 0], P[:, 1], t); g = np.flatnonzero(np.isin(D["used"], (1, 2, 3)) & (D["over"] < 255)); floor = np.zeros(m)
 +    if m:      # (the file's own ground there: what its dots say they stand over)
 +        i = cKDTree(D["P"][g, :2]).query(P, k=min(25, len(g)))[1].reshape(m, -1); floor = np.median(D["P"][g, 2][i] - D["over"][g][i] * .1, 1)
-+    X = TD.laid(dict(P=np.c_[P, floor]), W.M, at); q = TD.laid(dict(P=np.c_[P + t * FT, floor]), W.M, at) - X; q[:, 1] = 0; q /= np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]; kind = np.full(m, CANNOT); k = np.flatnonzero(on < 0); kind[k] = s.what(X[k], X[k, 1], q[k]); k = np.flatnonzero(on >= 0); w = on[k]
-+    kind[k] = np.where(R["lock"][w], CLOSED, np.where(R["none"][w], BUILT, np.where(R["judged"][w], WALL, UNSURE))); kind[(kind == CANNOT) & close] = TURNED
-+    k = np.flatnonzero(kind == WALL); w = on[k]; d = np.full(m, np.nan); d[k] = s.off(R["f"][w], R["cu"][w], P[k, 0], P[k, 1], 4 * FT); C, T = W.T.T["c"], W.T.T["f"]
-+    for i in k[np.isnan(d[k])]:      # (no face of the twin's at 4 ft just there: the nearest height of that foot that has one)
-+        d[i] = next(v for h in np.argsort(np.abs(np.arange(.5, 40) - 4)) + .5 for v in s.off(R["f"][on[i:i + 1]], R["cu"][on[i:i + 1]], P[i:i + 1, 0], P[i:i + 1, 1], h * FT) if np.isfinite(v))
-+    best = {}
-+    for i in k:
-+        if abs(d[i]) < abs(d[best.get(on[i], i)]) or on[i] not in best:
-+            best[on[i]] = i
-+    o = np.array(list(best.values()), int); off = np.abs(d[o]); face = R["f"][on[o]]; walls = np.unique(face); r.update(level=K["level"], faces=len(fs), drawn=m, reach=len(off) / s.ft, ft=len(off), walls=len(walls), off=np.percentile(off, (50, 80, 95)).tolist() if len(off) else None, over=float((off > TWELVE).mean()) if len(off) else None)
++    X = TD.laid(dict(P=np.c_[P, floor]), W.M, at); q = TD.laid(dict(P=np.c_[P + t * FT, floor]), W.M, at) - X; q[:, 1] = 0; q /= np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]; k = np.flatnonzero(on < 0); none = np.full(m, CANNOT); none[k] = s.what(X[k], X[k, 1], q[k], P[k, :2]); C = W.T.T["c"]; V = {}
++
++    def place(on):
++        """Each foot's sort, how far off its wall it stands, and F1 and F2 of it, each foot of plate on the wall `on`"""
++        kind = none.copy(); k = np.flatnonzero(on >= 0); w = on[k]; kind[k] = np.where(R["lock"][w], CLOSED, np.where(R["none"][w], BUILT, np.where(R["judged"][w], WALL, UNSURE))); kind[(kind == CANNOT) & close] = TURNED
++        k = np.flatnonzero(kind == WALL); w = on[k]; d = np.full(m, np.nan); d[k] = s.off(R["f"][w], R["cu"][w], P[k, 0], P[k, 1], 4 * FT); best = {}
++        for i in k[np.isnan(d[k])]:      # (no face of the twin's at 4 ft just there: the nearest height of that foot that has one)
++            d[i] = next(v for h in np.argsort(np.abs(np.arange(.5, 40) - 4)) + .5 for v in s.off(R["f"][on[i:i + 1]], R["cu"][on[i:i + 1]], P[i:i + 1, 0], P[i:i + 1, 1], h * FT) if np.isfinite(v))
++        for i in k:
++            if abs(d[i]) < abs(d[best.get(on[i], i)]) or on[i] not in best:
++                best[on[i]] = i
++        o = np.array(list(best.values()), int); off = np.abs(d[o]); n = np.bincount(kind, minlength=9); return kind, d, o, dict(reach=len(off) / s.ft, ft=len(off), walls=len(np.unique(R["f"][on[o]])), off=np.percentile(off, (50, 80, 95)).tolist() if len(off) else None, over=float((off > TWELVE).mean()) if len(off) else None, sorts=n.tolist(), false=int(n[PLANT] + n[BUILT] + n[THING] + n[AIR]))
++    old, *_, V["bench"] = place(any_); kind, d, o, V["words"] = place(on); off = np.abs(d[o]); face = R["f"][on[o]]; walls = np.unique(face); k = np.flatnonzero(kind == WALL); r.update(level=K["level"], faces=len(fs), drawn=m, other=int((any_ != on).sum()), ways=V, **V["words"])
 +    a = np.abs(d[k]); r["every"] = [len(a)] + (np.percentile(a, (50, 80, 95)).tolist() if len(a) else [])
 +    if len(off):
 +        z = np.random.default_rng(6127); each = [off[face == i] for i in walls]; L = [np.concatenate([each[i] for i in z.integers(0, len(each), len(each))]) for _ in range(TIMES)]; r["bad"] = np.percentile([np.percentile(v, 80) for v in L], (10, 50, 90)).tolist(); r["over6"] = float((off > 6).mean())
-+    n = np.bincount(kind, minlength=9); false = n[PLANT] + n[BUILT] + n[THING] + n[AIR]; r["sorts"] = n.tolist(); seen = n[WALL] + false; r.update(false=int(false), seen=int(seen), share=dict(words=float(false / seen) if seen else None, bench=float((false + n[TURNED]) / (seen + n[TURNED] + n[UNSURE])) if seen + n[TURNED] + n[UNSURE] else None), judged=float(seen / m) if m else None)
-+    bad = np.isin(kind, (PLANT, BUILT, THING, AIR, TURNED)); r["stretches"] = []; r["where"] = []; xy = lambda j: [round(float(v), 2) for v in P[j]]  # noqa: E731
-+    for i in range(len(fs)):      # (a false stretch runs on over feet that are not drawn or not judged, and ends at a foot that stands on a wall)
++    n, e = V["words"]["sorts"], V["bench"]["sorts"]; seen = n[WALL] + r["false"]; told_ = m - e[CANNOT] - e[CLOSED]; r.update(seen=int(seen), share=dict(words=r["false"] / seen if seen else None, bench=(V["bench"]["false"] + e[TURNED]) / told_ if told_ else None), harsh=(V["bench"]["false"] + e[TURNED] + e[CANNOT]) / (m - e[CLOSED]) if m > e[CLOSED] else None, judged=float(seen / m) if m else None)
++    bad = np.isin(kind, (PLANT, BUILT, THING, AIR, TURNED)) | np.isin(old, (PLANT, BUILT, THING, AIR, TURNED)); stop = (kind == WALL) & ~bad; kind_ = np.where(np.isin(kind, (WALL, UNSURE)), old, kind); r["stretches"] = []; r["where"] = []; xy = lambda j: [round(float(v), 2) for v in P[j]]  # noqa: E731
++    for line in lines(fs):      # A FALSE STRETCH, by its length on the ground from its first false foot to its last: over feet not drawn and not judged, and on over the next face of the same line; a foot that stands on a wall ends it
 +        run = []
-+        for j in [*np.flatnonzero(who == i), -1]:
-+            if j >= 0 and kind[j] != WALL:
++        for j in [*(j for i, turned in line for j in np.flatnonzero(who == i)[::-1 if turned else 1]), -1]:
++            if j >= 0 and not stop[j]:
 +                run += [j] if bad[j] else []; continue
-+            if len(run) > STRETCH:
-+                v = np.bincount(kind[run], minlength=9); r["stretches"].append((len(run), int(np.argmax(v)))); r["where"].append(dict(what="false", face=i, ft=len(run), sort=SORT[int(np.argmax(v))], **{"from": xy(run[0]), "to": xy(run[-1])}))
++            long = 1 + sum(float(np.hypot(*(P[b] - P[a]))) / FT for a, b in zip(run, run[1:])) if run else 0
++            if round(long, 1) > STRETCH:
++                v = int(np.argmax(np.bincount(kind_[run], minlength=9))); r["stretches"].append((round(long, 1), len(run), v)); r["where"].append(dict(what="false", faces=sorted({int(who[q]) for q in run}), long=round(long, 1), ft=len(run), sort=SORT[v], **{"from": xy(run[0]), "to": xy(run[-1])}))
 +            run = []
++    for i in range(len(fs)):
 +        j = np.flatnonzero((who == i) & (kind > AIR))
 +        if len(j):
 +            r["where"].append(dict(what="not judged", face=i, ft=len(j), of=int((who == i).sum()), sort=SORT[int(np.argmax(np.bincount(kind[j], minlength=9)))], **{"from": xy(j[0]), "to": xy(j[-1])}))
-+    st = sum(f["step"] > STEP for f in fs); r.update(stepped=st, steps=st / 2); al = np.array([bool(fs[i]["alone"]) for i in who], bool); r["alone"] = [int((al & (kind == WALL)).sum()), int((al & bad).sum()), int((al & ~bad & (kind != WALL)).sum())]
++    st = sum(f["step"] > STEP for f in fs); r.update(stepped=st, steps=st / 2, joints=int(K["joints"])); al = np.array([bool(fs[i]["alone"]) for i in who], bool); r["alone"] = [int((al & (kind == WALL)).sum()), int((al & bad).sum()), int((al & ~bad & (kind != WALL)).sum())]
 +    r["each"] = []
 +    for i in walls:      # each wall found: feet of it, how far off in the middle, and the turn and the lean of the face that holds the most of it against the wall's own
 +        j = o[face == i]; v = on[j[0]]; h = np.bincount(who[j]).argmax(); ft = fs[h]; c = float(np.dot(ft["t"], R["t"][v])); z = float(np.cross(np.r_[R["t"][v], 0], np.r_[ft["t"], 0])[2]); ln = ft["lean"] * float(np.dot((ft["t"][1], -ft["t"][0]), R["n"][v])) - R["lean"][v]; r["each"].append((len(j), int((R["judged"] & (R["f"] == i)).sum()), float(np.median(d[j])), float(np.degrees(np.arctan2(z * np.sign(c), abs(c)))), 96 * ln))
@@ -482,8 +516,8 @@ index 00000000..c5e2fee2
 +    """Each bar by the bench's count, by the words', and by both: True, False, or None where there is nothing to tell it by"""
 +    B, out = BARS, {}
 +    for way in ("bench", "words"):
-+        E = r["eye"][way]; e = E["here"][0]; v = dict(F1=r["reach"] >= B["reach"] and r["walls"] >= B["walls"] if r["drawn"] else None, F2=r["off"][0] <= B["at50"] and r["off"][1] <= B["at80"] and r["over"] <= B["over"] if r["off"] else None, F3=r["share"][way] <= B["nowall"] if r["share"][way] is not None else None, F4=r["judged"] >= B["judged"] if r["drawn"] else None)
-+        v["F5"] = r["steps"] <= B["joints"] * (max(10, r["walls"]) if way == "bench" else r["walls"]) if r["walls"] else None; v["F6"] = e[3] >= B["today"] * e[0] and e[3] >= B["sure"] * e[1] and e[3] >= B["faint"] * e[2] if E["squares"] else None; out[way] = v
++        E, p = r["eye"][way], r["ways"][way]; e = E["here"][0]; v = dict(F1=p["reach"] >= B["reach"] and p["walls"] >= B["walls"] if r["drawn"] else None, F2=p["off"][0] <= B["at50"] and p["off"][1] <= B["at80"] and p["over"] <= B["over"] if p["off"] else None, F3=r["share"][way] <= B["nowall"] if r["share"][way] is not None else None, F4=r["judged"] >= B["judged"] if r["drawn"] else None)
++        v["F5"] = (r["steps"] <= B["joints"] * max(10, p["walls"]) if way == "bench" else r["joints"] <= B["joints"] * p["walls"]) if p["walls"] else None; v["F6"] = e[3] >= B["today"] * e[0] and e[3] >= B["sure"] * e[1] and e[3] >= B["faint"] * e[2] if E["squares"] else None; out[way] = v
 +    out["both"] = {b: None if None in (x := out["bench"][b], y := out["words"][b]) else x and y for b in F}; return out
 +
 +
@@ -491,14 +525,15 @@ index 00000000..c5e2fee2
 +    """One map's print"""
 +    B, H = BARS, h["both"]; n = r["sorts"]; w = lambda b: f"{SAID[H[b]]}" + ("" if h["bench"][b] == h["words"][b] else f" (by the bench's count alone {SAID[h['bench'][b]]}, by the words of (4) {SAID[h['words'][b]]})")  # noqa: E731
 +    say(f"  {name}: {r['drawn']} ft of plate on {r['faces']} faces, at the level {r['level'] if r['level'] is not None else 'NONE'}" + ("" if rule else "; IN NO RULE") + f". Of it {n[WALL]} ft on walls the twin can judge, {r['false']} where it sees no wall, {r['drawn'] - r['seen']} not judged.")
-+    if r["drawn"]:
-+        o = r["off"] or [None] * 3
-+        say(f"  {name}: F1 REACH: {r['ft']} of the {ft} ft the twin can judge, {pct(r['reach'], B['reach'], True)} in 100 (must: {100 * B['reach']:.0f} or more), on {r['walls']} walls (must: {B['walls']} or more): {w('F1')}.")
-+        say(f"  {name}: F2 PLACE: off the twin's wall at 50 / 80 / 95, in: " + (f"{by(o[0], B['at50'])} / {by(o[1], B['at80'])} / {o[2]:.1f} (must: {B['at50']} or less, {B['at80']:.0f} or less); over 12 in {pct(r['over'], B['over'])} in 100 (must: {100 * B['over']:.0f} or less)" if r["off"] else "no foot on a wall") + f": {w('F2')}." + (f" Told: over 6 in {pct(r['over6'])}; whole walls drawn anew {TIMES} times, the 80 mark at 10 / 50 / 90 of them {' / '.join(f'{v:.1f}' for v in r['bad'])}; every foot of plate, where two faces hold one foot both, {r['every'][0]} ft, {' / '.join(f'{v:.1f}' for v in r['every'][1:])}." if r["off"] else ""))
-+        say(f"  {name}: F3 NO WALL THERE: {pct(r['share']['words'], B['nowall'])} in 100 of the plate the twin can judge, {pct(r['share']['bench'], B['nowall'])} with the plate by a wall, turned or past its end, counted false too, as the bench did (must: {100 * B['nowall']:.0f} or less): {w('F3')}. By sort, ft: " + "; ".join(f"{SORT[q]} {n[q]}" for q in (PLANT, BUILT, THING, AIR, TURNED)) + ".")
-+        say(f"  {name}: FALSE STRETCHES OVER {STRETCH} FT, for the owner's eyes whatever the share: {len(r['stretches'])}" + ("".join(f"; {a} ft, mostly {SORT[q]}" for a, q in r["stretches"])[:640]) + ". Their places are in the private file alone.")
++    if r["drawn"]:      # (the numbers are by the words of (4); the bench's stand beside them)
++        o = r["off"] or [None] * 3; Q = r["ways"]["bench"]
++        say(f"  {name}: F1 REACH: {r['ft']} of the {ft} ft the twin can judge, {pct(r['reach'], B['reach'], True)} in 100 (must: {100 * B['reach']:.0f} or more), on {r['walls']} walls (must: {B['walls']} or more): {w('F1')}." + (f" {r['other']} ft of plate have a wall of the twin's that may not judge nearer than the judged one within 36 in, and are held to the judged one, by the words of (4); as the bench had it, to the nearest of all: {Q['ft']} ft, {pct(Q['reach'], B['reach'], True)} in 100, on {Q['walls']} walls." if r["other"] else ""))
++        say(f"  {name}: F2 PLACE: off the twin's wall at 50 / 80 / 95, in: " + (f"{by(o[0], B['at50'])} / {by(o[1], B['at80'])} / {o[2]:.1f} (must: {B['at50']} or less, {B['at80']:.0f} or less); over 12 in {pct(r['over'], B['over'])} in 100 (must: {100 * B['over']:.0f} or less)" if r["off"] else "no foot on a wall") + f": {w('F2')}." + (f" Told: over 6 in {pct(r['over6'])}; whole walls drawn anew {TIMES} times, the 80 mark at 10 / 50 / 90 of them {' / '.join(f'{v:.1f}' for v in r['bad'])}; every foot of plate, where two faces hold one foot both, {r['every'][0]} ft, {' / '.join(f'{v:.1f}' for v in r['every'][1:])}." if r["off"] else "") + ((f" As the bench had it, without the {r['other']} ft above: {by(Q['off'][0], B['at50'])} / {by(Q['off'][1], B['at80'])} / {Q['off'][2]:.1f}, over 12 in {pct(Q['over'], B['over'])} in 100." if Q["off"] else " As the bench had it, none on a wall.") if r["other"] else ""))
++        say(f"  {name}: F3 NO WALL THERE: {pct(r['share']['words'], B['nowall'])} in 100 of the plate the twin can judge, {pct(r['share']['bench'], B['nowall'])} with the plate by a wall, turned or past its end, counted false too, as the bench did (must: {100 * B['nowall']:.0f} or less): {w('F3')}. In no rule: {pct(r['harsh'])} were all false that the twin cannot say (the bench's yards had an answer for every foot). By sort, ft: " + "; ".join(f"{SORT[q]} {n[q]}" for q in (PLANT, BUILT, THING, AIR, TURNED)) + ".")
++        z = sorted(r["stretches"], reverse=True)
++        say(f"  {name}: FALSE STRETCHES OVER {STRETCH} FT, from the first false foot to the last, over open and not judged feet and on over the next face of the same line, for the owner's eyes whatever the share: {len(z)}" + "".join(f"; {a:g} ft, {b} of it false, mostly {SORT[q].split(' (')[0]}" for a, b, q in z[:5]) + (f"; and {len(z) - 5} shorter" if len(z) > 5 else "") + ". All their places are in the private file alone.")
 +        say(f"  {name}: F4 NOT JUDGED: the twin can judge {pct(r['judged'], B['judged'], True)} in 100 of the plate (must: {100 * B['judged']:.0f} or more): {w('F4')}. The rest, ft: " + "; ".join(f"{SORT[q]} {n[q]}" for q in (UNSURE, CANNOT, TURNED, CLOSED)) + ".")
-+        say(f"  {name}: F5 JOINTS: {r['stepped']} faces end at a joint that steps over {STEP:.0f} in, counted two to a joint: {r['steps']:g} on {r['walls']} walls (must: 1 wall in 10 or fewer; the bench never took the walls for fewer than 10): {w('F5')}.")
++        say(f"  {name}: F5 JOINTS that step over {STEP:.0f} in: {r['joints']} on {r['walls']} walls (must: 1 wall in 10 or fewer); as the bench counted, {r['stepped']} faces that end at one, two to a joint, {r['steps']:g} on {Q['walls']}, the walls never taken for fewer than 10: {w('F5')}.")
 +        E, Y = r["eye"]["bench"], r["eye"]["words"]; sh = lambda v: " / ".join(f"{100 * x:.0f}" for x in v); ra = lambda v: " / ".join(f"{v[3] / max(v[i], 1e-9):.2f}" for i in range(3))  # noqa: E731
 +        say(f"  {name}: F6 THE EYE, square on from 25 ft, where a face stands ({E['squares']} squares of a foot), in 100 of the light from within 6 in of the twin's wall, today / only confirmed / made faint, no face / faces: as the bench counted, the face without its lean, {sh(E['here'][0])}: times {ra(E['here'][0])}; with its lean, as it is drawn, {sh(Y['here'][0])}: times {ra(Y['here'][0])} (must: {B['today']} / {B['sure']} / {B['faint']} or more): {w('F6')}. Told: from 60 ft {sh(Y['here'][1])}; all of the judged walls, 25 ft {sh(Y['whole'][0])}, 60 ft {sh(Y['whole'][1])}.")
 +        say(f"  {name}: TOLD, in no rule: of the faces that stand alone, ft on a wall / on none / not judged {' / '.join(map(str, r['alone']))}.")

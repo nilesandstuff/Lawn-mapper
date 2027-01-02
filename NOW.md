@@ -1,3 +1,6 @@
+## 2027-01-02 ~10:45 UTC
+- 6.128 (12): SEVERAL; choice stays off. Workflow 6.129 (asked.py: ground dots heard alike from over and under) in wt9. Owner may say "put it back" (1/3 in): then OFFERED=true + scan deploy.
+
 ## 2027-01-02 ~10:00 UTC
 - 6.128 print committed in wt9 (rebased); background: npm test, push, runs lv1 then lv2 ($S/lv1.log, lv2.log). Step 1 of walls still being built in wt10.
 
