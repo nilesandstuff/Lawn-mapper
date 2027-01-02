@@ -204,10 +204,10 @@ index 342dc51d..4cd37e45 100644
      F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - zero * up; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
 diff --git a/scan/tools/ground_sheet_level.py b/scan/tools/ground_sheet_level.py
 new file mode 100644
-index 00000000..f9d9d660
+index 00000000..cb19f556
 --- /dev/null
 +++ b/scan/tools/ground_sheet_level.py
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,211 @@
 +#!/usr/bin/env python3
 +"""
 +WHY THE GROUND DRAWN AS ONE SURFACE STANDS HIGHER THAN THE DOTS (core session, 2027-01-02; the rule and what follows from each answer, frozen before any run: docs/TWIN-TUNING.md 6.128). A print: no map changes, and D4 of 6.122 and its bar stay what they are.
@@ -218,8 +218,9 @@ index 00000000..f9d9d660
 +D4 is the middle of one heap of dots less the middle of another: TODAY, the dots the page draws whole (the BOLD: half or more of the other looks bear them out, or nobody else looked), against DRAWN, those and the FAINT ones on the surface. So it is taken apart here:
 +  1  in steps that add up to it, by the twin, with the twin's step squares out of the zero and in it
 +  2  without any twin: how far the usual bold dot is moved, and how much of that is the faint dots' say in the middles
-+  3  without any twin: where the dots lie that no other look can have refused, and which heap leans off it
-+  4  which of two surfaces is nearer the twin's shape: the one all ground dots make or the one the bold make alone
++  3  without any twin: which of the two heaps is lopsided. asked.py calls a dot faint from every side where it stands over another look's ground, and only from its own side where it lies under it: so strays as many over as under leave the
++     bold lopsided and the whole even; strays that are more over the floor leave the whole lopsided and the bold even
++  4  where, from place to place, the faint dots pull the floor, whether the twin's shape goes with them or stays with the bold
 +  5  that second surface asked all of 6.122's bars (its mend, if 3 and 4 say the faint dots pull the floor wrong)
 +Inches, + is up. The near looks of ground-passes.json, where they are kept beside the map, are a second witness of 4, told and in no word: they had votes on which dots are faint.
 +"""
@@ -236,11 +237,12 @@ index 00000000..f9d9d660
 +import tune_dots as TD  # noqa: E402
 +
 +IN, CM = .0254, 2.54
-+MOVED, SHARE, LEAN, TIMES = .1, 2 / 3, 3, 100      # in: a floor that moved; of D4, what makes a part its cause; how many times as far off the core one heap must lie as the other; drawings of whole tiles
-+CORE = 2.5                                         # in: nearer the floor than asked.py can refuse a dot for its height (3 in and more)
++MOVED, SHARE, LEAN, TIMES = .1, 2 / 3, 3, 100      # in: a floor that moved; of D4, what makes a part its cause; how many times as lopsided one heap must be as the other; drawings of whole tiles
++UNREAD = "1798409126535"                           # the walk kept unread: none of its near looks, whatever --leave says
++TAIL = (3, 12)                                     # 3: in off a heap's own middle; nearer than the first asked.py refuses no dot for its height, past the second the surface moves none
 +CLIP, LEAST, PLACES = 12, 1000, 20                 # 4: in; squares; tiles
-+V_CORE = {1: "THE BOLD LEAN, the surface does not", -1: "THE SURFACE LEANS, the bold do not", 0: "NOT TOLD"}
-+V_TWIN = {1: "THE SURFACE IS NEARER", -1: "THE BOLD ALONE ARE NEARER", 0: "NOT TOLD"}
++V_EVEN = {1: "ALL GROUND DOTS LIE EVENLY, THE BOLD DO NOT", -1: "THE BOLD LIE EVENLY, ALL GROUND DOTS DO NOT", 0: "NOT TOLD"}
++V_TWIN = {1: "THE FLOOR OF ALL DOTS IS THE NEARER", -1: "THE FLOOR OF THE BOLD IS THE NEARER", 0: "NOT TOLD"}
 +
 +
 +def middle(x):
@@ -271,25 +273,31 @@ index 00000000..f9d9d660
 +    a, b = np.percentile(v, (5, 95), axis=0); return f"{a:+.2f} to {b:+.2f}"
 +
 +
-+def core_of(h, e=Anew.BINS):
-+    """Where the dots lie thickest: the middle of those within CORE of it, sought until it stands. h: how many in each of e"""
-+    c = np.r_[0, np.cumsum(h)]; m = float(np.interp(c[-1] / 2, c, e))
-+    for _ in range(80):
-+        a, b = np.interp((m - CORE, m + CORE), e, c); m = float(np.interp((a + b) / 2, c, e))
-+    return m
++def lopsided(h, e=Anew.BINS):
++    """How much one side of a heap outweighs the other: of its dots 3 to 12 in off its OWN middle, those over it less those under it, as a share of both. 0: even. h: how many in each of e"""
++    c = np.r_[0, np.cumsum(h)]; m = np.interp(c[-1] / 2, c, e); a, b, x, y = np.interp((m - TAIL[1], m - TAIL[0], m + TAIL[0], m + TAIL[1]), e, c); return float((y - x - b + a) / max(y - x + b - a, 1e-9))
 +
 +
-+def witness(what, w, a, b, tile, say):
-+    """4: w what it knows of the height of each square, a the surface all make, b the bold's. Where a goes one way from b, how much of the way does w go with it? Over half, and a is the nearer of the two (in squares), under it b. One height a tile is out of all three: no zero of the witness is used"""
-+    k = np.flatnonzero(np.isfinite(w) & np.isfinite(a) & np.isfinite(b)); k = k[np.abs(w[k] - b[k]) <= 3 * CLIP]; U, i, n = np.unique(tile[k], return_inverse=True, return_counts=True); q = n[i] >= 20; k = k[q]
++def halves(sq, z, faint, n):
++    """The dots of every square in two halves by lot -> of each half the middle of its bold dots and how far the faint ones bring the middle of all of them from it; nan where a half has under 3 bold dots. What a square's own few dots do by chance one half does not share with the other"""
++    coin, out = np.random.default_rng(7).random(len(sq)) < .5, []
++    for k in (coin, ~coin):
++        m = []
++        for q in (k & ~faint, k):
++            i = np.flatnonzero(q); o = i[np.lexsort((z[i], sq[i]))]; c = np.bincount(sq[o], minlength=n); a = np.cumsum(c) - c; v, t = np.full(n, np.nan), c >= 3; v[t] = (z[o[a[t] + (c[t] - 1) // 2]] + z[o[a[t] + c[t] // 2]]) / 2; m.append(v)
++        out.append((m[0], m[1] - m[0]))
++    return out
++
++
++def witness(what, sq, w, H, tile, say):
++    """4: w what a witness knows of the height of the squares sq. Where, from place to place, the faint dots pull the floor one way, how much of the way does w go with them? Over half, and the surface all make is the nearer; under it, the bold's.
++    One height a tile is out of everything, so no zero of the witness is used and an even lift of the whole lot is NOT seen here; and each half of a square's dots is asked only with the other half's pull (`halves`), so chance does not speak"""
++    (b0, d0), (b1, d1) = ((a[sq], d[sq]) for a, d in H); k = np.flatnonzero(np.isfinite(w + b0 + b1)); k = k[np.abs(w[k] - b0[k] - TD.middles(tile[k], w[k] - b0[k])[0]) <= 3 * CLIP] if len(k) else k; U, i, n = np.unique(tile[k], return_inverse=True, return_counts=True); k = k[n[i] >= 20]
 +    if len(k) < LEAST or len(np.unique(tile[k])) < PLACES:
 +        say(f"{what}: {len(k):,} squares in {len(np.unique(tile[k]))} tiles ({LEAST:,} in {PLACES} asked): NOT TOLD."); return 0, np.nan
-+    R = Anew(tile[k]); out = lambda v, m: v - (np.bincount(R.i, v * m) / np.maximum(np.bincount(R.i, m), 1e-9))[R.i]; e, d = w[k] - b[k], a[k] - b[k]; e = np.clip(e - TD.middles(R.i, e)[0], -CLIP, CLIP)  # noqa: E731
-+
-+    def go(m):
-+        x, y = out(d, m), out(e, m); return (m * x * y).sum() / max((m * x * x).sum(), 1e-9)
-+    one = np.ones(len(k)); g = go(one); lo, hi = np.percentile([go(m[R.i]) for m in R.r], (5, 95)); v = 1 if lo > .5 else -1 if hi < .5 else 0
-+    say(f"{what}: {len(k):,} squares in {len(R.u)} tiles. Where the faint dots pull the surface one way it goes {g:+.2f} of the way with them ({lo:+.2f} to {hi:+.2f}; 0 it stays with the bold's own surface, 1 it stands on the one all make); the two surfaces part by {np.sqrt(np.mean(out(d, one) ** 2)):.2f} in from square to square, {np.mean(d):+.2f} on the whole: {V_TWIN[v]}."); return v, g
++    R = Anew(tile[k]); out = lambda v: v - (np.bincount(R.i, v) / np.bincount(R.i))[R.i]; clip = lambda v: out(np.clip(v - TD.middles(R.i, v)[0], -CLIP, CLIP)); e0, e1, p0, p1 = clip(w[k] - b0[k]), clip(w[k] - b1[k]), out(d0[k]), out(d1[k])  # noqa: E731
++    top, low = (np.bincount(R.i, v) for v in ((e0 * p1 + e1 * p0) / 2, p0 * p1)); T, L = R.r @ top, R.r @ low; sure = np.percentile(L, 5) > 0; lo, hi = np.percentile(T / np.where(np.abs(L) > 1e-9, L, 1e-9), (5, 95)); g = top.sum() / low.sum(); v = 0 if not sure else 1 if lo > .5 else -1 if hi < .5 else 0
++    say(f"{what}: {len(k):,} squares in {len(R.u)} tiles, the faint dots' pull differing by {np.sqrt(max(0, low.sum() / len(k))):.2f} in from place to place beyond chance" + (f"; it goes {g:+.2f} of the way with them ({lo:+.2f} to {hi:+.2f}; 0 it stays with the bold, 1 it stands where all ground dots have the floor)" if sure else ", no more than nothing") + f": {V_TWIN[v]}."); return v, g
 +
 +
 +def near_looks(path, leave, grid, w, h):
@@ -298,7 +306,7 @@ index 00000000..f9d9d660
 +    if [J[k] for k in ("w", "h", "i0", "j0")] != [w, h, grid["i0"], grid["j0"]]:
 +        return None
 +    for i, x in enumerate(J["walks"]):
-+        if x["walk"] in leave or "sk" not in x:
++        if x.get("walk", UNREAD) in (*leave, UNREAD) or "sk" not in x:
 +            continue
 +        k, z = un(x["sk"], "<i4").astype(np.int64), un(x["sz"], "<f4"); p = k // (w * h); ok = np.isfinite(z) & (~np.isin(p, np.flatnonzero(un(x["loose"], "|u1"))) if x.get("loose") else True); S.append(k[ok] % (w * h)); Z.append(z[ok] / IN); K.append(i * 10 ** 6 + p[ok])
 +    return tuple(np.concatenate(v) for v in (S, Z, K)) if S else None
@@ -312,7 +320,7 @@ index 00000000..f9d9d660
 +        return "THE DRAWING"
 +    if say_ / D4 >= SHARE and (by_all - by_bold) * D4 > 0 and abs(by_all - by_bold) >= abs(say_) / 2:
 +        return "THE FAINT DOTS"
-+    if (heap + count) / D4 >= SHARE and abs(by_all) < MOVED:
++    if (heap + count) / D4 >= SHARE and by_all * np.sign(D4) < MOVED:
 +        return "TWO HEAPS"
 +    return "SEVERAL"
 +
@@ -320,11 +328,11 @@ index 00000000..f9d9d660
 +WHO = {"TODAY TOO LOW": "the dots drawn whole are the ones that stand off", "THE SURFACE TOO HIGH": "the faint dots pull it off", "BOTH": "the two witnesses point opposite ways", "NOT TOLD": "neither witness tells"}
 +
 +
-+def who(core, twin):
++def who(even, twin):
 +    """Whose middle is the wrong one (written for a D4 that is up; a D4 that is down is the same the other way up)"""
-+    if core * twin < 0:
++    if even * twin < 0:
 +        return "BOTH"
-+    return {1: "TODAY TOO LOW", -1: "THE SURFACE TOO HIGH", 0: "NOT TOLD"}[core or twin]
++    return {1: "TODAY TOO LOW", -1: "THE SURFACE TOO HIGH", 0: "NOT TOLD"}[even or twin]
 +
 +
 +def level(nm, D, S, V, T=None, M=None, passes=None, leave=(), say=print):
@@ -335,20 +343,18 @@ index 00000000..f9d9d660
 +    k = np.flatnonzero(use & ~faint & (S["sort"] == 1) & np.isfinite(S["at"]) & np.isfinite(V["at"])); k = k[(np.abs(S["at"][k] - own[k]) <= near) & (np.abs(V["at"][k] - own[k]) <= near)]; a, b = (S["at"][k] - own[k]) / CM, (V["at"][k] - own[k]) / CM; A = Anew(tile_of(sq[k])); x, y = middle(a), middle(b); Z = np.c_[A.middles(a), A.middles(b)]; R |= dict(by_all=x, by_bold=y)
 +    many = np.bincount(sq[(S["sort"] == 1) & (sq >= 0)], minlength=w * h); few = np.bincount(sq[(S["sort"] == 1) & (sq >= 0) & faint], minlength=w * h); part = (few / np.maximum(many, 1))[sq[k]]; sets = (("none", part == 0), ("under 1 in 10", (part > 0) & (part < .1)), ("1 in 10 to 1 in 4", (part >= .1) & (part < .25)), ("more", part >= .25))
 +    say(f"{at} 2, NO TWIN: the usual dot drawn whole is moved {x:+.2f} in by the surface ({ends(Z[:, 0])}; {len(k):,} dots); by the one the bold make alone {y:+.2f} ({ends(Z[:, 1])}), so the faint dots' say is {x - y:+.2f}. By how many of its square's ground dots are faint: " + "; ".join(f"{t} {middle(a[q]):+.2f} ({q.sum():,})" for t, q in sets if q.sum() >= 300) + ".")
-+    # 3. no twin: the core
-+    k = np.flatnonzero((S["sort"] == 1) & np.isfinite(S["at"])); e = (own[k] - S["at"][k]) / CM; f = faint[k]; A = Anew(tile_of(sq[k])); alone = np.isnan(D["share"][k])
-+
-+    every, bold = A.heaps(e), A.heaps(e[~f], tile_of(sq[k])[~f]); Z = np.array([[at_share(h, A.BINS, .5) - core_of(a) for h in (a, b)] for a, b in zip(every, bold)]); c = core_of(np.histogram(np.clip(e, -39.9, 39.9), A.BINS)[0]); al, bo = middle(e) - c, middle(e[~f]) - c
-+    core = 1 if np.percentile(abs(Z[:, 1]) - LEAN * abs(Z[:, 0]), 5) > 0 else -1 if np.percentile(abs(Z[:, 0]) - LEAN * abs(Z[:, 1]), 5) > 0 else 0; two = lambda q: f"{((e - c)[q] > 3).sum():,} to {((e - c)[q] < -3).sum():,}"; R |= dict(core=core, all_off=al, bold_off=bo)  # noqa: E731
-+    say(f"{at} 3, NO TWIN: off the place where the dots lie thickest: the middle of all ground dots {al:+.2f} in ({ends(Z[:, 0])}), of the bold {bo:+.2f} ({ends(Z[:, 1])}): {V_CORE[core]}. Dots over 3 in above it to dots as far below: bold {two(~f & ~alone)}, nobody else looked {two(alone)}, faint {two(f)}.")
++    # 3. no twin: which heap is lopsided
++    k = np.flatnonzero((S["sort"] == 1) & np.isfinite(S["at"])); e = (own[k] - S["at"][k]) / CM; f = faint[k]; A = Anew(tile_of(sq[k])); alone = np.isnan(D["share"][k]); each = lambda v: np.array([lopsided(h) for h in v]); one = lambda v: lopsided(np.histogram(np.clip(v, -39.9, 39.9), A.BINS)[0])  # noqa: E731
++    al, bo = one(e), one(e[~f]); za, zb = each(A.heaps(e)), each(A.heaps(e[~f], tile_of(sq[k])[~f])); even = 1 if np.percentile(abs(zb) - LEAN * abs(za), 5) > 0 else -1 if np.percentile(abs(za) - LEAN * abs(zb), 5) > 0 else 0; two = lambda q: f"{(e[q] > 3).sum():,} to {(e[q] < -3).sum():,}"; R |= dict(even=even, lop_all=al, lop_bold=bo)  # noqa: E731
++    say(f"{at} 3, NO TWIN: how far one side of a heap outweighs the other, {TAIL[0]} to {TAIL[1]} in off its own middle, in 100: all ground dots {100 * al:+.1f} ({ends(100 * za)}), the bold {100 * bo:+.1f} ({ends(100 * zb)}): {V_EVEN[even]}. Dots over 3 in above the surface to dots as far below: bold {two(~f & ~alone)}, nobody else looked {two(alone)}, faint {two(f)}.")
 +    names = np.isin(D["kind"], GJ.THING) & use; say(f"{at}, TOLD: of the dots used as ground {names.sum():,} are named a thing and never move; the faint are {100 * (faint & use).sum() / max(1, use.sum()):.1f}% of them. By walk, in the file's order, faint in 100 and, of those, over to under the surface: " + "; ".join(f"{100 * f[q].mean():.0f}, {(e[q & f] > 0).sum():,} to {(e[q & f] < 0).sum():,}" for q in (who_ == n for who_ in (np.repeat(np.arange(len(D["walks"])), [n for _, n in D["walks"]])[k],) for n in np.unique(who_)) if q.sum() > 300) + ".")
-+    sq_ = np.arange(w * h); ta = tile_of(sq_); ca, cb = (X["centre8"].ravel() / CM for X in (S, V)); twin = 0
++    sq_ = np.arange(w * h); ta = tile_of(sq_); cb = V["centre8"].ravel() / CM; twin = 0; k = np.flatnonzero((S["sort"] == 1) & (sq >= 0) & np.isfinite(S["mid"].ravel()[np.maximum(sq, 0)])); H = halves(sq[k], own[k] / CM, faint[k], w * h)
 +    if passes and os.path.exists(passes):
 +        P = near_looks(passes, leave, g, w, h)
 +        if P is None:
 +            say(f"{at} 4, THE NEAR LOOKS, in no word: none kept on this map's own squares.")
 +        else:
-+            witness(f"{at} 4, THE NEAR LOOKS, in no word (they had votes on which dots are faint)", P[1], ca[P[0]], cb[P[0]], P[2] * 10 ** 9 + ta[P[0]] % 10 ** 9, say)
++            witness(f"{at} 4, THE NEAR LOOKS, in no word (they had votes on which dots are faint)", P[0], P[1], H, P[2] * 10 ** 9 + ta[P[0]] % 10 ** 9, say)
 +    if T is not None:
 +        B = np.linalg.inv(M); up = TD.upright(B); P = D["P"] @ B[:3, :3].T + B[:3, 3]; rise = B[:3, 2]; lift = lambda z, r: P[r] + ((z[r] - own[r]) / 100.)[:, None] * rise  # noqa: E731
 +        zb = np.where(np.abs(V["at"] - own) <= near, V["at"], own); za = np.where(on, S["at"], own); bold, all_ = np.flatnonzero(use & ~faint), np.flatnonzero(use & (on | ~faint)); rows = ((own, bold), (zb, bold), (za, bold), (za, all_), (S["z8"].astype(float), all_)); far = 0.
@@ -367,8 +373,8 @@ index 00000000..f9d9d660
 +            judged, _ = zeros(True); over, _ = zeros(True, -2 * judged[0] * IN); A = Anew(off[0][1], np.concatenate([v[1] for v in off])); Z = np.stack([q + A.middles(*v[:2]) for q, v in zip(z, off)], 1); d = np.diff(z); E = np.diff(Z, axis=1); D4 = z[-1] - z[0]; R |= dict(D4=D4, heap=d[0], say=d[1], count=d[2], round=d[3], judged=judged[-1] - judged[0], over=over[-1] - over[0])
 +            say(f"{at} 1, D4 IN ITS STEPS, the twin's step squares out of the zero: the bold dots laid on the surface they make alone {d[0]:+.2f} in ({ends(E[:, 0])}); the faint given a say in it {d[1]:+.2f} ({ends(E[:, 1])}); the faint counted in {d[2]:+.2f} ({ends(E[:, 2])}); whole centimetres {d[3]:+.2f}: together {D4:+.2f} ({ends(Z[:, -1] - Z[:, 0])}). As the judge has it, step squares in: {R['judged']:+.2f}; the same brought from the other side {R['over']:+.2f} (two answers for one file are the fault of 6.128 (2), no floor's). Step squares hold {off[0][3]:,} of the {off[0][2]:,} dots of today that it judges.")
 +            R["cause"] = cause(D4, d[0], d[1], d[2], R["by_all"], R["by_bold"])
-+        q = np.flatnonzero(np.isfinite(ca) & np.isfinite(cb)); X = np.c_[(q % w + .5 + g["i0"]) * g["cellM"], (q // w + .5 + g["j0"]) * g["cellM"], cb[q] * IN] @ B[:3, :3].T + B[:3, 3] - z[0] * IN * up; G = T.ground_at(X); y = np.full(w * h, np.nan); ok = G["ok"] & ~T.T["g"]["step"][np.maximum(G["id"], 0)]; y[q[ok]] = cb[q[ok]] - G["err"][ok] / IN; twin, _ = witness(f"{at} 4, THE TWIN'S SHAPE", y, ca, cb, ta, say)
-+    R["twin"] = twin; R["who"] = who(core, twin); return R
++        q = np.flatnonzero(np.isfinite(cb)); X = np.c_[(q % w + .5 + g["i0"]) * g["cellM"], (q // w + .5 + g["j0"]) * g["cellM"], cb[q] * IN] @ B[:3, :3].T + B[:3, 3] - z[0] * IN * up; G = T.ground_at(X); y = np.full(w * h, np.nan); ok = G["ok"] & ~T.T["g"]["step"][np.maximum(G["id"], 0)]; y[q[ok]] = cb[q[ok]] - G["err"][ok] / IN; twin, _ = witness(f"{at} 4, THE TWIN'S SHAPE", sq_, y, H, ta, say)
++    R["twin"] = twin; R["who"] = who(even, twin); return R
 +
 +
 +def word(R, say=print):
@@ -413,3 +419,136 @@ index 00000000..f9d9d660
 +
 +if __name__ == "__main__":
 +    __import__("ground_sheet_level_yard").selftest() if "--selftest" in sys.argv else main(sys.argv[1:])
+diff --git a/scan/tools/ground_sheet_level_yard.py b/scan/tools/ground_sheet_level_yard.py
+new file mode 100644
+index 00000000..e4f1f6db
+--- /dev/null
++++ b/scan/tools/ground_sheet_level_yard.py
+@@ -0,0 +1,127 @@
++#!/usr/bin/env python3
++"""
++THE MADE-UP YARDS THAT TRY 6.128 (core session, 2027-01-02; docs/TWIN-TUNING.md 6.128 (6)): each thing that can move D4 put in by itself, through ground-sheet.mjs --level and ground_sheet_level.py whole. No lot's numbers are in it.
++
++    python -I scan/tools/ground_sheet_level.py --selftest            (about a minute; node is needed)
++    python -I scan/tools/ground_sheet_level_yard.py <cause>[,<cause>..] <seed>[,<seed>..] [side, ft]      what the print says of them
++"""
++import base64
++import gzip
++import json
++import os
++import subprocess
++import sys
++import tempfile
++import zlib
++
++import numpy as np
++
++HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
++import ground_sheet_judge as GJ  # noqa: E402
++import ground_sheet_level as L  # noqa: E402
++import ground_sheet_yard as Y  # noqa: E402
++
++FT, IN = .3048, 2.54      # m; cm
++BOLD, FAINT = 180, 40
++
++
++# r, x and y (ft, the map's own), height (cm), which walk -> height, what the other looks say of it
++def none(r, x, y, z, q):
++    """strays either way, faint or not by lot"""
++    return z, r.random(len(z)) < .13
++
++
++def asking(r, x, y, z, q, many=.25, far=7):
++    """6.128 (1): as many strays over the floor as under it; the other looks find 9 in 10 of those over it and 1 in 10 of those under it"""
++    k, up = r.random(len(z)) < many, r.random(len(z)) < .5; return z + k * IN * np.where(up, 1, -1) * r.uniform(3, far, len(z)), k & (r.random(len(z)) < np.where(up, .9, .1))
++
++
++def patches(r, x, y, z, q):
++    """the same, where some 3 ft places have four times the strays of others"""
++    return asking(r, x, y, z, q, np.where((np.floor(x / 3) * 7 + np.floor(y / 3) * 13) % 3 == 0, .5, .12), 10)
++
++
++def plants(r, x, y, z, q):
++    """low plants in one 3 ft place of four: 3 dots in 10 stand 2 to 8 in up there and are rightly faint"""
++    k = (np.floor(x / 3) * 7 + np.floor(y / 3) * 13) % 4 == 0; f = r.random(len(z)) < np.where(k, .3, .07); return z + f * k * IN * r.uniform(2, 8, len(z)), f
++
++
++def strewn(r, x, y, z, q):
++    """3 faint dots in 4 stand over the floor, everywhere alike, and no dot under it is wrongly bold: nobody can tell this from `asking` but by which heap is lopsided"""
++    f = r.random(len(z)) < .13; return z + f * IN * np.where(r.random(len(z)) < .75, 1, -1) * r.uniform(2, 9, len(z)), f
++
++
++def one_walk(r, x, y, z, q):
++    """one walk stands 7 in high on a third of the yard, and most of its dots there are faint"""
++    k = (q == 2) & (y < np.percentile(y, 33)); return z + k * 7 * IN, np.where(k, r.random(len(z)) < .85, r.random(len(z)) < .05)
++
++
++def low_bold(r, x, y, z, q):
++    """in one 4 ft place of five the many agree and stand 3.5 in low; the faint ones there have it right"""
++    k = (np.floor(x / 4) * 7 + np.floor(y / 4) * 13) % 5 == 0; f = r.random(len(z)) < np.where(k, .35, .03); return z - (k & ~f) * 3.5 * IN, f
++
++
++def places(r, x, y, z, q):
++    """whole 12 ft places stand up by lot, a few of them much, dots, floor and all: no square's floor is moved"""
++    t = r.exponential(5, (60, 60)); return z + IN * t[np.floor(x / 12).astype(int) % 60, np.floor(y / 12).astype(int) % 60], r.random(len(z)) < .13
++
++
++CAUSES = dict(none=none, asking=asking, patches=patches, plants=plants, strewn=strewn, one_walk=one_walk, low_bold=low_bold, places=places)
++
++
++def planted(d, cause, seed=1, off=0., steps=0., passes=False, **kw):
++    """-> a yard's file with the cause in it, its twin beside it. off: how far (m) the file stands from the twin before it is brought to it; steps: how high (in) a step the twin calls one square foot in six; passes: near looks beside it, half an inch off the truth a square, and one walk's wild ones"""
++    f = Y.yard(d, **{**dict(seed=seed, extra=False, s=3.2, own=1.5, per=5), **kw}); b = bytearray(gzip.open(f).read()); n = int.from_bytes(b[4:8], "little"); h = json.loads(bytes(b[8:8 + n])); N, up = h["n"], lambda k: k + -k % 4; at = up(8 + n); P = np.frombuffer(bytes(b[at:at + 6 * N]), "<i2").reshape(-1, 3).copy()
++    z, faint = CAUSES[cause](np.random.default_rng(seed), *((P[:, :2] / 100. + h["middle"]) / FT).T, P[:, 2].astype(float), np.repeat(np.arange(len(h["walks"])), [w["n"] for w in h["walks"]])); P[:, 2] = np.round(z); b[at:at + 6 * N] = P.astype("<i2").tobytes(); g = h["grid"]; a = at + up(6 * N) + up(4 * N) + up(N) + 2 * up(g["w"] * g["h"]) + 2 * up(N)
++    b[a:a + N] = np.where(faint, FAINT, BOLD).astype("u1").tobytes(); gzip.open(f, "wb", 1).write(bytes(b)); M = np.array(json.load(open(f"{d}/map.json"))["M"]).reshape(4, 4); M[2, 3] -= off; json.dump(dict(M=M.ravel().tolist()), open(f"{d}/map.json", "w"))
++    if steps:
++        C = dict(np.load(f"{d}/clean.npz")); k = np.random.default_rng(seed + 50).random(len(C["g_y"])) < 1 / 6; C["g_step"] = k; C["g_lo"], C["g_hi"] = (C["g_y"] + s * k * steps / 2 * .0254 for s in (-1, 1)); np.savez_compressed(f"{d}/clean.npz", **C)
++    if passes:
++        M[2, 3] += off; q = np.arange(g["w"] * g["h"]); B = np.linalg.inv(M); X = np.c_[(q % g["w"] + .5 + g["i0"]) * FT, (q // g["w"] + .5 + g["j0"]) * FT, 0. * q] @ B[:3, :3].T + B[:3, 3]; x, y = X[:, 0] / FT, X[:, 2] / FT; q = q[(x > 0) & (y > 0) & (x < Y.SIDE) & (y < Y.SIDE)]; r = np.random.default_rng(seed); W = []; z_ = lambda v: base64.b64encode(zlib.compress(v.tobytes())).decode()  # noqa: E731
++        for i, wild in enumerate((0, 0, 1)):
++            k = q[r.random(len(q)) < .6]; W.append(dict(walk=Y.UNREAD if wild else str(100 + i), k="", z="", sk=z_(np.r_[k, k + g["w"] * g["h"]].astype("<i4")), sz=z_(np.tile((Y.truth(x[k], y[k], "yard") + r.normal(0, .5, len(k)) + wild * r.normal(0, 90, len(k))) * .0254 + 3.3 * i, 2).astype("<f4"))))
++        json.dump(dict(w=g["w"], h=g["h"], i0=g["i0"], j0=g["j0"], walks=W), open(f"{d}/ground-passes.json", "w"))
++    return f
++
++
++def go(cause, seed=1, twin=True, spoil=None, leave=(), **kw):
++    """One yard through the whole of it -> its cause, whose middle is wrong, its numbers, the word of the bold's own surface, the lines"""
++    with tempfile.TemporaryDirectory() as d:
++        f = planted(d, cause, seed, **kw); q = subprocess.run(["node", os.path.join(HERE, "ground-sheet.mjs"), f"{d}/sheet", "--level", *([] if twin else ["--alone"]), f"made={f}"], capture_output=True, text=True, stdin=subprocess.DEVNULL); assert q.returncode == 0, q.stdout + q.stderr
++        if spoil:
++            spoil(f"{d}/sheet")
++        out = []; W, N, O = L.run(f"{d}/sheet", dict(made=f), *((f"{d}/clean.npz", f"{d}/map.json") if twin else (None, None)), leave, out.append); assert max(map(len, out)) < 890, max(out, key=len); return (*W["made"], N["made"], O["made"], out)
++
++
++def higher(folder):
++    """The drawing's own fault: every surface put up by 0.4 in of what its dots say"""
++    for m in ("made", "made-bold"):
++        for k in ("at", "centre8", "z8"):
++            a = np.load(f"{folder}/{m}/{k}.npy"); on = np.load(f"{folder}/{m}/on8.npy") > 0 if k == "z8" else True; np.save(f"{folder}/{m}/{k}.npy", (a + np.where(on, 1, 0)).astype(a.dtype))
++
++
++def selftest(say=print):
++    Y.SIDE = 72
++
++    def must(what, cause, why, whose, both=None, **kw):
++        c, w, R, O, out = go(cause, **kw); say(f"  {what}: {c}, {w}; D4 {R.get('D4', np.nan):+.2f}, of it the heaps {R.get('heap', np.nan):+.2f}, the faint's say {R.get('say', np.nan):+.2f}, counted {R.get('count', np.nan):+.2f}; the bold alone {O}"); assert c == why and w in whose and (both is None or both(R, out)), (what, c, w, R, out); return R
++    must("nothing wrong", "none", "NONE", ("NOT TOLD",), lambda R, o: abs(R["by_all"]) < .1 and R["even"] == R["twin"] == 0)
++    must("the asking's lean: the bold stand too low", "asking", "THE FAINT DOTS", ("TODAY TOO LOW",), lambda R, o: R["even"] == 1 and R["say"] > .25 and abs(R["heap"] + R["say"] + R["count"] + R["round"] - R["D4"]) < 1e-6)
++    must("the same, more of it in some places", "patches", "THE FAINT DOTS", ("TODAY TOO LOW",), lambda R, o: R["even"] == R["twin"] == 1)
++    must("low plants, rightly faint; near looks beside, one walk's of them wild and not to be read", "plants", "THE FAINT DOTS", ("THE SURFACE TOO HIGH",), lambda R, o: R["twin"] == -1 and any("NEAR LOOKS" in v and "THE FLOOR OF THE BOLD IS THE NEARER" in v for v in o), passes=True)
++    must("the bold low in places", "low_bold", "NONE", ("TODAY TOO LOW",), lambda R, o: R["twin"] == 1)
++    must("faint dots strewn over the floor everywhere alike: the place is known, not who is right", "strewn", "THE FAINT DOTS", ("NOT TOLD",))
++    must("whole 12 ft places lie unevenly on the twin: no floor moved", "places", "TWO HEAPS", ("NOT TOLD",), lambda R, o: abs(R["D4"]) > .15 and abs(R["by_all"]) < .1)
++    must("the surface itself put up", "none", "THE DRAWING", ("NOT TOLD",), lambda R, o: R["by_bold"] > .3, spoil=higher)
++    a, b = (must(f"step squares in the twin, the file brought from {t}", "none", "NONE", ("NOT TOLD",), steps=9, off=m) for t, m in (("under", -208.), ("over", 208.)))
++    assert a["judged"] < a["D4"] - .05 and b["judged"] > b["D4"] + .05 and abs(a["over"] - b["judged"]) < .02 and abs(a["D4"] - b["D4"]) < .01, ("the zero's two answers", a, b)
++    c, w, R, O, out = go("asking", twin=False); assert c is None and w == "TODAY TOO LOW" and O == "HOLDS step 0" and not any("BY THE TWIN" in v for v in out), (c, w, O, out); say(f"  the asking's lean on a lot with no twin: {w} by the dots alone; the bold alone {O}")
++    assert [L.who(*v) for v in ((1, -1), (-1, 1), (0, -1), (1, 0), (1, 1), (0, 0))] == ["BOTH", "BOTH", "THE SURFACE TOO HIGH", "TODAY TOO LOW", "TODAY TOO LOW", "NOT TOLD"] and L.cause(.3, .15, .15, 0, .15, .0) == "SEVERAL" and L.cause(-.3, 0, -.3, 0, -.3, 0) == "THE FAINT DOTS"
++    print("ground_sheet_level selftest: ok")
++
++
++if __name__ == "__main__":
++    Y.SIDE = int(sys.argv[3]) if len(sys.argv) > 3 else 96
++    for c_ in sys.argv[1].split(","):
++        for s_ in sys.argv[2].split(","):
++            r_ = go(c_, int(s_)); print(f"===== {c_} {s_}: {r_[0]}, {r_[1]}; the bold alone {r_[3]}"); [print(v) for v in r_[4] if "WHY" in v]

@@ -1,3 +1,6 @@
+## 2027-01-02 ~07:20 UTC
+- 6.127 (walls as faces from the dots): rule in wt10 doc (uncommitted). Workflow building step 0 (print A in wall_looks, print B wall-faces.mjs) in wt10. 6.128 (D4 cause) in wt9.
+
 ## 2027-01-02 ~06:45 UTC
 - tg1-tg6 read, 6.126 (12): one surface D4 .31 > .3: OFFERED=false, scan deploy running; bundle holds (thin +80), ASK THE OWNER AGAIN after deploy. Cause of D4: workflow 6.128 in wt9.
 
