@@ -12,7 +12,7 @@ index e6dbb16c..2454dad7 100644
  #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
  #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index f53ef9e9..2bd8e680 100644
+index f53ef9e9..0e7577a9 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -8089,6 +8089,7 @@ HARD, second lot, whole walls off the clean twin, root mean square with the fart
@@ -23,7 +23,7 @@ index f53ef9e9..2bd8e680 100644
  GUESSES: the near looks 65, right; the dots' word 25, a poor one.
  
  ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
-@@ -8298,3 +8299,101 @@ WHAT IS DONE, by (6)'s table:
+@@ -8298,3 +8299,110 @@ WHAT IS DONE, by (6)'s table:
  - The own-line row stays closed, with these numbers.
  GUESSES: D4 holds 65: wrong. Own-line something to show 40: no. The bundle's ground 95 and thin things 80: right. THE HEIGHTS 97: right.
  
@@ -39,9 +39,10 @@ index f53ef9e9..2bd8e680 100644
 +
 +#### (2) THE FINDER (scan/public/wall-faces.js; it reads the 3D file and nothing else)
 +No dot that stands on the lidar is read (use 4). Nothing is squared, snapped or set level or plumb: a wall keeps its own turn and its own lean.
-+1. THE DOTS: named built, and used by the map as built, 1 to 9 ft over the ground. (The second condition is in the code every yard of (5) was read by, and was not said here until 2027-01-02; a built dot the map did not use is not asked.) Plan swept every 1.5 degrees and 3 in. A foot of a line says yes or no by its 9 in against what stands 9 to 24 in to either side, each foot held to a limit, so length counts and one thick clump does not.
++1. THE DOTS: named built, and used by the map as built, 1 to 9 ft over the ground. (The second condition is in the code every yard of (5) was read by, and was not said here until 2027-01-02; a built dot the map did not use is not asked; print B counts both.) Plan swept every 1.5 degrees and 3 in. A foot of a line says yes or no by its 9 in against what stands 9 to 24 in to either side, each foot held to a limit, so length counts and one thick clump does not.
 +2. Each run is then set by its own dots: place, turn, lean, one voice a foot. Runs of one line are joined over 9 ft or less. Beside a stronger face nothing more is drawn within 3 ft.
 +3. A RUN IS DRAWN IF: 6 ft or longer; three quarters of its dots are named built; no more than half of it has ground close on both sides; it is seen to stand 7 ft; AND THE SIGN.
++   As the code counts these, and as every yard of (5) was read (said here 2027-01-02): "named built" is of the dots at the wall, 1 to 7 ft up, that are named built, low plants, tree, evergreen or other (a fence is there), the remaining names not counted; "ground on both sides" is the ground's dots 18 to 60 in off, the side with fewer holding more than half of what the other does.
 +4. THE SIGN, IS IT ONE LINE: how much more a foot says for the line than the same feet do when their 2 ft pieces are set sideways by lot, 99 times.
 +5. THE LEVEL THE SIGN MUST REACH IS THE FILE'S OWN, and no twin sets it: the lowest of .40 to .70 at which chance draws 10 ft or less for every 100 real ones. CHANCE is the file's own built dots moved by lot, three ways, each by itself: cut in 2 ft columns, turned and set 1 to 3 ft aside; the same in 4 ft columns; each walk's own 4 ft pieces strewn 2 to 6 ft. Ten draws of each. No such level: THAT FILE HAS NO FACES.
 +
@@ -65,8 +66,9 @@ index f53ef9e9..2bd8e680 100644
 +STEP 0 IS BUILT (2027-01-02, NOT RUN ON A LOT). Nothing in the rule changed by it.
 +DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, run a fresh name (say `wf1`), words `why=looks made=wl6+wl5 clean=c2 tie=tlm holes=wl0 faces=yes`. Free runner, $0, one run.
 +- It goes: both self-tests, before anything is fetched; the count of holes' surface, as always; PRINT B of wl6, wl5, wl0; all of 6.124's print with PRINT A in it; the faces and A's figures kept, private, as wall-faces-<run>.tar, for step 1 is to read those very files; last, THE WORD OF STEP 0.
-+- THE WORD, the first line of the table below that fits: THE WALLS ARE NOT FLAT ENOUGH; THE FILE CANNOT TELL A WALL FROM CHANCE; else A AND B HOLD, and step 1 may be written. The three other musts are step 1's.
-+- No word, and the run ends red: a self-test that fails, a tool that dies, faces that cannot be kept, no wall for A to judge, two prints not of the same three maps, or the walk kept unread in any file (no dot is counted then).
++- THE WORD, the first line of the table below that fits: THE WALLS ARE NOT FLAT ENOUGH; THE FILE CANNOT TELL A WALL FROM CHANCE; else A AND B HOLD, and step 1 may be written. The other lines are step 1's.
++- No word, and the run ends red: a self-test that fails, a tool that dies, faces that cannot be kept, no wall for A to judge, two prints not of the same three maps, a file with no built dot for the finder to ask, or the walk kept unread in any file (no dot is counted then).
++- A counts every foot the twin can judge, one distance a wall. A wall whose dots lie farther than 36 in off is taken by those within 60 and not left out; a foot is left out only where its wall has under 100 dots within 60 in, and the line says how many. In wl3's print all 214 of 214 ft were told within 36 in by the six and by the five, so this moves nothing there.
 +- A is told of wl0 too, in no rule, by its file alone: no watch went with that map.
 +- Without `faces=yes` the same words do what they did, with print A's lines added.
 +
@@ -124,6 +126,13 @@ index f53ef9e9..2bd8e680 100644
 +- HARD: print B's self-test (28 s here): one wall set exactly comes back within 0.3 in, with its turn, lean and ends; a low one, one with ground on both sides and one named half a plant stay dots, each by its own reason; a yard with 275 ft of wall gives a level of .54, 84 of 100 ft, 2.9 / 4.2 in off at 50 / 80 and nothing where no wall stands; a yard with no wall gives 6 runs, no level and no face.
 +- HARD: print A in the self-test of wall_looks.py (150 to 195 s here, all of it): 18 walls planted 2.3 / 3.7 / 6.0 in off at 50 / 80 / 95 come back as 2.1 / 4.0 / 5.8, and by the file alone within 0.3 in of that.
 +- HARD: print B on one made-up file of 3.05 million dots, all ten draws of each way: 221 s here, on a busy machine. The whole dispatch, SPECULATION: half an hour.
++REVIEWED 2027-01-02, still before any run; no bar, level or strength touched. MENDED, and none of it moves a number of (5):
++- two dots at the far corners of what the file can say (surfaces.py clips there) made the finder give up without a word, and the run would have said THE FILE CANNOT TELL A WALL FROM CHANCE. Now they cost time only;
++- dots that stand on the lidar were counted in the signs of 3, against "no such dot is read";
++- a map with no built dot to ask would have got the same wrong word. Now: no word, red;
++- print A would have left out a wall whose dots lie over 36 in off;
++- a chance share printed as 10 could stand beside a level that failed at 10.4: a figure more now.
++HARD, made-up files through tune-measure.sh whole with a stand-in for the store: walls as planted, A AND B HOLD; walls 14 in off at random, NOT FLAT ENOUGH (20.3 in at 80); wl0's place taken by a yard with no wall, CANNOT TELL A WALL FROM CHANCE. Print B alone on 3.44 million dots, 1.62 million of them asked, all draws: 181 s here.
 +FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader is not written.
 diff --git a/package.json b/package.json
 index a6e27a14..8ef22fb1 100644
@@ -167,7 +176,7 @@ index afd86c04..6e991058 100755
  if [ "$WHAT" = shapes ] && [[ " $* " == *" why="* ]]; then   # what made the false solid past the twin's walls, and the walls' faces by the walks' own depth (walls_why.py; docs/TWIN-TUNING.md 6.90): a print, and no map reads it. The photos and their depth are fetched as `undersides` fetches them
    GRAPH=""; ST=""; EV=""; WAS=""; FIRST=""; ALL=""; SELF=yes; for w in "$@"; do case "$w" in why=walls) ;; made=*) MADE="${w#*=}" ;; was=*) WAS="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; clean=*) CLEAN="${w#*=}" ;; tie=*) TIE="${w#*=}" ;; evidence=*) EV="${w#*=}" ;; lot=first) FIRST=yes ;; stands=*) ST="${w#*=}" ;; together=*) ALL="${w#*=}" ;; selftest=yes) SELF=yes ;; selftest=no) SELF="" ;; *) echo "not a word why=walls knows: $w (no number of the rule is one)"; exit 1 ;; esac; done
 diff --git a/scan/tools/wall_looks.py b/scan/tools/wall_looks.py
-index b38a1fe8..5364c0f5 100644
+index b38a1fe8..f76e4e31 100644
 --- a/scan/tools/wall_looks.py
 +++ b/scan/tools/wall_looks.py
 @@ -2,7 +2,7 @@
@@ -179,7 +188,7 @@ index b38a1fe8..5364c0f5 100644
      python -I scan/tools/wall_looks.py --selftest [whole]                                    made-up yards, wall_looks_yard.py
  
  THE TWIN SAYS ONLY WHERE TO LOOK: each foot of wall it may judge (held_twin.py), in pieces of 4 ft and whole. Nothing is taken out of any distance: no wall's middle, no shift of a walk or of the lot.
-@@ -156,6 +156,33 @@ def peaks(key, x):
+@@ -156,6 +156,39 @@ def peaks(key, x):
      return u, p - off, mid(st, en) - off, n
  
  
@@ -195,25 +204,31 @@ index b38a1fe8..5364c0f5 100644
 +    return dict(ft=len(v), walls=len(g), at=np.percentile(v, (50, 80, 95)).tolist(), over=float((v > 12).mean()), bad=np.percentile(z, (10, 50, 90)).tolist())
 +
 +
++def one_each(K, mask):
++    """How far off the twin's wall each wall's dots lie thickest, in, by piece: within 36 in as 6.124 (14) asked it. A wall with too few dots there and enough within 60 is taken by those: it stands far off, and is not left out for that"""
++    a, far_ = (asked(K, mask, False, reach=(-v, v), least=100)[0] for v in (WINDOW, REACH)); return np.where(np.isfinite(a), a, far_)[K["turn"]]
++
++
 +def told_best(nm, c, all_ft, must, say):
 +    """Print A's line. must: by these walks the bar is asked (the six, the five); else it is told, in no rule"""
 +    if not c["ft"]:
 +        say(f"    {nm}: THE BEST ANY FLAT FACE COULD DO (6.127, print A): NOT TOLD, no wall has dots enough."); return c
 +    c["holds"] = c["at"][1] <= BEST + 1e-9; d = next((d for d in range(1, 9) if (round(c["at"][1], d) <= BEST) == c["holds"]), 9)      # (a figure more where the one shown would say other than the bar does)
 +    say(f"    {nm}: THE BEST ANY FLAT FACE COULD DO (6.127, print A): each wall at one distance, off the twin's wall at 50 / 80 / 95 of {c['ft']} ft (of {all_ft} that may be judged) on {c['walls']} walls {c['at'][0]:.1f} / {c['at'][1]:.{d}f} / {c['at'][2]:.1f} in, over 12 in {100 * c['over']:.0f} in 100; the 80 mark with whole walls drawn anew {TIMES} times, 10 / 50 / 90 of them {c['bad'][0]:.1f} / {c['bad'][1]:.1f} / {c['bad'][2]:.1f}"
++        + (f". The other {all_ft - c['ft']} ft have under 100 dots of their wall's within {REACH:.0f} in: no face could stand there, and they are not counted" if all_ft > c["ft"] else "")
 +        + (f" (must: {BEST:.0f} or less as it is, by the six and by the five): {'GOES ON' if c['holds'] else 'STOPS'}." if must else ". In no rule.")); return c
 +
 +
 +def best_of_file(D, W):
 +    """The same of a map no watch went with, by the dots of its file alone (their height over the ground is kept in tenths of a metre there)"""
 +    k = np.isin(D["used"], (2, 3)); P = D["P"][k]; who, d, _ = W.before(P[:, 0], P[:, 1], D["over"][k] * .1); turn = np.unique(W.turn, return_inverse=True)[1].ravel(); on = who >= 0
-+    F = asked(dict(d=d.astype(float), who=np.where(on, turn[np.maximum(who, 0)], -1), turn=turn, pieces=len(W.size)), on, False, least=100)[0][turn]; return ceiling(F, W.size, W.turn)
++    return ceiling(one_each(dict(d=d.astype(float), who=np.where(on, turn[np.maximum(who, 0)], -1), turn=turn, pieces=len(W.size)), on), W.size, W.turn)
 +
 +
  # ---------------------------------------------------------------- one map, its cells from the looks to the file
  
  def load(folder, want):
-@@ -390,9 +417,10 @@ def eight(W, D, old=False):
+@@ -390,9 +423,10 @@ def eight(W, D, old=False):
      return dict(shift=float(v[1]), left=float(v[2]), rms=float(v[3]), walls=int(v[4]), twin=a[1] if a else "not told", own=b[1] if b else "not told") if v else None
  
  
@@ -226,17 +241,19 @@ index b38a1fe8..5364c0f5 100644
      import wall_dots_why as WD
      worst = lambda v: float(np.sqrt(np.mean(np.sort(np.abs(v))[:-1] ** 2))) if len(v) > 1 else np.nan  # noqa: E731
      p3 = lambda v: " / ".join(f"{x:.1f}" if np.isfinite(x) else "none" for x in v); words = ["NOT TOLD", "NOT TOLD"]; turn = np.unique(W.turn, return_inverse=True)[1].ravel()  # noqa: E731
-@@ -418,7 +446,8 @@ def two_numbers(files, W, say=say):
+@@ -417,8 +451,9 @@ def two_numbers(files, W, say=say):
+         if nm == files[0][0] and as_is and right:
              won, fine = as_is["rms"] - right["rms"] >= 2, near.sum() > 5 and worst(z[near]) <= LIKE[1]; words[1] = "NOT TOLD" if as_is["rms"] < 9 else "THE HEIGHTS" if right["rms"] <= LIKE[1] else "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR" if won and fine else "WALLS NOBODY SAW FROM NEAR" if fine else "STILL OPEN"
          # what a face through the dots would stand on
-         F = asked(dict(N, who=np.where(who >= 0, turn[np.maximum(who, 0)], -1)), dots, False, least=100)[0][turn]; k = np.flatnonzero(dots & (np.abs(near_d) < WINDOW)); hold = np.bincount(who[k], np.abs(near_d[k] - b[who[k]]) <= 6, len(W.size)) / np.maximum(1, np.bincount(who[k], minlength=len(W.size))); t = np.isfinite(b); half = t & (hold >= (np.median(hold[t]) if t.any() else 0)); seen = np.isfinite(a); ft = lambda v, m: " / ".join(f"{int(W.size[m & (np.abs(np.nan_to_num(v, nan=999.)) <= x)].sum())}" for x in (3, 6, 12)) + f" of {int(W.size[m].sum())} ft"  # noqa: E731
+-        F = asked(dict(N, who=np.where(who >= 0, turn[np.maximum(who, 0)], -1)), dots, False, least=100)[0][turn]; k = np.flatnonzero(dots & (np.abs(near_d) < WINDOW)); hold = np.bincount(who[k], np.abs(near_d[k] - b[who[k]]) <= 6, len(W.size)) / np.maximum(1, np.bincount(who[k], minlength=len(W.size))); t = np.isfinite(b); half = t & (hold >= (np.median(hold[t]) if t.any() else 0)); seen = np.isfinite(a); ft = lambda v, m: " / ".join(f"{int(W.size[m & (np.abs(np.nan_to_num(v, nan=999.)) <= x)].sum())}" for x in (3, 6, 12)) + f" of {int(W.size[m].sum())} ft"  # noqa: E731
 -        say(f"    {nm}: HOW MANY FEET OF WALL THE DOTS PUT WITHIN 3 / 6 / 12 in of the twin's (no rule; which dot is which wall's, and how the wall is turned, the twin has said). 4 FT PIECES: all {ft(b, t)}; truly seen from within 16 ft {ft(b, t & seen)}, the others {ft(b, t & ~seen)}; the half whose dots pile up best {ft(b, half)}, the other half {ft(b, t & ~half)}. EACH WALL AT ONE DISTANCE, where all its dots lie thickest: {ft(F, np.isfinite(F))}."); del K
++        by = dict(N, who=np.where(who >= 0, turn[np.maximum(who, 0)], -1)); F = asked(by, dots, False, least=100)[0][turn]; k = np.flatnonzero(dots & (np.abs(near_d) < WINDOW)); hold = np.bincount(who[k], np.abs(near_d[k] - b[who[k]]) <= 6, len(W.size)) / np.maximum(1, np.bincount(who[k], minlength=len(W.size))); t = np.isfinite(b); half = t & (hold >= (np.median(hold[t]) if t.any() else 0)); seen = np.isfinite(a); ft = lambda v, m: " / ".join(f"{int(W.size[m & (np.abs(np.nan_to_num(v, nan=999.)) <= x)].sum())}" for x in (3, 6, 12)) + f" of {int(W.size[m].sum())} ft"  # noqa: E731
 +        say(f"    {nm}: HOW MANY FEET OF WALL THE DOTS PUT WITHIN 3 / 6 / 12 in of the twin's (no rule; which dot is which wall's, and how the wall is turned, the twin has said). 4 FT PIECES: all {ft(b, t)}; truly seen from within 16 ft {ft(b, t & seen)}, the others {ft(b, t & ~seen)}; the half whose dots pile up best {ft(b, half)}, the other half {ft(b, t & ~half)}. EACH WALL AT ONE DISTANCE, where all its dots lie thickest: {ft(F, np.isfinite(F))}.")
-+        best[nm] = told_best(nm, ceiling(F, W.size, W.turn), int(W.size.sum()), True, say); del K
++        best[nm] = told_best(nm, ceiling(one_each(by, dots), W.size, W.turn), int(W.size.sum()), True, say); del K
      say(f"THE WORDS (6.124 (13)): the near looks, {words[0]}; the dots, {words[1]}."); return tuple(words)
  
  
-@@ -452,9 +481,11 @@ def holes(name, W, D, sheet=None, say=say):
+@@ -452,9 +487,11 @@ def holes(name, W, D, sheet=None, say=say):
  
  
  def read(a, say=say, two=True):
@@ -249,7 +266,7 @@ index b38a1fe8..5364c0f5 100644
      clean, tie, six, five, *more = a; import tune_dots as TD
      more = [(x.split("=", 1)[0], TD.read(os.path.join(x.split("=", 1)[1], "mapcloud.bin"))) for x in more]
      for nm, D in more:      # (its dots left out by name would not do: how sure the other walks' dots are may rest on it)
-@@ -467,7 +498,11 @@ def read(a, say=say, two=True):
+@@ -467,7 +504,11 @@ def read(a, say=say, two=True):
      for nm, D in files[:1] + more:
          holes(nm, W, D, sheet if sheet and os.path.exists(os.path.join(sheet, nm + ".z")) else None, say)
      if two:
@@ -263,7 +280,7 @@ index b38a1fe8..5364c0f5 100644
  
  
 diff --git a/scan/tools/wall_looks_yard.py b/scan/tools/wall_looks_yard.py
-index a12098bb..05038853 100644
+index a12098bb..bb30f5ca 100644
 --- a/scan/tools/wall_looks_yard.py
 +++ b/scan/tools/wall_looks_yard.py
 @@ -173,7 +173,7 @@ def apart(d, say):
@@ -275,7 +292,7 @@ index a12098bb..05038853 100644
          r = np.random.default_rng(seed); R = {k: [] for k in ("w", "pic", "e", "n", "h", "r")}; cams = []; pic = 0
          for i, (a, b, n) in enumerate(V):
              t = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a)
-@@ -185,13 +185,23 @@ def apart(d, say):
+@@ -185,13 +185,25 @@ def apart(d, say):
          np.savez(f"{at}/wall-looks.npz", doc=json.dumps(dict(steps=STEPS, walks=[dict(id=a, photos=72, high=0, placed=True) for a in ids])), **{k: R[k].astype(t) for k, t in J.items()}, kind=np.full(m, 8, "u1"), q=np.full(m, 2, "u1"), fill=np.zeros(m, "u1"), phone=np.zeros(m, "u1"), cube=np.arange(m, dtype="u4"), out=np.zeros(m, "u1"), row=np.arange(m, dtype="i4")); return np.array(cams)
      shy = (1, 4, 8, 11, 14); (c0, on0), (c1, on1) = twin(d + "/a0", N), twin(d + "/a1", N, .12, 190.); L = []
      for what, k, t, want in (("walls seen from far only, and a twin that leans", dict(shy=shy), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS")), ("the same, and the far looks 22 in short", dict(shy=shy, short=22.), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR")), ("the far looks alone", dict(shy=shy, short=22.), (c0, on0), ("THE LOOKS' OWN WAY", "WALLS NOBODY SAW FROM NEAR")), ("every wall seen from near", {}, (c0, on0), ("NOT TOLD", "NOT TOLD")), ("every near look 12 in out", dict(place=12.), (c0, on0), ("NOT THAT", "STILL OPEN")), ("the near looks haze, the far ones 22 in short", dict(shy=shy, short=22., haze=True), (c1, on1), ("NOT TOLD", "STILL OPEN"))):
@@ -284,6 +301,7 @@ index a12098bb..05038853 100644
 +        if not k:      # (6.127, print A: every wall seen from near, so each stands as far off as it was planted; and by the file alone, as a map without a watch is asked)
 +            A, V2 = best["MADE UP"], WL.best_of_file(WL.load(d + "/p", ids)[1], W); x = np.repeat(np.abs(off), np.bincount(np.unique(W.turn, return_inverse=True)[1].ravel(), W.size, 18).astype(int)); x = np.percentile(x, (50, 80, 95))
 +            assert A["walls"] == 18 and A["ft"] == W.size.sum() and np.abs(np.subtract(A["at"], x)).max() < .6 and np.abs(np.subtract(V2["at"], A["at"])).max() < .3 and A["holds"] and any("print A" in v and "GOES ON" in v for v in log), (A, V2, x, log[-3:]); top = (A["at"], x)
++            lot(d + "/q", place=44.); V3 = WL.best_of_file(WL.load(d + "/q", ids)[1], W); assert V3["ft"] == W.size.sum() and V3["at"][0] > 36 and V3["over"] == 1, V3      # (walls that stand 44 in off are not left out for it)
          if not L:      # (the places of the photos come back, and the file put upright lies on the twin)
              K, D = WL.load(d + "/p", ids); P, O, C = WL.cameras(K, D); e = np.linalg.norm(O - cams[K["pic"] - 1], axis=1); assert C["placed"] == C["photos"] and np.nanmax(e) < .1, (C["placed"], np.nanmax(e)); E, up, across, lean = WL.upright(W, D); assert abs(up - 190) < .05 and abs(lean - .12) < .002 and abs(across - 190 * np.radians(.12) / IN) < .3 and abs(TD.held(W.T, W.M, E)["at"]["zero"]) < 1e-3, (up, lean, across)
              was, now, same = WL.eight(W, D, True), WL.eight(W, D), WL.eight(W, E); assert was["rms"] > now["rms"] + 2 and abs(now["rms"] - same["rms"]) < .05 and abs(now["shift"] - same["shift"]) < .05, (was, now, same)      # (6.126: the judge as it is now needs no such raising)
@@ -291,6 +309,7 @@ index a12098bb..05038853 100644
      lot(d + "/p", flat=True); K, D = WL.load(d + "/p", ids); O = WL.cameras(K, D)[1]; assert np.isnan(O[:, 0]).all(), "cells on a wall without thickness say a place, and there are two"
      say("  two numbers that did not agree: " + ". ".join(L) + ". A photo whose cells lie on one plane has no place")
 +    c = WL.ceiling(np.array([2., -9, 11, np.nan]), np.array([10, 10, 2, 9]), np.array([0, 1, 2, 3])); assert (c["ft"], c["walls"], c["over"]) == (22, 3, 0) and np.allclose(c["at"], (9, 9, 10.9)); log = []
++    WL.told_best("x", dict(c), 31, True, log.append); assert "The other 9 ft have under 100 dots" in log[-1] and log[-1].endswith("GOES ON.")
 +    for v, want in ((10., "10.0 / 10.0 in, over 12 in 0 in 100"), (10.02, "10.02 / 10.0 in")):      # (ten is on the good side, a hair over it is not, and its figure says so)
 +        WL.told_best("x", WL.ceiling(np.array([v]), np.array([8]), np.array([0])), 8, True, log.append); assert want in log[-1] and log[-1].endswith("GOES ON." if v == 10 else "STOPS."), log[-1]
 +    WL.told_best("x", WL.ceiling(np.array([np.nan]), np.array([8]), np.array([0])), 8, True, log.append); assert log[-1].endswith("NOT TOLD, no wall has dots enough."); clean(log)
@@ -302,7 +321,7 @@ index a12098bb..05038853 100644
  def holed(d, c, on, say):
 diff --git a/scan/public/wall-faces.js b/scan/public/wall-faces.js
 new file mode 100644
-index 00000000..40e569c0
+index 00000000..f5c68e11
 --- /dev/null
 +++ b/scan/public/wall-faces.js
 @@ -0,0 +1,201 @@
@@ -332,7 +351,7 @@ index 00000000..40e569c0
 +export function wallDots(T, R = RULE) {
 +  const n = T.hdr.n, { pos, col, used, over, asked } = T, lo = (R.low - .17) * FT / 10, hi = R.high * FT / 10; let m = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const at = new Int32Array(n);
 +  for (let i = 0; i < n; i++) if (col[i * 4 + 3] === BUILT && (used[i] === 2 || used[i] === 3) && over[i] >= lo && over[i] <= hi) { at[m++] = i; const x = pos[i * 3], y = pos[i * 3 + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-+  const c = R.cell * IN, W = Math.floor((x1 - x0) / c) + 1, H = Math.floor((y1 - y0) / c) + 1, Z = 5; if (m < 200 || !(W * H > 0) || W * H > 4e7) return { m: 0 };
++  const c = R.cell * IN, W = Math.floor((x1 - x0) / c) + 1, H = Math.floor((y1 - y0) / c) + 1, Z = 5; if (m < 200) return { m: 0 };      // (the file's own reach, 1,075 ft either way, is the most there can be: one dot put far out by mistake costs time and no face)
 +  const id = new Int32Array(W * H * Z); let k = 0; const X = new Float32Array(m), Y = new Float32Array(m), E = new Float32Array(m), w = new Float32Array(m);
 +  for (let j = 0; j < m; j++) { const i = at[j], x = pos[i * 3], y = pos[i * 3 + 1], z = over[i] * 10, s = asked[i], v = s === 255 ? R.worth[1] : s >= 100 ? R.worth[0] : s >= 50 ? R.worth[2] : R.worth[3], g = (Math.floor((y - y0) / c) * W + Math.floor((x - x0) / c)) * Z + Math.min(Z - 1, Math.floor(z / 61)); let q = id[g]; if (!q) q = id[g] = ++k; q--; X[q] += x * v; Y[q] += y * v; E[q] += z * v; w[q] += v; }
 +  for (let q = 0; q < k; q++) { X[q] /= w[q] * IN; Y[q] /= w[q] * IN; E[q] = E[q] / w[q] / IN - 48; }
@@ -353,13 +372,13 @@ index 00000000..40e569c0
 +}
 +/** every straight run of every bearing and distance. Only rows that hold something are asked */
 +function sweep(P, R) {
-+  const V = Math.ceil(2 * P.r / R.cell) + 1, U = Math.ceil(2 * P.r / 12) + 1, H = new Float32Array(V * U), out = [], s = new Float32Array(U), cu = new Float32Array((V + 1) * U), none = -R.tau;
++  const V = Math.ceil(2 * P.r / R.cell) + 1, U = Math.ceil(2 * P.r / 12) + 1, H = new Float32Array(V * U), full = new Uint8Array(V), out = [], s = new Float32Array(U), cu = new Float32Array((V + 1) * U), none = -R.tau;
 +  for (let d = 0; d < 180 - 1e-6; d += R.step) {
-+    const c = Math.cos(d * Math.PI / 180), e = Math.sin(d * Math.PI / 180), ck = 1 / R.cell; H.fill(0);      // along (c, e), across (e, -c)
-+    for (let i = 0; i < P.n; i++) { const x = P.x[i], y = P.y[i]; H[(((x * e - y * c + P.r) * ck) | 0) * U + (((x * c + y * e + P.r) / 12) | 0)] += P.w[i]; }
++    const c = Math.cos(d * Math.PI / 180), e = Math.sin(d * Math.PI / 180), ck = 1 / R.cell; H.fill(0); full.fill(0);      // along (c, e), across (e, -c)
++    for (let i = 0; i < P.n; i++) { const x = P.x[i], y = P.y[i]; const v = ((x * e - y * c + P.r) * ck) | 0; full[v] = 1; H[v * U + (((x * c + y * e + P.r) / 12) | 0)] += P.w[i]; }
 +    for (let a = 0, z = V * U; a < z; a++) cu[a + U] = cu[a] + H[a];
 +    for (let v = 9; v < V - 9; v++) {
-+      let any = false; const p = (v + 2) * U, m = (v - 1) * U, f1 = (v + 8) * U, f0 = (v + 3) * U, b1 = (v - 2) * U, b0 = (v - 7) * U;
++      if (!(full[v - 1] | full[v] | full[v + 1])) continue; let any = false; const p = (v + 2) * U, m = (v - 1) * U, f1 = (v + 8) * U, f0 = (v + 3) * U, b1 = (v - 2) * U, b0 = (v - 7) * U;
 +      for (let u = 0; u < U; u++) { const a = (cu[p + u] - cu[m + u]) / 3; if (a < 1) { s[u] = none; continue; } const f = (cu[f1 + u] - cu[f0 + u]) / 5, b = (cu[b1 + u] - cu[b0 + u]) / 5, o = (f > b ? f : b) * .5 + (f + b) * .25; if (a + R.k <= .635 * (o + R.k)) { s[u] = R.bot; continue; } s[u] = says(a, o, R); if (s[u] > 0) any = true; }
 +      if (any) for (const [a, b, q] of runs(s, U, R)) if (q >= R.least) out.push({ q, d, v: (v + .5) * R.cell - P.r, a: a * 12 - P.r, b: b * 12 - P.r });
 +    }
@@ -439,12 +458,12 @@ index 00000000..40e569c0
 +  if (R.all) return [(real - z / R.draws) / n, Math.sqrt(Math.max(0, zz / R.draws - (z / R.draws) ** 2)) / n, real / n]; return (real - z / R.draws) / n;
 +}
 +
-+/** what every other dot of the file says of each face: how many at it, 1 to 7 ft up, carry another name; ground close on both sides; how high its dots stand */
++/** what every other dot of the file, but those that stand on the lidar, says of each face: how many at it, 1 to 7 ft up, carry another name; ground close on both sides; how high its dots stand */
 +function beyond(T, F) {
 +  const { pos, col, used, over } = T, N = F.map(() => ({ built: 0, other: 0, l: 0, r: 0, on: new Float32Array(15) })), S = 120, G = new Map();
 +  F.forEach((f, k) => { for (let u = f.a - 30; u <= f.b + 30; u += 30) for (let v = -90; v <= 90; v += 30) { const key = Math.floor((f.p[0] + f.t[0] * u + f.t[1] * v) / S) * 4096 + Math.floor((f.p[1] + f.t[1] * u - f.t[0] * v) / S); let s = G.get(key); if (!s) G.set(key, s = []); if (!s.includes(k)) s.push(k); } });
 +  const g0 = -130, gw = 260, grid = new Array(gw * gw); for (const [key, v] of G) { const a = Math.floor((key + 2048) / 4096), b = key - a * 4096; if (a >= g0 && a < g0 + gw && b >= g0 && b < g0 + gw) grid[(a - g0) * gw + b - g0] = v; }
-+  for (let i = 0; i < T.hdr.n; i++) { const x = pos[i * 3] / IN, y = pos[i * 3 + 1] / IN, a = Math.floor(x / S) - g0, b = Math.floor(y / S) - g0; if (a < 0 || b < 0 || a >= gw || b >= gw) continue; const L = grid[a * gw + b]; if (!L) continue; const h = over[i] * 10 / FT, kd = col[i * 4 + 3];
++  for (let i = 0; i < T.hdr.n; i++) { if (used[i] === 4) continue; const x = pos[i * 3] / IN, y = pos[i * 3 + 1] / IN, a = Math.floor(x / S) - g0, b = Math.floor(y / S) - g0; if (a < 0 || b < 0 || a >= gw || b >= gw) continue; const L = grid[a * gw + b]; if (!L) continue; const h = over[i] * 10 / FT, kd = col[i * 4 + 3];
 +    for (const k of L) { const f = F[k], dx = x - f.p[0], dy = y - f.p[1], u = dx * f.t[0] + dy * f.t[1]; if (u < f.a || u >= f.b) continue; const r = dx * f.t[1] - dy * f.t[0] - f.lean * (h * 12 - 48), q = N[k];
 +      if (used[i] === 1 && kd !== BUILT) { if (r > 18 && r < 60) q.r++; else if (r < -18 && r > -60) q.l++; continue; } if (r > 9 || r < -9) continue;
 +      if (h > 1 && h < 7) { if (kd === BUILT) q.built++; else if (kd === 2 || kd === 6 || kd === 12 || kd === 7) q.other++; } if (kd === BUILT && used[i] > 1 && h < 15 && r <= 6 && r >= -6) q.on[Math.floor(h)]++; } }
@@ -574,10 +593,10 @@ index 00000000..fba5cc20
 +console.log('wall-faces.test.js: ok');
 diff --git a/scan/tools/wall-faces-yard.mjs b/scan/tools/wall-faces-yard.mjs
 new file mode 100644
-index 00000000..7f401a2c
+index 00000000..c53ea2d7
 --- /dev/null
 +++ b/scan/tools/wall-faces-yard.mjs
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,108 @@
 +/**
 + * MADE-UP YARDS WHOSE WALLS ARE KNOWN, for the self-test of the wall faces' step 0 (docs/TWIN-TUNING.md 6.127; wall-faces.mjs --selftest, scan/test/wall-faces.test.js). Nothing of a lot is in them.
 + * yard(): the 3D file as together-file.js gives it, lengths in INCHES here and written as cm: walls with true thickness (near and far looks, filled haze either side), a walk's own shift, turn and bow on each wall, clumped strays, windows, a wall with a slight
@@ -676,6 +695,11 @@ index 00000000..7f401a2c
 +  const n = P.length, T = { hdr: { n, middle: [0, 0], grid: { i0: -80, j0: -80, w: 160, h: 160, cellM: .3048 }, asked: 1, over: 1, seen: 1, walks: [{ id: '1700000000001', n }] }, walks: [{ id: '1700000000001', n, start: 0 }], pos: new Int16Array(n * 3), col: new Uint8Array(n * 4), used: new Uint8Array(n), over: new Uint8Array(n), seen: new Uint8Array(n).fill(5), asked: new Uint8Array(n).fill(180) };
 +  P.forEach(([a, b, z, k, u], i) => { T.pos.set([a * 2.54, b * 2.54, z * 2.54].map(Math.round), i * 3); T.col.set([150, 140, 130, k], i * 4); T.used[i] = u; T.over[i] = Math.round(z * .254); }); return { T, x, y, turn, L, lean };
 +}
++/** the same file with dots more, [east, north, height over the ground (cm), name, use], in its last walk */
++export function more(T, P) {
++  const n = T.hdr.n + P.length, g = (a, k) => { const b = new a.constructor(n * k); b.set(a); return b; }, last = (w, i, a) => (i === a.length - 1 ? { ...w, n: w.n + P.length } : w), o = { ...T, hdr: { ...T.hdr, n, walks: T.hdr.walks.map(last) }, walks: T.walks.map(last), pos: g(T.pos, 3), col: g(T.col, 4), used: g(T.used, 1), over: g(T.over, 1), seen: g(T.seen, 1), asked: g(T.asked, 1) };
++  P.forEach(([a, b, z, k, u], q) => { const i = T.hdr.n + q; o.pos.set([a, b, z], i * 3); o.col.set([150, 140, 130, k], i * 4); o.used[i] = u; o.over[i] = Math.min(255, Math.round(z / 10)); o.seen[i] = 5; o.asked[i] = 200; }); return o;
++}
 +/** the file, zipped as the map writes it; more: put over its header */
 +export function write(T, more = {}) {
 +  const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]), raw = (a) => pad(Buffer.from(a.buffer, a.byteOffset, a.byteLength)), h = Buffer.from(JSON.stringify({ ...T.hdr, ...more })), head = Buffer.alloc(8), cells = Buffer.alloc(T.hdr.grid.w * T.hdr.grid.h); head.write('MCL1'); head.writeUInt32LE(h.length, 4);
@@ -683,10 +707,10 @@ index 00000000..7f401a2c
 +}
 diff --git a/scan/tools/wall-faces.mjs b/scan/tools/wall-faces.mjs
 new file mode 100644
-index 00000000..e71a834d
+index 00000000..1b23383e
 --- /dev/null
 +++ b/scan/tools/wall-faces.mjs
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,120 @@
 +/**
 + * WALLS DRAWN AS FACES IN THE 3D VIEW: STEP 0, PRINT B, by the kept maps' dot files alone (core session, 2027-01-02; the rule, frozen before any run: docs/TWIN-TUNING.md 6.127). Bench only: no twin, no lidar, and no map's file is written.
 + * What a face is, which are drawn and by what sign is scan/public/wall-faces.js's and is not said again here. Print A, the best any flat face could do, is wall_looks.py's.
@@ -718,11 +742,19 @@ index 00000000..e71a834d
 +  return { F, K, L, level, chance, no, feet: sum(K.map(feet)), alone: sum(K.filter((f) => f.alone).map(feet)) };
 +}
 +
++/** The dots a file names built, and which of them the finder asks (told, in no rule) */
++function built(T) {
++  const q = { all: 0, asked: 0, unused: 0, lidar: 0 }; const lo = (W.RULE.low - .17) * 3.048, hi = W.RULE.high * 3.048;
++  for (let i = 0; i < T.hdr.n; i++) { if (T.col[i * 4 + 3] !== 8) continue; q.all++; const u = T.used[i], h = T.over[i] >= lo && T.over[i] <= hi; if (u === 4) q.lidar++; else if (h && (u === 2 || u === 3)) q.asked++; else if (h) q.unused++; } return q;
++}
++/** A chance share in 100, with a figure more where the one shown would say other than the bar does */
++const share = (v, n) => beside(v / n, W.RULE.chance, false, 0, 100);
++
 +/** Print B's lines of one file */
 +export function told(name, T, r, say = console.log) {
 +  const at = `  ${name}`, on = [0, 0, 0], real = r.chance.filter((c) => c[1]), all = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([w, v]) => `${w} ${num(v)}`).join('; ') || 'none';
-+  say(`${at}: ${num(T.hdr.n)} dots of ${T.walks.length} walks; ${r.F.length} straight runs of built dots ${W.RULE.feet} ft long or more, ${num(sum(r.F.map((f) => f.plate.length)))} ft.`);
-+  say(`${at}: CHANCE, the feet drawn from the file's own built dots moved by lot, of 100 drawn from the real ones (${Object.keys(WAYS).join(' / ')}), by level: ${real.map((c) => `${c[0].toFixed(2)}: ${c.slice(2).map((v) => Math.round(100 * v / c[1])).join('/')} of ${num(c[1])} ft`).join('; ') || 'the real ones give no foot at any level'}.`);
++  const n = built(T); say(`${at}: ${num(T.hdr.n)} dots of ${T.walks.length} walks. Named built ${num(n.all)}: ${num(n.asked)} of them asked (used by the map as built, ${W.RULE.low} to ${W.RULE.high} ft up), ${num(n.unused)} at that height not used by it, ${num(n.lidar)} standing on the lidar; the last two are not asked. ${r.F.length} straight runs of built dots ${W.RULE.feet} ft long or more, ${num(sum(r.F.map((f) => f.plate.length)))} ft.`);
++  say(`${at}: CHANCE, the feet drawn from the file's own built dots moved by lot, of 100 drawn from the real ones (${Object.keys(WAYS).join(' / ')}), by level: ${real.map((c) => `${c[0].toFixed(2)}: ${c.slice(2).map((v) => share(v, c[1])).join('/')} of ${num(c[1])} ft`).join('; ') || 'the real ones give no foot at any level'}.`);
 +  say(`${at}: PRINT B, THE FILE'S OWN LEVEL, the lowest at which each way draws ${100 * W.RULE.chance} or less (must: there is one): ${r.level == null ? 'NONE. This file has no faces' : r.level.toFixed(2)}.`);
 +  if (r.level != null) {
 +    for (const v of r.L.on) on[v]++; const J = r.K.filter((f) => f.step > W.RULE.joint).length;
@@ -733,7 +765,7 @@ index 00000000..e71a834d
 +
 +/** Print B of the files named: every file is asked whether it may be read before one is counted */
 +export function read(dir, maps, say = console.log, draws = DRAWS) {
-+  mkdirSync(dir, { recursive: true }); const open = (f) => { const T = readDots(f); leftWalks(T, []); return T; }, out = { draws, maps: {} }; for (const [, f] of maps) open(f);
++  mkdirSync(dir, { recursive: true }); const open = (f) => { const T = readDots(f); leftWalks(T, []); if (!built(T).asked) throw new Error('NOT A FILE THIS CAN READ: it holds no dot named built and used as built, 1 to 9 ft up. That is no map to ask, and no word about chance'); return T; }, out = { draws, maps: {} }; for (const [, f] of maps) open(f);
 +  say('WALLS AS FACES, STEP 0, PRINT B, by the dot files alone (docs/TWIN-TUNING.md 6.127; no twin, no lidar, no map changes):');
 +  for (const [name, f] of maps) { const T = open(f), t = performance.now(), r = stepZero(T, draws); told(name, T, r, say); writeFileSync(join(dir, `${name}-faces.json`), W.asFile(r.K, r.level)); out.maps[name] = { level: r.level, feet: r.feet, faces: r.K.length, alone: r.alone }; say(`  ${name}: ${((performance.now() - t) / 1000).toFixed(0)} s.`); }
 +  writeFileSync(join(dir, 'told.json'), JSON.stringify(out)); return out;
@@ -776,11 +808,14 @@ index 00000000..e71a834d
 +
 +    // what may not be read, and the word
 +    const never = join(dir, 'b.bin'), ids = yard.T.hdr.walks.map((w, q) => (q ? w : { ...w, id: '1798409126535' })); writeFileSync(never, Y.write(yard.T, { walks: ids })); const lines = log.length; assert.throws(() => read(join(dir, 'o'), [['a', file], ['b', never]], line, 1), /^Error: REFUSED: this map holds the walk kept unread/); assert.equal(log.length, lines, 'something was counted first'); writeFileSync(never, Y.write(yard.T, { asked: undefined })); assert.throws(() => readDots(never), /never asked of the other looks/);
++    const none = { ...yard.T, col: yard.T.col.slice() }; for (let i = 0; i < none.hdr.n; i++) if (none.col[i * 4 + 3] === 8) none.col[i * 4 + 3] = 2; writeFileSync(never, Y.write(none)); assert.throws(() => read(join(dir, 'o'), [['a', file], ['b', never]], line, 1), /^Error: NOT A FILE THIS CAN READ: it holds no dot named built/); writeFileSync(never, ''); assert.throws(() => read(join(dir, 'o'), [['a', file], ['b', never]], line, 1), /NOT A FILE THIS CAN READ/); assert.equal(log.length, lines, 'something was counted first');
++    // two dots put to the far corners of what the file can say (surfaces.py clips there) cost time and no face; and dots that stand on the lidar say nothing of a wall
++    { const q = Y.one(), n = q.T.hdr.n, far = Y.more(q.T, [[32767, 32767, 120, 8, 2], [-32767, -32767, 120, 8, 2]]), hung = Y.more(q.T, Array.from({ length: n }, (_, i) => [q.T.pos[i * 3], q.T.pos[i * 3 + 1], 120, 2, 4])), [a, b, c] = [q.T, far, hung].map((T) => W.findFaces(T)); assert.deepEqual([a.length, b.length, c.length], [1, 1, 1], 'a far dot ended the finder'); assert.ok(Math.abs(feet(a[0]) - feet(b[0])) <= 1 && !W.word(b[0], .7)); assert.deepEqual([c[0].named, c[0].top, c[0].gain], [a[0].named, a[0].top, a[0].gain], 'a dot on the lidar was read'); }
 +    const a = (six, five = true) => ({ six: { ft: 200, holds: six, map: 'x6' }, five: { ft: 200, holds: five, map: 'x5' } }), b = (l6, l5 = .5, l0 = .5) => ({ maps: { x6: { level: l6 }, x5: { level: l5 }, x0: { level: l0 } } });
 +    for (const [x, y, want] of [[a(true), b(.5), /^A AND B HOLD/], [a(false), b(.5), /NOT FLAT ENOUGH/], [a(true, false), b(null), /NOT FLAT ENOUGH/], [a(true), b(.5, .5, null), /FROM CHANCE/], [a(true), b(null), /FROM CHANCE/]]) assert.match(wordOf(x, y)[0], want);
 +    for (const [x, y] of [[null, b(.5)], [a(true), { maps: { x6: { level: .5 }, x5: { level: .5 } } }], [{ ...a(true), five: { ft: 0, map: 'x5' } }, b(.5)], [{ ...a(true), five: { ft: 9, holds: true, map: 'other' } }, b(.5)]]) assert.equal(wordOf(x, y), null);
 +    assert.ok(log.every((s) => s.length < 890 && !/\bNaN\b|undefined|Infinity|17\d{11}|[a-z]:\/|\/tmp/.test(s)), 'a line too long for the log, or one that holds what it may not');
-+    say('  the walk kept unread stops it before a dot is counted; a file never asked of the other looks is none; the word by each line of the table'); say(`wall-faces selftest OK (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
++    say('  the walk kept unread stops it before a dot is counted; a file never asked of the other looks, one with no built dot and an empty one are none; two dots at the far corners take no face, dots on the lidar say nothing; the word by each line of the table'); say(`wall-faces selftest OK (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
 +  } finally { rmSync(dir, { recursive: true, force: true }); }
 +}
 +

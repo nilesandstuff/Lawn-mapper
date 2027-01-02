@@ -11,6 +11,107 @@ index e6dbb16c..44093bbb 100644
  #   onphoto  the walks' own picture from above laid on the aerial photo without a hand, from 40 planted moves (on_photo.py; docs/TWIN-TUNING.md 6.74): words made=<map>
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index f53ef9e9..b41f6d95 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -8298,3 +8298,96 @@ WHAT IS DONE, by (6)'s table:
+ - The own-line row stays closed, with these numbers.
+ GUESSES: D4 holds 65: wrong. Own-line something to show 40: no. The bundle's ground 95 and thin things 80: right. THE HEIGHTS 97: right.
+ 
++
++### 6.128 WHY THE FLOOR STANDS HIGHER AS ONE SURFACE: WHERE D4's 0.31 in COMES FROM, AND WHAT EACH ANSWER LEADS TO (written 2027-01-02, after two readers and made-up yards, BEFORE ANY RUN; a print, no map and no page changes; scan/tools/ground_sheet_level.py, ground_sheet_level_yard.py, ground-sheet.mjs --level, tune_dots.py level_of; S12 `dots`, words sheet=yes why=level)
++HARD = read in the code or in a log. MADE-UP = drawn yards alone. SPECULATION is said so. Inches; + is up. D4, its bar of 0.3 and every other bar of 6.122 stay what they are.
++
++#### (1) THE QUESTION
++6.126 (12): on nj4, the bundle, the lot's own middle stands 0.31 in higher as one surface (bar 0.3), on nj8 0.19. 6.122 (6): no page until it is known why the whole floor moves. So: what moves it, and which of the two floors is the nearer to the truth, today's or the surface's? No constant is taken off: that would only make D4 small.
++
++WHAT D4 IS (HARD, the code). Not the height of a floor: the middle of one heap of dots less the middle of another.
++| | TODAY | DRAWN |
++|---|---|---|
++| which dots | the BOLD: half or more of the other looks bear them out, or nobody else looked | the bold, and every FAINT one that is pressed |
++| how high | as they lie | on the surface |
++| in the twin's reach, nj4; nj8 | 293,806; 256,691 | 336,426; 287,060 |
++The faint are 13.3 and 10.5 in 100 of the ground dots there. They are left out of today's middle, but have a say in every piece's height (6.122 (2) a).
++
++#### (2) HARD: TWO THINGS FOUND IN THE CODE
++1. A DOT IS CALLED FAINT FOR STANDING TOO HIGH, HARDLY EVER FOR STANDING TOO LOW. scan/tools/asked.py: a dot over another look's ground is seen past, and that counts against it from every side. One under it is hidden by the ground, and that counts only from within 30 degrees of the side it was seen from. For a wall that is right (from behind, a wall hides what it should). For ground it is lopsided: strays as many over as under leave the faint mostly high and the bold, today's floor, LOW. How much on a lot: not known.
++2. THE JUDGE'S ZERO HAS A DEAD PLACE. In a twin square marked as a step a dot is called 0 off anywhere between its low and its high side, and an inch beyond. Coming from far off, the zero comes to rest at the side it came from, and a wide heap rests elsewhere than a narrow one. So ONE FILE GIVES TWO ANSWERS, by whether it is brought from under or from over. MADE-UP (one square in six a step, 9 in high): a floor that moved by -0.03 in reads +0.54 from one side and -0.63 from the other. On the lot the file comes from 682 ft under, and from under D4 is pushed DOWN. So this does not explain the 0.31; it may hide some of it. How many of the squares that judge are steps is not printed in any log (the older clean twin's log has 1,663 steps of 29,750 squares; whether they may judge is not).
++   It stands in every zero tune_dots.py held() gives. D1 and D2 take a tile's middle out after, so they should hardly mind; not checked.
++
++RULED OUT (MADE-UP, by the first reader; each 0.03 in or less): whole centimetres, the plates, the 1 ft reach, the dots not used, slopes, banks and terraces by themselves. A yard with no fault gives D4 within 0.14 (40 yards).
++
++#### (3) WHAT CAN MAKE 0.3, AND WHAT EACH WOULD MEAN
++| | the cause | MADE-UP: what it gives | which floor is right |
++|---|---|---|---|
++| A | the faint dots' say: they lie mostly above the others | 2 in 3 above: +0.24; 3 in 4: +0.35 | either: the same +0.3 comes from strays that are really there (low plants: the bold are right) and from (2) 1 (the surface is right) |
++| B | the two heaps alone: places or dots to one side, the usual dot not moved | 12 ft places uneven: up to 0.7, either way | no floor moved |
++| C | the drawing: joining, rounding | 0.1 at most, but in hollows crowded with dots | the dots |
++| D | the judge's zero, (2) 2 | 0.1 to 0.7, by the side it comes from | neither |
++For B by square feet that stand far under: one in eight, 30 to 45 in low, and the map fails S2. nj4 holds S2. So not by that.
++WHAT THE LOGS SAY (HARD): dots over 12 in off a piece lie more above it than below, 1.33 to 1 on nj4, 1.56 on nj8. They are too few to carry a middle, and of the nearer ones no log tells the side.
++
++#### (4) THE PRINT, FOR EACH MAP THAT HELD STEP 0
++1. D4 IN ITS STEPS, by the twin, each laid on the one before, and adding up to it: the bold on the surface they make ALONE; the faint given a say; the faint counted in; whole centimetres. With the twin's step squares out of the zero. Beside it D4 as the judge has it, and the same file brought from the other side.
++2. NO TWIN: how far the usual bold dot is moved, by the surface and by the one the bold make alone.
++3. NO TWIN, in no word: how many dots stray 3 to 12 in over and under, bold and faint.
++4. WHOSE MIDDLE IS THE WRONG ONE, by the twin's SHAPE, no zero used. Where from place to place the faint dots pull the floor, does the twin go with them (1) or stay with the bold (0)? Only a pull that two halves of the WALKS both see counts. (A walk that stands high by itself is found faint for it, one that stands low is not. Halved by dots, such a yard said "the bold are right" four times of four while the bold as a whole stood half an inch low.) Over .5 with its whole 90% range: THE SURFACE IS RIGHT. Under .5 with all of it: THE BOLD ARE RIGHT. Else NOT TOLD. The near looks kept beside the map are asked the same and are in no word: they had votes on which dots are faint.
++5. THE MEND THAT IS ALREADY PLAIN, IF THE BOLD ARE RIGHT, built behind a switch and asked in the same run: pieces made by the bold dots alone, the faint pressed on them without a say (ground-sheet.js `voters`, which no page names). All of S1 to S3 and D1 to D5 of it. S1 still counts every ground dot and every square that holds one, so leaving dots out of the vote makes no bar easier. ITS D4 IS NO PROOF: its pieces are made of the very dots it is held to. What would carry it is 4.
++
++THE WORD, by the numbers of 1 and 2. NONE: D4 under 0.1 with the step squares out. THE DRAWING: two thirds of it in the first step, and the usual bold dot moved 0.1 or more the same way by the surface the bold make alone. THE FAINT DOTS: two thirds of it in their say, and the usual bold dot moved with it by half of that or more. TWO HEAPS: two thirds in the first step and the counting, and the usual bold dot not moved that way by 0.1. Else SEVERAL.
++
++#### (5) WHAT EACH ANSWER LEADS TO (frozen). nj4 IS READ; nj8 and the first lot's uj4 are told beside
++| the word on nj4 | what it means | what is done |
++|---|---|---|
++| THE DRAWING | the surface stands off the very dots that make it | its own fault: mended in ground-sheet.js, then ALL of 6.122 asked again of nj4, nj8 and uj4. The choice stays off till then |
++| THE FAINT DOTS, THE BOLD ARE RIGHT | dots the other looks refuse pull the floor off | the mend is 5. It is taken if the bold's own surface holds S1 to S3 and D1, D2, D3, D5 on nj4, its D4 with the step squares out is 0.3 or less, and it holds step 0 on uj4. Then the page is given `voters` and the choice comes back at the next scan deploy. A bar missed: the choice stays off, and which bar is written here |
++| THE FAINT DOTS, THE SURFACE IS RIGHT | TODAY'S middle is the wrong one, and D4 holds the drawing to it | nothing is mended in the drawing, and THE CHOICE DOES NOT COME BACK BY THIS SECTION: D4 has failed. Told with its proof to the core session, which settles between (a) the page as it is, with a line that says the surface stands so much higher than the dots drawn whole, and why; and (b) first the trial of asked.py hearing "under" from every side for ground dots, which also sets bold and faint in the live view and so needs 6.71's rules and a made map |
++| THE FAINT DOTS, NOT TOLD | the place is known, not who is right | the choice stays off. Next: a print in the making of a map, how many votes "over" and "under" each ground dot got, by how far off it stands. A section of its own |
++| TWO HEAPS | no floor moved; D4 read how the two heaps are made | the choice stays off. Whether D4 asks the right thing is put to the core session, with the page as it is and a line as one answer |
++| NONE | the judge's zero did it | the choice stays off. The zero is mended for every judge that uses held(), a section of its own with the old numbers told again as in 6.126, and D4 asked again there |
++| SEVERAL | no one cause | the parts are written here. NOT KNOWN; the choice stays off |
++- VOID, nothing read: if "as the judge has it" is not the run's own D4 line, or that is not 0.31 and 0.19 within 0.01; or the four parts do not add up.
++- nj8 naming the OTHER of "the surface is right" and "the bold are right": then nj4's is read as NOT TOLD.
++- D4 WITH THE STEP SQUARES OUT IS THE TRUER NUMBER. If it is larger than 0.31, that is said and changes nothing above. If it is 0.3 or less, THE CHOICE STILL DOES NOT COME BACK BY THAT ALONE: the judge's mend is a section of its own.
++- uj4 has no twin: it tells how far the faint move its usual dot, and step 0 of the bold's own surface.
++- ONCE, these maps.
++
++#### (6) TRIED (MADE-UP; the self-test holds twelve such yards)
++| planted, 4 yards each that no setting was chosen on, and harder ones with walks 3 in apart | the word |
++|---|---|
++| nothing | NONE, 4 of 4 |
++| strays both ways, those over found faint, everywhere alike | THE FAINT DOTS, NOT TOLD |
++| the same, more in some places; or the bold low in places | THE SURFACE IS RIGHT, always |
++| the same by whole walks' floors | THE FAINT DOTS, NOT TOLD |
++| low plants in places, rightly faint | THE BOLD ARE RIGHT, always |
++| faint dots strewn over the floor everywhere alike | THE FAINT DOTS, NOT TOLD |
++| 12 ft places uneven | TWO HEAPS, NOT TOLD |
++| one walk 7 in high on a third of it | THE FAINT DOTS, NOT TOLD |
++| both surfaces put up by 0.4 in by hand | THE DRAWING |
++No yard gave the wrong one of the two. TWO EARLIER FORMS DID, and were thrown out: "where the dots lie thickest", and how lopsided each heap is. With walks on floors of their own the first said TODAY IS TOO LOW of a yard where the faint strays were the fault; the second came to the edge of it. That is why 3 is in no word.
++Two made-up files of 2.9 million dots through the whole command, a folder in place of the store: 8 min, self-tests and all. With the words left out the task asks and prints what it did, and the surface and its files are the same to the byte.
++
++#### (7) WHAT IT CANNOT SAY
++- AN EVEN LIFT IS NOT JUDGED. 4 sees only what differs from place to place. That the even part has the same cause is an inference. Strays found faint everywhere alike AND low plants in places come out as THE BOLD ARE RIGHT, though half the lift is then the surface's rightly (tried). The mend would then put the floor as low as today's dots, no lower.
++- The twin's own zero comes from the walks: no height here knows 0.3 in outright.
++- The walk kept unread is out of every count, and its near looks are passed over unread; but it had votes on which dots of the others are faint when these maps were made, as 6.122 (9) says.
++
++#### (8) THE RUNS (S12, task `dots`, walks EMPTY, the free runner, $0), one at a time
++| run | pack | words | about |
++|---|---|---|---|
++| lv1 | 1798666624082 | `sheet=yes why=level made=nj0+nj4+nj8 clean=c2 tie=tlm leave=1798409126535` | 10 min |
++| lv2 | 1796420902873 | `sheet=yes why=level made=uj0+uj4` | 5 min |
++The order of made= is 6.122's: nj0 fails step 0 and is not asked why. lv1 settles the word; lv2 is needed only if it is THE BOLD ARE RIGHT, and costs little. The times are guesses from this machine.
++
++#### (9) SPECULATION: what I expect, so it can be shown wrong
++nj4: THE FAINT DOTS 70, SEVERAL 15, TWO HEAPS 10. If the faint: NOT TOLD 40, THE SURFACE IS RIGHT 30, THE BOLD ARE RIGHT 30. D4 with the step squares out larger than 0.31: 65. nj8 the same word as nj4: 75. The bold's own surface holds step 0 on nj4: 85 (its reach is the risk).
++
++#### (10) NOT CHECKED
++- No real dot file, twin or ground-passes.json: their shapes are read from the code that writes them.
++- Python 3.12 and the workflow itself (tried on 3.11, and the way in with stand-ins).
++- How much D1, D2 and every other judge's numbers move with the step squares out of the zero.
++- The yards' errors from foot to foot are guesses, and their twin is without error but for its steps.
++- docs/LIDAR-GATES.md: no row; no lidar is read.
 diff --git a/scan/public/ground-sheet.js b/scan/public/ground-sheet.js
 index 0d9c3430..3ff6cddd 100644
 --- a/scan/public/ground-sheet.js
@@ -307,10 +408,10 @@ index 342dc51d..4cd37e45 100644
      F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - zero * up; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)
 diff --git a/scan/tools/ground_sheet_level.py b/scan/tools/ground_sheet_level.py
 new file mode 100644
-index 00000000..e6eb933d
+index 00000000..29b1ff12
 --- /dev/null
 +++ b/scan/tools/ground_sheet_level.py
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,207 @@
 +#!/usr/bin/env python3
 +"""
 +WHY THE GROUND DRAWN AS ONE SURFACE STANDS HIGHER THAN THE DOTS (core session, 2027-01-02; the rule and what follows from each answer, frozen before any run: docs/TWIN-TUNING.md 6.128). A print: no map changes, and D4 of 6.122 and its bar stay what they are.
@@ -455,7 +556,7 @@ index 00000000..e6eb933d
 +            witness(f"{at} 4, THE NEAR LOOKS, in no word (they had votes on which dots are faint)", P[0], P[1], H, P[2] * 10 ** 9 + ta[P[0]] % 10 ** 9, say)
 +    if T is not None:
 +        B = np.linalg.inv(M); up = TD.upright(B); P = D["P"] @ B[:3, :3].T + B[:3, 3]; rise = B[:3, 2]; lift = lambda z, r: P[r] + ((z[r] - own[r]) / 100.)[:, None] * rise  # noqa: E731
-+        zb = np.where(np.abs(V["at"] - own) <= near, V["at"], own); za = np.where(on, S["at"], own); bold, all_ = np.flatnonzero(use & ~faint), np.flatnonzero(use & (on | ~faint)); rows = ((own, bold), (zb, bold), (za, bold), (za, all_), (S["z8"].astype(float), all_)); far = 0.
++        zb = np.where(np.abs(V["at"] - own) <= near, V["at"], own); za = np.where(on, S["at"], own); bold, all_ = np.flatnonzero(use & ~faint), np.flatnonzero(use & (on | ~faint)); rows = ((own, bold), (zb, bold), (za, bold), (za, all_), (S["z8"].astype(float), all_), (V["z8"].astype(float), np.flatnonzero(use & ((V["on8"] > 0) | ~faint))))      # (the last: D4 of the surface the bold make alone)
 +
 +        def zeros(steps, start=0., keep=False):
 +            out, off = [], []
@@ -468,8 +569,9 @@ index 00000000..e6eb933d
 +        if min(len(v[0]) for v in off) < 50:
 +            say(f"{at} 1, BY THE TWIN: it knows the ground under too few of the dots: NOT TOLD.")
 +        else:
-+            judged, _ = zeros(True); over, _ = zeros(True, -2 * judged[0] * IN); A = Anew(off[0][1], np.concatenate([v[1] for v in off])); Z = np.stack([q + A.middles(*v[:2]) for q, v in zip(z, off)], 1); d = np.diff(z); E = np.diff(Z, axis=1); D4 = z[-1] - z[0]; R |= dict(D4=D4, heap=d[0], say=d[1], count=d[2], round=d[3], judged=judged[-1] - judged[0], over=over[-1] - over[0])
-+            say(f"{at} 1, D4 IN ITS STEPS, the twin's step squares out of the zero: the bold dots laid on the surface they make alone {d[0]:+.2f} in ({ends(E[:, 0])}); the faint given a say in it {d[1]:+.2f} ({ends(E[:, 1])}); the faint counted in {d[2]:+.2f} ({ends(E[:, 2])}); whole centimetres {d[3]:+.2f}: together {D4:+.2f} ({ends(Z[:, -1] - Z[:, 0])}). As the judge has it, step squares in: {R['judged']:+.2f}; the same brought from the other side {R['over']:+.2f} (two answers for one file are the fault of 6.128 (2), no floor's). Step squares hold {off[0][3]:,} of the {off[0][2]:,} dots of today that it judges.")
++            judged, _ = zeros(True); over, _ = zeros(True, -2 * judged[0] * IN); A = Anew(off[0][1], np.concatenate([v[1] for v in off])); Z = np.stack([q + A.middles(*v[:2]) for q, v in zip(z, off)], 1); d = np.diff(z); E = np.diff(Z, axis=1); D4 = z[4] - z[0]; R |= dict(D4=D4, heap=d[0], say=d[1], count=d[2], round=d[3], judged=judged[4] - judged[0], over=over[4] - over[0], own=z[5] - z[0], own_judged=judged[5] - judged[0])
++            say(f"{at} 1, D4 IN ITS STEPS, the twin's step squares out of the zero: the bold dots laid on the surface they make alone {d[0]:+.2f} in ({ends(E[:, 0])}); the faint given a say in it {d[1]:+.2f} ({ends(E[:, 1])}); the faint counted in {d[2]:+.2f} ({ends(E[:, 2])}); whole centimetres {d[3]:+.2f}: together {D4:+.2f} ({ends(Z[:, 4] - Z[:, 0])}). As the judge has it, step squares in: {R['judged']:+.2f}; the same brought from the other side {R['over']:+.2f} (two answers for one file are the fault of 6.128 (2), no floor's). Step squares hold {off[0][3]:,} of the {off[0][2]:,} dots of today that it judges.")
++            say(f"{at} 1, D4 OF THE SURFACE THE BOLD MAKE ALONE, the same way: {R['own']:+.2f} in ({ends(Z[:, 5] - Z[:, 0])}); as the judge has it {R['own_judged']:+.2f}.")
 +            R["cause"] = cause(D4, d[0], d[1], d[2], R["by_all"], R["by_bold"])
 +        q = np.flatnonzero(np.isfinite(cb)); X = np.c_[(q % w + .5 + g["i0"]) * g["cellM"], (q // w + .5 + g["j0"]) * g["cellM"], cb[q] * IN] @ B[:3, :3].T + B[:3, 3] - z[0] * IN * up; G = T.ground_at(X); y = np.full(w * h, np.nan); ok = G["ok"] & ~T.T["g"]["step"][np.maximum(G["id"], 0)]; y[q[ok]] = cb[q[ok]] - G["err"][ok] / IN; twin, _ = witness(f"{at} 4, THE TWIN'S SHAPE", sq_, y, H, ta, say)
 +    R["twin"] = twin; return R
@@ -499,7 +601,7 @@ index 00000000..e6eb933d
 +        if b["word"] != "HOLDS":
 +            O[nm] = f"{b['word']} step 0"
 +        elif T is not None:
-+            O[nm], _, note = GJ.one_map(b["name"], D, V, T, M, dict(J, maps={b["name"]: b}), say); say(f"  {b['name']}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}. (Its D4 says little: its pieces are made of the very dots it is held to.)")
++            O[nm], _, note = GJ.one_map(b["name"], D, V, T, M, dict(J, maps={b["name"]: b}), say); say(f"  {b['name']}: STEP 1: {O[nm]}{': ' if note else ''}{'; '.join(note)}. (Its D4 is read above, with the step squares out, and says little: its pieces are made of the very dots it is held to.)")
 +        else:
 +            O[nm] = "HOLDS step 0"
 +        say(f"  {nm}: WHY 5, THE SURFACE THE BOLD MAKE ALONE, by 6.122's bars: {O[nm]}. It is the mend only if the word above says THE BOLD ARE RIGHT.")
@@ -519,7 +621,7 @@ index 00000000..e6eb933d
 +    __import__("ground_sheet_level_yard").selftest() if "--selftest" in sys.argv else main(sys.argv[1:])
 diff --git a/scan/tools/ground_sheet_level_yard.py b/scan/tools/ground_sheet_level_yard.py
 new file mode 100644
-index 00000000..09ac980b
+index 00000000..67c209a6
 --- /dev/null
 +++ b/scan/tools/ground_sheet_level_yard.py
 @@ -0,0 +1,133 @@
@@ -645,7 +747,7 @@ index 00000000..09ac980b
 +    must("whole 12 ft places lie unevenly on the twin: no floor moved", "places", "TWO HEAPS", "NOT TOLD", lambda R, o: abs(R["D4"]) > .15 and abs(R["by_all"]) < .1)
 +    must("the surface itself put up", "none", "THE DRAWING", "NOT TOLD", lambda R, o: R["by_bold"] > .3, spoil=higher)
 +    a, b = (must(f"step squares in the twin, the file brought from {t}", "none", "NONE", "NOT TOLD", steps=9, off=m) for t, m in (("under", -208.), ("over", 208.)))
-+    assert a["judged"] < a["D4"] - .05 and b["judged"] > b["D4"] + .05 and abs(a["over"] - b["judged"]) < .02 and abs(a["D4"] - b["D4"]) < .01, ("the zero's two answers", a, b)
++    assert a["judged"] < a["D4"] - .05 and b["judged"] > b["D4"] + .05 and abs(a["over"] - b["judged"]) < .02 and abs(a["D4"] - b["D4"]) < .01 and max(abs(v["own"]) for v in (a, b)) < .1, ("the zero's two answers", a, b)
 +    c, w, R, O, out = go("asking", twin=False); assert c is None and w == "NOT TOLD" and O == "HOLDS step 0" and R["by_all"] - R["by_bold"] > .25 and not any("BY THE TWIN" in v for v in out), (c, w, O, out); say(f"  the asking's lean on a lot with no twin: by the dots alone; the bold alone {O}")
 +    assert L.cause(.3, .15, .15, 0, .15, .0) == "SEVERAL" and L.cause(-.3, 0, -.3, 0, -.3, 0) == "THE FAINT DOTS" and L.cause(.3, .3, 0, 0, .3, .3) == "THE DRAWING" and L.cause(.3, .3, 0, 0, -.4, -.4) == "TWO HEAPS"
 +    print("ground_sheet_level selftest: ok")
