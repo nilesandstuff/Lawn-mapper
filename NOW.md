@@ -1,3 +1,6 @@
+## 2027-01-02 ~06:45 UTC
+- tg1-tg6 read, 6.126 (12): one surface D4 .31 > .3: OFFERED=false, scan deploy running; bundle holds (thin +80), ASK THE OWNER AGAIN after deploy. Cause of D4: workflow 6.128 in wt9.
+
 ## 2027-01-02 ~05:10 UTC
 - 6.126 pushed (judge mended). tg1..tg6 running one after another (logs $S/tg1.log ..), read by 6.126 (6): THE HEIGHTS SEEN + 16.7, WAS = old log, then words. Owner told: go-live question TAKEN BACK until these are read. wftd1a4za (6.127 faces from dots) still running in wt10.
 
