@@ -80,6 +80,8 @@ def eye(R, away):
         if s != was:
             was, left = s, 1.
         e = left * a * k; all_ += e; on += e if abs(d) <= 6 else 0.; left *= 1 - a
+    if not np.isfinite(all_):
+        raise SystemExit("THE EYE: a dot without a size or a strength; no share can be told and nothing is")
     return on / max(1e-9, all_)
 
 
@@ -257,9 +259,9 @@ def eyes(K, D, s, lean):
         G[i][c] = True
     h = D["over"].astype(float) * .1; k = np.flatnonzero((D["kind"] == 8) & (D["used"] != 4) & (h / FT >= TALL[0]) & (h / FT < TALL[1])); e, n, h = D["P"][k, 0], D["P"][k, 1], h[k]; piece, _, u = W.before(e, n, h); i = np.flatnonzero(piece >= 0); k, e, n, h = k[i], e[i], n[i], h[i]; f = W.turn[piece[i]]; cu = np.floor(u[i] / W.SQ).astype(int); i = np.array([G[a][b] for a, b in zip(f, cu)], bool); k, e, n, h, f, cu = (v[i] for v in (k, e, n, h, f, cu))
     d = s.off(f, cu, e, n, h); i = np.abs(d) < MOST; k, e, n, h, f, cu, d = (v[i] for v in (k, e, n, h, f, cu, d)); sq = f * 1e6 + cu * 20. + np.floor(h / FT); sh = D["share"][k]; weak, once = sh < .5, np.isnan(sh); o = np.ones(len(k)); rel, kk = np.where(weak, 1, np.where(once, 1.9, 3)), np.where(weak, .28, np.where(once, .62, 1.)); on, to = K["on"][k], K["to"][k]
-    now = np.c_[sq, d, rel, kk, 0 * o]; sure = np.c_[sq, d, 3 * o, o, 0 * o][~weak & ~once]; faint = now.copy(); faint[on == 2, 2:4] = 1, .28; face = faint.copy(); j = np.flatnonzero(on == 1); fs = K["faces"]; plates = []
+    now = np.c_[sq, d, rel, kk, 0 * o]; sure = np.c_[sq, d, 3 * o, o, 0 * o][~weak & ~once]; faint = now.copy(); faint[on == 2, 2:4] = 1, .28; face = faint.copy(); lost = 0; j = np.flatnonzero(on == 1); fs = K["faces"]; plates = []
     if len(j):
-        p, t = (np.array([fs[q][a] for q in to[j]], float) for a in ("p", "t")); ln = np.array([fs[q]["lean"] for q in to[j]]) * lean; x = (np.c_[e, n][j] - mid) / IN; al = ((x - p) * t).sum(1); q = p + t * al[:, None] + np.c_[t[:, 1], -t[:, 0]] * (ln * (h[j] / IN - 48))[:, None]; q = q * IN + mid; v = s.off(f[j], cu[j], q[:, 0], q[:, 1], h[j]); face[j, 1:4] = np.c_[v, 3 + 0 * v, 1 + 0 * v]
+        p, t = (np.array([fs[q][a] for q in to[j]], float) for a in ("p", "t")); ln = np.array([fs[q]["lean"] for q in to[j]]) * lean; x = (np.c_[e, n][j] - mid) / IN; al = ((x - p) * t).sum(1); q = p + t * al[:, None] + np.c_[t[:, 1], -t[:, 0]] * (ln * (h[j] / IN - 48))[:, None]; q = q * IN + mid; v = s.off(f[j], cu[j], q[:, 0], q[:, 1], h[j]); face[j, 1] = v; face[j, 2:4] = 3, 1; gone = np.zeros(len(face), bool); gone[j] = ~(np.abs(v) <= MOST); lost = int(gone.sum()); face = face[~gone]      # (a dot laid where the twin has no face at that height, a window say, has no distance: in no share, as such dots are in none of the other three. Until wj1 it made the whole share nan)
     for v in np.flatnonzero(ok):      # the plates before each judged foot of wall, square on
         i, c, N, T = R["f"][v], R["cu"][v], R["n"][v], R["t"][v]
         for g in fs:
@@ -276,7 +278,7 @@ def eyes(K, D, s, lean):
                 q = q * IN + mid; plates.append((i, c, q[0], q[1], z))
     if plates:
         P = np.array(plates); i, c = P[:, 0].astype(int), P[:, 1].astype(int); v = s.off(i, c, P[:, 2], P[:, 3], (P[:, 4] + .5) * FT); q = np.abs(v) <= MOST; face = np.r_[face, np.c_[i * 1e6 + c * 20. + P[:, 4], v, 3 + 0 * v, 1 + 0 * v, 1 + 0 * v][q]]
-    onf = np.unique(face[face[:, 4] > 0, 0]); return dict(squares=len(onf), here=[[eye(v[np.isin(v[:, 0], onf)], a) for v in (now, sure, faint, face)] for a in (25, 60)], whole=[[eye(v, a) for v in (now, sure, faint, face)] for a in (25, 60)])
+    onf = np.unique(face[face[:, 4] > 0, 0]); return dict(squares=len(onf), lost=lost, here=[[eye(v[np.isin(v[:, 0], onf)], a) for v in (now, sure, faint, face)] for a in (25, 60)], whole=[[eye(v, a) for v in (now, sure, faint, face)] for a in (25, 60)])
 
 
 def holds(r):
@@ -302,7 +304,7 @@ def told(name, r, h, ft, say=say, rule=True):
         say(f"  {name}: F4 NOT JUDGED: the twin can judge {pct(r['judged'], B['judged'], True)} in 100 of the plate (must: {100 * B['judged']:.0f} or more): {w('F4')}. The rest, ft: " + "; ".join(f"{SORT[q]} {n[q]}" for q in (UNSURE, CANNOT, TURNED, CLOSED)) + ".")
         say(f"  {name}: F5 JOINTS that step over {STEP:.0f} in: {r['joints']} on {r['walls']} walls (must: 1 wall in 10 or fewer); as the bench counted, {r['stepped']} faces that end at one, two to a joint, {r['steps']:g} on {Q['walls']}, the walls never taken for fewer than 10: {w('F5')}.")
         E, Y = r["eye"]["bench"], r["eye"]["words"]; sh = lambda v: " / ".join(f"{100 * x:.0f}" for x in v); ra = lambda v: " / ".join(f"{v[3] / max(v[i], 1e-9):.2f}" for i in range(3))  # noqa: E731
-        say(f"  {name}: F6 THE EYE, square on from 25 ft, where a face stands ({E['squares']} squares of a foot), in 100 of the light from within 6 in of the twin's wall, today / only confirmed / made faint, no face / faces: as the bench counted, the face without its lean, {sh(E['here'][0])}: times {ra(E['here'][0])}; with its lean, as it is drawn, {sh(Y['here'][0])}: times {ra(Y['here'][0])} (must: {B['today']} / {B['sure']} / {B['faint']} or more): {w('F6')}. Told: from 60 ft {sh(Y['here'][1])}; all of the judged walls, 25 ft {sh(Y['whole'][0])}, 60 ft {sh(Y['whole'][1])}.")
+        say(f"  {name}: F6 THE EYE, square on from 25 ft, where a face stands ({E['squares']} squares of a foot; {Y['lost']:,} dots laid where the twin has no face, in no share), in 100 of the light from within 6 in of the twin's wall, today / only confirmed / made faint, no face / faces: as the bench counted, the face without its lean, {sh(E['here'][0])}: times {ra(E['here'][0])}; with its lean, as it is drawn, {sh(Y['here'][0])}: times {ra(Y['here'][0])} (must: {B['today']} / {B['sure']} / {B['faint']} or more): {w('F6')}. Told: from 60 ft {sh(Y['here'][1])}; all of the judged walls, 25 ft {sh(Y['whole'][0])}, 60 ft {sh(Y['whole'][1])}.")
         say(f"  {name}: TOLD, in no rule: of the faces that stand alone, ft on a wall / on none / not judged {' / '.join(map(str, r['alone']))}.")
         W_ = [f"{a} of {b}, {c:+.1f}, {d:+.1f}, {e:+.1f}" for a, b, c, d, e in sorted(r["each"], reverse=True)]
         for i in range(0, len(W_), 12):

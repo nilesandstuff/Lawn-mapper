@@ -95,7 +95,12 @@ def same_eye(log):
     r = np.random.default_rng(4); n = 4000; i = r.integers(0, 3, n); R = np.c_[r.integers(0, 150, n), r.normal(0, 9, n).round(1), np.array([1, 1.9, 3])[i], np.array([.28, .62, 1])[i], r.random(n) < .05]
     with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
         json.dump(R.tolist(), f); f.flush(); got = json.loads(subprocess.run(["node", "-e", JS, f.name], capture_output=True, text=True, check=True, stdin=subprocess.DEVNULL).stdout)
-    assert np.allclose(got, [J.eye(R, 25), J.eye(R, 60)], atol=1e-12); assert J.eye(R[:0], 25) == 0; log(f"  the eye is the bench's own, line for line: {100 * got[0]:.1f} and {100 * got[1]:.1f} by both on rows made by lot")
+    assert np.allclose(got, [J.eye(R, 25), J.eye(R, 60)], atol=1e-12); assert J.eye(R[:0], 25) == 0; bad = R.copy(); bad[7, 2:4] = np.nan
+    try:
+        J.eye(bad, 25); raise AssertionError("a dot without a size gave a share")
+    except SystemExit:
+        pass      # (run wj1: such dots made the shares of two maps some 10^11, and the bar 'held')
+    log(f"  the eye is the bench's own, line for line: {100 * got[0]:.1f} and {100 * got[1]:.1f} by both on rows made by lot")
 
 
 def table():
