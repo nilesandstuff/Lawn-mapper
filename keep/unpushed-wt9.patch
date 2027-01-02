@@ -486,10 +486,10 @@ index faeac52b..b9024505 100755
      node scan/test/ground-sheet.test.js > self.txt 2>&1 || { tail -12 self.txt | cut -c1-890; echo "THE SELF-TEST FAILED: nothing read"; exit 1; }; tail -1 self.txt
 diff --git a/scan/tools/ask_heights.py b/scan/tools/ask_heights.py
 new file mode 100644
-index 00000000..c402dd3d
+index 00000000..45d8cb88
 --- /dev/null
 +++ b/scan/tools/ask_heights.py
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,236 @@
 +#!/usr/bin/env python3
 +"""
 +THE DOTS ASKED AT THE HEIGHTS THE WALKS REALLY STAND AT (core session, 2027-01-02; docs/TWIN-TUNING.md 6.130, its bars written before any run). A study word of surfaces.py, OFF.
@@ -582,14 +582,17 @@ index 00000000..c402dd3d
 +            by = np.where(pt == k, v, by)
 +        return by, up
 +
-+    def pair(s, q, rows):
-+        """How high each of these dots' own walk stands over walk q where the dot lies, by the ground those two alone share: for a dot of ground with the slow difference between the two, for any other the one number. nan where they share too little, or for a dot of ground none within 4 ft"""
++    def pair(s, q, rows, slow=True):
++        """How high each of these dots' own walk stands over walk q where the dot lies, by the ground those two alone share: for a dot of ground with the slow difference between the two (slow=False: without), for any other the one number. nan where they share too little, or for a dot of ground none within 4 ft"""
 +        out = np.full(len(rows), np.nan); pt, at, V = s.part[rows], s.at[:, rows], s.V[s.main[q]]
 +        for k in np.unique(pt):
 +            d = s.V[k] - V; has = np.isfinite(d)
 +            if s.own[k] == q or has.sum() < OWNH.LEAST:
 +                continue
-+            o = np.median(d[has]); d = np.where(has, d - o, 0.); F = OWNH.slow(d, np.where(has, 1 / (1 + ((d - OWNH.slow(d, has * 1.)) / OWNH.GIVE) ** 2) ** 2, 0.)); F[ndimage.distance_transform_edt(~has) > OWNH.WIDE] = np.nan
++            o = np.median(d[has])
++            if not slow:
++                out[pt == k] = o; continue
++            d = np.where(has, d - o, 0.); F = OWNH.slow(d, np.where(has, 1 / (1 + ((d - OWNH.slow(d, has * 1.)) / OWNH.GIVE) ** 2) ** 2, 0.)); F[ndimage.distance_transform_edt(~has) > OWNH.WIDE] = np.nan
 +            m = np.flatnonzero(pt == k); g = m[s.ground[rows[m]]]; out[m] = o; out[g] += ndimage.map_coordinates(np.nan_to_num(F), at[:, g], order=1, mode="nearest"); c, e = (np.clip(np.round(at[z][g]), 0, n - 1).astype(np.int64) for z, n in ((0, V.shape[0]), (1, V.shape[1]))); out[g[np.isnan(F[c, e])]] = np.nan
 +        return out
 +
@@ -618,16 +621,16 @@ index 00000000..c402dd3d
 +        if q not in S.main or len(j) < 200:
 +            continue
 +        V = S.V[S.main[q]]; own = S.pair(q, rows[j]); ok = np.isfinite(own); D = np.c_[np.zeros((len(j), 2)), np.nan_to_num(own)]; R = ASK.ask(P[j] - D, C[j] - D, walk[j], spell[j], [p if k == q else [] for k, p in enumerate(looks)], by=True, ground=g[j])
-+        y, no = seen(R, q); ok &= y + no >= .5; real, T, A = y > no, [], []
++        y, no = seen(R, q); ok &= y + no >= .5; real, T, A = y > no, [], []; own = S.pair(q, rows[j], slow=False); D = np.c_[np.zeros((len(j), 2)), np.nan_to_num(own)]; R = ASK.ask(P[j] - D, C[j] - D, walk[j], spell[j], [p if k == q else [] for k, p in enumerate(looks)], by=True, ground=g[j]); y, no = seen(R, q); flat = np.where(np.isfinite(own) & (y + no >= .5), y > no, 2); size = np.zeros(len(j))
 +        for arm in arms:
-+            h = S.told(arm, leave=q); by, up = S.on(h, arm, rows[j]); M = OWNH.middle(np.stack([S.V[k] - h[0][k] - (0 if h[1][k] is None else h[1][k]) for k in range(len(S.p)) if S.own[k] != q])); d = (V - M)[np.isfinite(V) & np.isfinite(M)]
++            h = S.told(arm, leave=q); by, up = S.on(h, arm, rows[j]); size = np.abs(by - h[0][S.part[rows[j]]]) if arm == "ground" else size; M = OWNH.middle(np.stack([S.V[k] - h[0][k] - (0 if h[1][k] is None else h[1][k]) for k in range(len(S.p)) if S.own[k] != q])); d = (V - M)[np.isfinite(V) & np.isfinite(M)]
 +            if len(d) < OWNH.LEAST:
 +                break
 +            up[q] = np.median(d); D = np.c_[np.zeros((len(j), 2)), by]; R = ASK.ask(P[j] - D, C[j] - D, walk[j], spell[j], looks, by=True, up=up, ground=g[j]); y, no = seen(R, q); ok &= y + no >= .5; sh = ASK.share({k: R[k].sum(0) - R[k][q] for k in ("yes", "through", "short")})
 +            T.append(y > no); A.append(np.where(np.isnan(sh), 255, np.round(np.nan_to_num(sh) * 200)))
 +        if len(T) == len(arms):
-+            out.append(np.c_[np.full(len(j), q), walk[j], kind[j], place[j], real, np.stack(T, 1), np.stack(A, 1)][ok].astype(np.int32))
-+    return np.concatenate(out) if out else np.zeros((0, 5 + 2 * len(arms)), np.int32)
++            out.append(np.c_[np.full(len(j), q), walk[j], kind[j], place[j], real, np.stack(T, 1), np.stack(A, 1), flat, np.round(size / IN * 10)][ok].astype(np.int32))
++    return np.concatenate(out) if out else np.zeros((0, 7 + 2 * len(arms)), np.int32)
 +
 +
 +def weigh(X, arms, z, times=400, seed=1):
