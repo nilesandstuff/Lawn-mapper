@@ -1,3 +1,6 @@
+## 2027-01-02 ~13:15 UTC
+- WALLS PAGE UP (ws1 53269329789; scan deploy 53269172592 at d6c9b603): walls.html?lot=second, link SENT to owner. Answers private walls-said.json. Take away: eyes "take=walls lot=second". wt10 clean and free. 6.129 wgr07kkuw still in wt9.
+
 - TO MEND in 6.127 (9) at the next commit: "The same walls' single dots lie some 20 in off at 80" is of ALL judged walls, not of the feet with a face: say so.
 
 ## 2027-01-02 ~12:40 UTC
