@@ -97,7 +97,7 @@ def words(say):
         D, L = made(crowns); D = unplaced(D) if want == "NAMED, BUT NEVER PLACED" else D; log = []; before = {k: D[k].tobytes() for k in ("cells", "e", "n", "std")}; R = PT.read(D, L, say=log.append); assert R["word"] == want and R["words"] == [want, want] and not R["bad"], (want, R["word"], R["words"], R["count"], R["at"], R["bad"])
         assert all(D[k].tobytes() == v for k, v in before.items()), "the print altered what it read"; bare = PT.read(D, (L[0] * 0, *L[1:]), say=lambda *_: None); assert bare["words"] == [want, want], ("a lidar that has nothing there takes nothing away", want, bare["words"])
         assert all(len(v) < 890 for v in log) and not any(re.search(r"nan|inf\b|123[4-6]\d|54[3-5]\d\d\b|37[6-9]\d\.|165\d\d", v) for v in log), [v for v in log if len(v) >= 890 or "nan" in v][:2] or "a place in the log"
-        A = R["ask"]; assert len(A) == 12 and len({a["id"] for a in A}) == 12 and all(a["cells"] and a["walk"] in IDS for a in A), (want, len(A)); json.dumps(R)
+        A = R["ask"]; xy = {c["id"]: (c["e"], c["n"]) for c in R["crowns"]}; close = [1 for i, a in enumerate(A) for b in A[:i] if np.hypot(*np.subtract(xy[a["id"]], xy[b["id"]])) < PT.ASKED_APART * FT - .03]; assert 6 <= len(A) <= 12 and len({a["id"] for a in A}) == len(A) and not close and all(a["cells"] and a["walk"] in IDS for a in A), (want, len(A), len(close)); json.dumps(R)
         if want == "SELDOM NAMED":
             assert sum(a["group"] == "green, not so named by either" for a in A) >= 3, "pines the labeller misses are among those the owner is asked"
         if want == "NAMED BY ONE WALK ONLY":

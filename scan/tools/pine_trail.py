@@ -355,19 +355,28 @@ def kept(C, E, N, ev, K, steps, iw):
     return o
 
 
+ASKED_APART = 31      # ft: the owner's crowns stand so far from one another (owner_pines.py ONE_PLACE, and a foot over): nearer ones may be one tree
+
+
 def pick(C, E, N, ev, K, iw, say=say, most=12):
-    """Twelve crowns for the owner, by how well they were seen and not by what a rule makes of them: three the labeller names (in one walk or more), three that only the labeller before it named, three that are green and not named, three of none of these; the best photo of each and the cells that outline it there"""
+    """Twelve crowns for the owner, by how well they were seen and not by what a rule makes of them: three the labeller names (in one walk or more), three that only the labeller before it named, three that are green and not named, three of none of these; each ASKED_APART from all taken before it, whatever its sort, the sorts choosing in turn (docs/TWIN-TUNING.md 6.125 (8)); fewer than twelve where no more stand so; the best photo of each and the cells that outline it there"""
     U, n, e = K["photos"]; hp = C["h"] > CROWN_UP; cells = np.bincount(U[:, 0], weights=n, minlength=K["n"]); best = np.argsort(-cells); g = tally(K["ids"][hp], C["w"][hp]); 
     two = lambda m, least: np.bincount(g[0][(g[1] >= 60) & (np.bincount(g[2], weights=m[hp], minlength=len(g[1])) >= least * g[1]), 0], minlength=K["n"]) >= 2  # noqa: E731      (in two walks, 60 cells each)
-    green, was, named, ok = two(C["green"] > 0, .3), two(C["old"] == 1, .5), K["fo"] >= 1, K["voted"] | (K["fo"] >= 1); groups = (("named evergreen", named), ("so named only by the labeller before", was & ~named), ("green, not so named by either", green & ~named & ~was), ("none of these", ~green & ~named & ~was)); L = [[int(q) for q in best if ok[q] and m[q]] for _, m in groups]; take = [l[:most // len(groups)] for l in L]
-    for a, l in enumerate(L):
-        while sum(map(len, take)) < most and len(take[a]) < len(l):
-            take[a].append(l[len(take[a])])
+    green, was, named, ok = two(C["green"] > 0, .3), two(C["old"] == 1, .5), K["fo"] >= 1, K["voted"] | (K["fo"] >= 1); groups = (("named evergreen", named), ("so named only by the labeller before", was & ~named), ("green, not so named by either", green & ~named & ~was), ("none of these", ~green & ~named & ~was)); L = [[int(q) for q in best if ok[q] and m[q]] for _, m in groups]; take = [[] for _ in groups]; at = {q: (float(np.median(E[K["ids"] == q])), float(np.median(N[K["ids"] == q]))) for q in {q for l in L for q in l}}
+    far = lambda q: all(np.hypot(at[q][0] - at[p][0], at[q][1] - at[p][1]) >= ASKED_APART * FT for l in take for p in l)  # noqa: E731
+    for full in (most // len(groups), most):      # (each sort its share first, then the places that are left)
+        more = True
+        while more and sum(map(len, take)) < most:
+            more = False
+            for a, l in enumerate(L):
+                q = next((q for q in l if far(q)), None) if len(take[a]) < full and sum(map(len, take)) < most else None
+                if q is not None:
+                    take[a].append(q); more = True
     o = []
     for (nm, _), l in zip(groups, take):
         for q in l:
             m = U[:, 0] == q; j = np.flatnonzero(m)[np.argmax(n[m])]; s = hp & (K["ids"] == q) & (C["w"] == U[j, 1]) & (C["pic"] == U[j, 2]); o.append(dict(id=q, group=nm, walk=iw[U[j, 1]], photo=int(U[j, 2]), cells=C["cell"][s].tolist()))
-    say("KEPT FOR THE OWNER, privately: " + ", ".join(f"{len(l)} crowns {nm}" for (nm, _), l in zip(groups, take)) + ", the best seen of each sort. Until the owner has told which are pines, no count above says where PINES are lost, only where the NAME is."); return o
+    say("KEPT FOR THE OWNER, privately: " + ", ".join(f"{len(l)} crowns {nm}" for (nm, _), l in zip(groups, take)) + f", the best seen of each sort that stand {ASKED_APART} ft or more from every other. Until the owner has told which are pines, no count above says where PINES are lost, only where the NAME is."); return o
 
 
 # ---------------------------------------------------------------- what the owner told
