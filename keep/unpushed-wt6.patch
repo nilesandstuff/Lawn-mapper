@@ -1,5 +1,5 @@
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index 2a702048..456425ec 100644
+index 2a702048..ea876c89 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -7850,6 +7850,7 @@ GUESSES: the name 11 in 100, a poor one (SELDOM NAMED, 30, is what the crowns sa
@@ -18,7 +18,7 @@ index 2a702048..456425ec 100644
  
  #### (4) THE PRINT
  Same pieces of wall, same walks, same photos. THE TWIN SAYS ONLY WHERE TO LOOK: each foot it may judge, in pieces of 4 ft and as whole walls. NOTHING IS TAKEN OUT: no wall's middle, no shift of a walk or of the lot. In two maps: the six walks, and the five older of them.
-@@ -8005,6 +8007,73 @@ TOLD, and no rule (six walks, 56 pieces of wall, in off the twin at 50 / 80 / 95
+@@ -8005,6 +8007,75 @@ TOLD, and no rule (six walks, 56 pieces of wall, in off the twin at 50 / 80 / 95
  THE HOLES (7), a count that does not lean on the check: with only confirmed dots 81 in 100 of the wall's square feet that have a dot keep one (80.6 on today's map), and 75 of the ground's (79 with one surface). UNDER THE BAR OF 90. A "clear view" button must say that about a fifth of the wall and a fifth to a quarter of the ground goes. What is left is 13.8 in thick on walls where every dot is 32.3; the ground with one surface .8 in where every dot is 10.6.
  GUESSES: VOID had 6 in 100; the holes' bar 45, missed.
  
@@ -29,7 +29,7 @@ index 2a702048..456425ec 100644
 +WHICH NUMBER STANDS FOR WHAT:
 +| number | what it is | its standing |
 +|---|---|---|
-+| sha7: 3.1 in over 17 walls | whole walls by looks that truly stood within 16 ft, each given to the wall its sight line met | stands. It is of photos whose raw depth could be put right, some 6 in 10 of them |
++| sha7: 3.1 in over 17 walls | whole walls by looks that truly stood within 16 ft, each given to the wall its sight line met | stands. It is of photos whose raw depth could be put right, some 6 in 10 of them; and a plain middle (see THE PLAIN MIDDLE, below) |
 +| wl2: 8.7 over 19, and the whole of "(a) the near looks" in (12), pieces and walls | looks that READ under 16 ft, given to the nearest wall | NOT THE NEAR LOOKS. Not to be used, and "no better than haze" says nothing of the looks |
 +| W8: 12.4 over 19 (10.3 on nj0, 12.2 on nj5), and W5's "off the twin's own plane" | the dots' distance from the twin and a shift of the whole lot that the tool itself makes | not to be used |
 +| wl2: 3.2 over 17 (3.9 with the farthest in; the five 3.1 and 4.0 over 15) | whole walls by the dots, where 100 near votes were too | stands, and only for such walls |
@@ -39,13 +39,15 @@ index 2a702048..456425ec 100644
 +- "Nearer than 16.4 ft" asked the distance the phone READ. Of a wall truly 18 to 24 ft away that lets in only the cells that read far too near, and those stand 20 to 30 in before it.
 +- A cell went to the nearest judged wall within 60 in, whichever wall the photo looked at. So the next wall round a corner counts too.
 +- One put right without the other does not help. In ten yards where 3 of 12 walls were never seen from near: planted 2.6; sha7's way 2.6 on 9 walls; wall_looks' way 5.1 (2.6 to 8.3) on 12; both put right 2.7 on 9. Where every wall was seen near, all ways read 2.7 to 2.9.
-+- FROM THE LOGS: sha7 found 17 of 20 walls with 100 good near cells where wall_looks found 19. So two of its walls at least had too few.
++- FROM THE LOGS: sha7 found 17 of 20 walls with 100 good near cells where wall_looks found 19. So two of its walls at least had too few, or had them only in the photos sha7 left out.
++- THE PLAIN MIDDLE, found by the check of this section: sha7's 3.1 and the 8.7 are each wall's PLAIN middle. Of haze alone that stands near the twin's wall whatever the truth, so a small one proves nothing by itself: a made-up lot whose near looks were ALL haze read 1.7 in, and the first print gave it the word THE LOOKS' OWN WAY. sha7's own looks were not haze: a photo's cells scatter 4 to 5 in under 13 ft and 9 at 13 to 16 ft, where haze would scatter some 27. So its 3.1 stands, somewhat flattered at most: of looks a good third of which lie on the wall, 6 in off reads 5, 12 reads 10. The print now tells the same walls by where the looks lie thickest as well, and the word asks both.
 +- ONE MORE DIFFERENCE, against (4)'s "mended or not is no step": sha7 left 1,497 photos out whole and the filled depth of 900 more; the map wl5 has them all. In the yards that hardly moved a whole wall.
 +
 +##### THE SECOND PAIR: THE HEIGHTS TAKEN OFF IN THE WRONG PLACE (HARD: code and made-up yards)
 +- The 3D file counts heights from the lot's middle ground, the twin's tie from the lidar's zero. tune_dots.py held() and laid(), and wall_dots_why.py after them, turn the dots into the twin's frame first and take the difference off afterwards, along the twin's own upright. The twin leans 0.12 degrees against the walks' gravity (the tie's own log). So the difference times the lean stays behind as one sideways shift of everything: 8 in for each 330 ft of height.
 +- One made-up file read by both tools: planted 3.3 in; with the lean and no height difference W8 reads 3.3; with both, 4.7, 9.6 and 14.9 as the heights go farther apart. wall_looks.py reads 3.5 each time: it goes across level and asks the map for no height.
-+- W8 ITSELF TOLD SUCH A SHIFT: 15.7 in, and 8.4 left of the 12.4 without it.
++- W8 ITSELF TOLD SUCH A SHIFT: 15.7 in, and 8.4 left of the 12.4 without it. A made-up lot with that lean, heights 623 ft apart and five walls nobody stood near reads the same way: a shift of 16.0, 7.2 left.
++- BUT A SHIFT TOLD IS NO PROOF OF IT. A lot with NO lean and three walls nobody saw near told one of 8.7 in. And on the lot itself nj0 told 11.3 in where nj4 and nj5 told 15.7 and 15.8, with the same lean and heights, which the fault alone cannot do: the fit is loose by some inches (walks laid 8 in apart brought 16.0 down to 12.4 in the yards), or the maps differ. Only the run tells how much of it is the fault: it takes the lot's heights to lie some 600 to 650 ft above the file's zero.
 +- FOUND WHILE SETTLING IT, a likely cause of the 8.4: W8 asks every wall with 200 dots, wall_looks only walls with near votes as well. In the yards where three walls were never seen near and NOTHING LEANED, W8 read 9.2 and 10.8; the nine walls seen near stood 3.5 off, the other three 19.4 and 10.4.
 +- THE PEAK IS NOT MADE BY THE WINDOW: walls planted 6, 12, 18 and 24 in off came back within a third of an inch with 62 to 75 in 100 of the dots even haze; at 30 in it reads 27. Haze alone read 16.5 and 18.5 in root mean square in wl2's pieces, not 3. The window moved 12 in either way on the real dots: 8.1 and 6.6 for 8.1 at 80. A warning: real strays come in clumps, and a clump thicker than the wall would take the PEAK.
 +
@@ -59,9 +61,9 @@ index 2a702048..456425ec 100644
 +THE WORDS, FIXED BEFORE THE RUN. The near looks, by the five:
 +| seen | word | what follows |
 +|---|---|---|
-+| a place for 60 in 100 of the cells, 3 to 7 ft over the ground in the middle; the old way still over 5.5 on those photos; both put right within 2.5 in of sha7's middle and 5.5 or less, on 12 walls or more | THE LOOKS' OWN WAY | sha7's 3.1 stands for the lot, unmended photos and all; "(a)" is read from the new line only |
-+| both put right, still over 5.5 | NOT THAT | the photos whose depth was not put right come next: task `shapes`, the five, learn=mend beside learn=drop |
-+| else | NOT TOLD | sha7's number is used for what it is, and no more |
++| a place for 60 in 100 of the cells, 3 to 7 ft over the ground in the middle; the old way still over 5.5 on those photos; both put right within 2.5 in of sha7's middle and 5.5 or less, by the plain middle AND by where they lie thickest (of haze the first would pass), on 12 walls or more | THE LOOKS' OWN WAY | sha7's 3.1 stands for the lot, unmended photos and all; "(a)" is read from the new line only |
++| both put right, still over 5.5 by the plain middle | NOT THAT | the photos whose depth was not put right come next: task `shapes`, the five, learn=mend beside learn=drop |
++| else | NOT TOLD | sha7's number is used for what it is, and no more. Where only the thickest place is over 5.5, the looks lie in haze or in two sheets, and no wall is set by them |
 +
 +The dots, by the six:
 +| seen | word | what follows |
@@ -74,7 +76,7 @@ index 2a702048..456425ec 100644
 +
 +THE WORD OF (6) IS NOT OPENED AGAIN by this: it stays VOID. Whether the near looks, rightly chosen, are nearer than the dots is told, and is no rule.
 +
-+TRIED: five made-up lots, each cause planted alone and together, and none: each gave its own word. The whole self-test passes in about two minutes.
++TRIED: six made-up lots, each cause planted alone and together, and none, and near looks that are haze: each gave its own word. Beside the self-test: ground that rises and falls by 3 and by 6 in otherwise than the walk had it puts a photo's place 2 to 4 in off and changes no word; walks laid 8 in apart put whole walls 4.0 in off for 2.7 and change no word; the count of holes comes out as planted on a twin that leans. A clump of strays 26 in behind a wall takes the dots' thickest place once it holds more of them than the wall (6 in 10 did, 4 in 10 did not): then every number here is wrong together and nothing in the print says so. The whole self-test passes in about two and a quarter minutes.
 +DISPATCH: S12, task `shapes`, run `wl3`, pack 1798666624082, walks empty, words `why=looks made=wl6+wl5 clean=c2 tie=tlm holes=wl0`. Free runner, $0. SPECULATION: some 10 minutes.
 +GUESSES, mine: the near looks THE LOOKS' OWN WAY 65 in 100, NOT THAT 20, NOT TOLD 15. The dots THE HEIGHTS 40, AND WALLS NOBODY SAW 25, STILL OPEN 20, NOT TOLD 10, the walls alone 5.
 +
@@ -87,13 +89,13 @@ index 2a702048..456425ec 100644
 +- THE RISK, said plainly: a clean face looks equally sure everywhere. On what we know, about 1 ft in 5 of it would be over 8 in wrong, and nothing in the dots has yet been shown to say which. The run tells one sign only (how well a piece's dots pile up), and no rule hangs on it.
 +- SO: not now. After the run it is worth asking again if both words clear, for walls seen from near alone, and the first question is whether the dots can tell their good pieces from their bad without the twin.
 +
-+NOT CHECKED: any real map, the twin or the tie's numbers, all private; so the lot's height difference and which way the lean points are not known here. Walks laid apart from each other were in no yard. The other tools' old numbers were not told again.
++NOT CHECKED: any real map, the twin or the tie's numbers, all private; so the lot's height difference and which way the lean points are not known here. The other tools' old numbers were not told again.
 +
  ### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
  
  #### (1) WHY
 diff --git a/scan/tools/wall_looks.py b/scan/tools/wall_looks.py
-index c74e53ff..f27ec144 100644
+index c74e53ff..617e773d 100644
 --- a/scan/tools/wall_looks.py
 +++ b/scan/tools/wall_looks.py
 @@ -7,7 +7,7 @@ DO THE WALKS' NEAR LOOKS STAND NEARER THE WALLS THAN THE 3D FILE'S DOTS, AND WHE
@@ -171,8 +173,8 @@ index c74e53ff..f27ec144 100644
 +
 +
 +def whole_walls(face, d, mask, least=100):
-+    """tune_shapes.py's way: each wall's plain middle within 36 in -> (walls, their middle, root mean square with the farthest left out, each)"""
-+    k = np.flatnonzero(mask & (np.abs(np.nan_to_num(d, nan=99.)) < WINDOW)); _, _, m, n = peaks(face[k].astype(np.int64), d[k].astype(float)); m = m[n >= least]; return len(m), float(np.median(m)) if len(m) else np.nan, float(np.sqrt(np.mean(np.sort(np.abs(m))[:-1] ** 2))) if len(m) > 5 else np.nan
++    """tune_shapes.py's way: each wall's plain middle within 36 in -> (walls, their middle, root mean square with the farthest left out, the same by where they lie thickest). The last is no part of sha7's way: of haze alone the plain middle stands near the twin's wall, and would pass"""
++    k = np.flatnonzero(mask & (np.abs(np.nan_to_num(d, nan=99.)) < WINDOW)); _, p, m, n = peaks(face[k].astype(np.int64), d[k].astype(float)); p, m = p[n >= least], m[n >= least]; rms = lambda v: float(np.sqrt(np.mean(np.sort(np.abs(v))[:-1] ** 2))) if len(v) > 5 else np.nan; return len(m), float(np.median(m)) if len(m) else np.nan, rms(m), rms(p)  # noqa: E731
 +
 +
 +def eight(W, D):
@@ -200,12 +202,12 @@ index c74e53ff..f27ec144 100644
 +        say(f"  {nm}: WHERE EACH PHOTO STOOD, from its own cells: {C['placed']:,} of {C['photos']:,} photos ({100 * have.mean():.0f} in 100 of the cells), missing by {100 * np.median(C['miss']) / 2.54 if len(C['miss']) else 0:.1f} in in the middle; {p3(np.percentile(C['high'], (10, 50, 90)) / FT) if len(C['high']) else 'none'} ft over the ground at 10 / 50 / 90 (must: 60 in 100 of the cells, and 3 to 7 ft in the middle).")
 +        good = have.mean() >= PLACED and len(C["high"]) > 0 and 3 <= np.median(C["high"]) / FT <= 7
 +        rows = [("as printed above: 16 ft as READ, the NEAREST wall", mine, near_d, base & (who >= 0) & read), ("the same, only photos whose place is known", mine, near_d, base & (who >= 0) & read & have), ("16 ft as it TRULY was, the nearest wall", mine, near_d, base & (who >= 0) & truly), ("16 ft as read, the wall LOOKED AT", face, off, base & judged & read), ("BOTH: the wall looked at, truly within 16 ft", face, off, base & judged & truly)]; R = [whole_walls(f, x, m) for _, f, x, m in rows]
-+        say(f"    {nm}: THE NEAR LOOKS, WHOLE WALLS (walls, their middle, root mean square with the farthest left out): " + "; ".join(f"{a[0]}: {n}, {m:+.1f}, {q:.1f}" if np.isfinite(q) else f"{a[0]}: {n}, too few" for a, (n, m, q) in zip(rows, R)) + ".")
++        say(f"    {nm}: THE NEAR LOOKS, WHOLE WALLS (walls, their middle, root mean square with the farthest left out, and that by where they lie thickest): " + "; ".join(f"{a[0]}: {n}, {m:+.1f}, {q:.1f}, {t:.1f}" if np.isfinite(q) else f"{a[0]}: {n}, too few" for a, (n, m, q, t) in zip(rows, R)) + ".")
 +        Q = dict(K, d=np.where(np.isfinite(off), off, 99.), who=np.where(judged, piece, -1), step=np.floor(u1 / STEP_M).astype(np.int64), photo=(K["w"].astype(np.int64) << 21) | K["pic"], pieces=len(W.size), turn=turn); N = dict(Q, d=np.where(who >= 0, near_d, 99.).astype(float), who=who); low = base & (K["h"] > LOW[0]) & (K["h"] < LOW[1])
 +        a = asked(Q, low & truly & (Q["who"] >= 0), True)[0]; rr = np.random.default_rng(7); hz = asked(Q, low & truly & (Q["who"] >= 0), True, np.where(np.abs(Q["d"]) < WINDOW, rr.uniform(-WINDOW, WINDOW, len(off)), 99.))[0]; dots = np.isin(K["used"], (2, 3)) & (who >= 0); b = asked(N, dots, False)[0]; r = np.isfinite(a) & np.isfinite(b); h = r & np.isfinite(hz)
 +        say(f"    {nm}: 4 FT PIECES, by where they lie thickest, 50 / 80 / 95 and root mean square: the near looks asked both ways right {p3(far(a[r]))} ({p3(far(hz[h]))} of haze alone), the file's dots in the same {int(r.sum())} pieces {p3(far(b[r]))}; told by such near looks on {int(W.size[np.isfinite(a)].sum())} ft, by the dots on {int(W.size[np.isfinite(b)].sum())}.")
 +        if nm == files[-1][0]:      # (the five: sha7 is theirs)
-+            n, m, q = R[-1]; n0, _, q0 = R[1]; words[0] = "NOT TOLD" if not good or n < 12 or not np.isfinite(q0) else "THE LOOKS' OWN WAY" if abs(m - SHA7[0]) <= LIKE[0] and q <= LIKE[1] and q0 > LIKE[1] else "NOT THAT" if q > LIKE[1] else "NOT TOLD"
++            n, m, q, t = R[-1]; q0 = R[1][2]; words[0] = "NOT TOLD" if not good or n < 12 or not np.isfinite(q0) else "THE LOOKS' OWN WAY" if abs(m - SHA7[0]) <= LIKE[0] and max(q, t) <= LIKE[1] and q0 > LIKE[1] else "NOT THAT" if q > LIKE[1] else "NOT TOLD"
 +        # the dots, whole walls
 +        as_is, right = eight(W, D), eight(W, E); B = W.B; i = np.flatnonzero(np.isin(E["used"], (2, 3))); X = WD.near_walls(W.T, E["P"][i] @ B[:3, :3].T + B[:3, 3] - [0, TD.held(W.T, W.M, E)["at"]["zero"], 0], REACH * IN); k = (X["who"] >= 0) & (np.abs(X["d"]) < WINDOW); g, z, _, n = peaks(X["who"][k].astype(np.int64), X["d"][k]); g, z = g[n >= 200], z[n >= 200]
 +        k = rows[-1][3] & (np.abs(np.nan_to_num(off, nan=99.)) < WINDOW); g1, n = np.unique(face[k], return_counts=True); near = np.isin(g, g1[n >= 100]); two = lambda v: f"{far(v)[3]:.1f} over {len(v)}" + (f", {worst(v):.1f} with the farthest left out" if len(v) > 5 else "") if len(v) else "none"  # noqa: E731
@@ -249,7 +251,7 @@ index c74e53ff..f27ec144 100644
  
  
 diff --git a/scan/tools/wall_looks_yard.py b/scan/tools/wall_looks_yard.py
-index 7f104e88..a35dd553 100644
+index 7f104e88..c69548cb 100644
 --- a/scan/tools/wall_looks_yard.py
 +++ b/scan/tools/wall_looks_yard.py
 @@ -74,11 +74,13 @@ def made(d, ids, seed=1, rough=1.2, place=0., haze=0., names=0., far=0., high=0.
@@ -292,22 +294,22 @@ index 7f104e88..a35dd553 100644
  
  
 +def apart(d, say):
-+    """6.124 (13): photos that stood somewhere, cells on their own sight lines. Planted: 5 of 18 walls seen from 17 to 19 ft only, a twin that leans, a tie whose heights start elsewhere; the walls 2.6 in off. Each cause must come out by its own word, and none where none was planted"""
++    """6.124 (13): photos that stood somewhere, cells on their own sight lines. Planted: 5 of 18 walls seen from 17 to 19 ft only, a twin that leans, a tie whose heights start elsewhere; the walls 2.6 in off. And near looks that are haze, whose plain middle stands on the wall: no word. Each cause must come out by its own word, and none where none was planted"""
 +    import tune_dots as TD
 +    V = walls(18); off = np.random.default_rng(8).normal(0, 2.6, 18); ids = WL.SIX; N = 18
 +
-+    def lot(at, shy=(), short=0., place=0., seed=1, flat=False):
++    def lot(at, shy=(), short=0., place=0., seed=1, flat=False, haze=False):
 +        r = np.random.default_rng(seed); R = {k: [] for k in ("w", "pic", "e", "n", "h", "r")}; cams = []; pic = 0
 +        for i, (a, b, n) in enumerate(V):
 +            t = (b - a) / np.linalg.norm(b - a); L = np.linalg.norm(b - a)
 +            for s in range(24):
-+                pic += 1; go = r.uniform(17.2, 19) if i in shy else r.uniform(7, 14); far_ = i in shy; c = np.r_[a + t * r.uniform(0, L) + n * go * FT, r.uniform(4, 5.5) * FT]; k = 300; X = np.c_[a + (r.uniform(0, L, k))[:, None] * t + n * (off[i] + place) * IN, r.uniform(.3, 8.6, k) * FT]; D = X - c; q = np.linalg.norm(D, axis=1); e = (r.normal(0, 10 if far_ else 1.5) + r.normal(0, 14 if far_ else 2, k) - (short if far_ else 0)) * IN * (not flat); P = c + D * ((q + e) / q)[:, None]
++                pic += 1; go = r.uniform(17.2, 19) if i in shy else r.uniform(7, 14); far_ = i in shy; c = np.r_[a + t * r.uniform(0, L) + n * go * FT, r.uniform(4, 5.5) * FT]; k = 300; X = np.c_[a + (r.uniform(0, L, k))[:, None] * t + n * (off[i] + place) * IN, r.uniform(.3, 8.6, k) * FT]; D = X - c; q = np.linalg.norm(D, axis=1); e = (r.normal(0, 10 if far_ else 1.5) + r.normal(0, 14 if far_ else 2, k) - (short if far_ else 0)) * IN * (not flat); e = r.uniform(-50, 50, k) * IN * q / (go * FT) if haze and not far_ else e; P = c + D * ((q + e) / q)[:, None]
 +                [R[z].append(x) for z, x in dict(w=np.full(k, s % len(ids)), pic=np.full(k, pic), e=P[:, 0], n=P[:, 1], h=P[:, 2], r=q + e).items()]; cams.append(c)
 +        R = {k: np.concatenate(v) for k, v in R.items()}; o = np.argsort(R["w"], kind="stable"); R = {k: v[o] for k, v in R.items()}; m = len(o); g = np.stack(np.meshgrid(np.arange(-20, 180, 2.), np.arange(-20, 90, 2.)), -1).reshape(-1, 2) * FT; z = np.zeros(len(g)); os.makedirs(at, exist_ok=True); w = np.r_[R["w"], np.full(len(g), len(ids) - 1)]
 +        write_dots(f"{at}/mapcloud.bin", np.r_[np.c_[R["e"], R["n"], R["h"]], np.c_[g, z]], np.r_[np.full(m, 8), z + 1], np.r_[np.full(m, 2), z + 1], np.full(m + len(g), .9), [(a, (w == q).sum()) for q, a in enumerate(ids)]); J = dict(w="u1", pic="u4", e="f4", n="f4", h="f4", r="f4")
 +        np.savez(f"{at}/wall-looks.npz", doc=json.dumps(dict(steps=STEPS, walks=[dict(id=a, photos=72, high=0, placed=True) for a in ids])), **{k: R[k].astype(t) for k, t in J.items()}, kind=np.full(m, 8, "u1"), q=np.full(m, 2, "u1"), fill=np.zeros(m, "u1"), phone=np.zeros(m, "u1"), cube=np.arange(m, dtype="u4"), out=np.zeros(m, "u1"), row=np.arange(m, dtype="i4")); return np.array(cams)
 +    shy = (1, 4, 8, 11, 14); (c0, on0), (c1, on1) = twin(d + "/a0", N), twin(d + "/a1", N, .12, 190.); L = []
-+    for what, k, t, want in (("walls seen from far only, and a twin that leans", dict(shy=shy), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS")), ("the same, and the far looks 22 in short", dict(shy=shy, short=22.), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR")), ("the far looks alone", dict(shy=shy, short=22.), (c0, on0), ("THE LOOKS' OWN WAY", "WALLS NOBODY SAW FROM NEAR")), ("every wall seen from near", {}, (c0, on0), ("NOT TOLD", "NOT TOLD")), ("every near look 12 in out", dict(place=12.), (c0, on0), ("NOT THAT", "STILL OPEN"))):
++    for what, k, t, want in (("walls seen from far only, and a twin that leans", dict(shy=shy), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS")), ("the same, and the far looks 22 in short", dict(shy=shy, short=22.), (c1, on1), ("THE LOOKS' OWN WAY", "THE HEIGHTS, AND WALLS NOBODY SAW FROM NEAR")), ("the far looks alone", dict(shy=shy, short=22.), (c0, on0), ("THE LOOKS' OWN WAY", "WALLS NOBODY SAW FROM NEAR")), ("every wall seen from near", {}, (c0, on0), ("NOT TOLD", "NOT TOLD")), ("every near look 12 in out", dict(place=12.), (c0, on0), ("NOT THAT", "STILL OPEN")), ("the near looks haze, the far ones 22 in short", dict(shy=shy, short=22., haze=True), (c1, on1), ("NOT TOLD", "STILL OPEN"))):
 +        cams = lot(d + "/p", **k); W = WL.Feet(*t); log = []; w = WL.two_numbers((("MADE UP", d + "/p", ids),), W, log.append); clean(log); assert w == want, (what, want, w, log)
 +        if not L:      # (the places of the photos come back, and the file put upright lies on the twin)
 +            K, D = WL.load(d + "/p", ids); P, O, C = WL.cameras(K, D); e = np.linalg.norm(O - cams[K["pic"] - 1], axis=1); assert C["placed"] == C["photos"] and np.nanmax(e) < .1, (C["placed"], np.nanmax(e)); E, up, across, lean = WL.upright(W, D); assert abs(up - 190) < .05 and abs(lean - .12) < .002 and abs(across - 190 * np.radians(.12) / IN) < .3 and abs(TD.held(W.T, W.M, E)["at"]["zero"]) < 1e-3, (up, lean, across)
