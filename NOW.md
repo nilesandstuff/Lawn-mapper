@@ -1,3 +1,9 @@
+## 2027-01-02 03:45 UTC
+- wl3: both words clear; whole walls ~4 in off; tune_dots read everything 16.7 in aside. NOW: workflow 6.126 in wt6 (mend the judge, audit, re-read rulings); workflow 6.127 design of faces in wt10 (read only).
+
+## 2027-01-02 03:20 UTC
+- 6.124 (13) pushed; wl3 run dispatched. FOUND: height-lean fault in tune_dots held/laid/haze_of and wall_dots_why.one: [0,zero,0] must be zero*B[:3,2]/B[1,2]; mend all four, then re-read key dots prints.
+
 ## 2027-01-02 02:00 UTC
 - wl2: VOID (sha7 3.1 not reproduced: 8.7; but dots whole walls 3.2 in vs W8 12.4). Written 6.124 (12). Workflow running in wt6: why the two numbers differ.
 
