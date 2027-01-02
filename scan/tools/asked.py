@@ -13,6 +13,9 @@ A spell of 10 s of a walk has one vote however many pictures it took; a point's 
 agrees. And WHERE THE SURFACE IS: each agreeing look says how far off along its own surface's facing it has it; the point is moved by what they say
 together. No average of a cube, no plane fitted, no lidar, no twin. A point nobody else looked at is said to be so and is left as it is.
 
+THE GROUND'S OWN (the study word ground-even of surfaces.py, OFF; docs/TWIN-TUNING.md 6.129): a ground point OVER another look's ground is seen past from every side, one UNDER it is heard of only from its own side, so a ground point stands
+in doubt for lying high far oftener than for lying low. With `ground` given, a look whose own ground lies over such a point, all round it and by no more than a foot, counts against it from any side: hides(). It only ever makes a point fainter.
+
   ask(P, C, walk, spell, looks)     P points on the map (east, north, up; m), C each one's own camera, looks a list a walk of its pictures (look())
   judge(...)                        the same with a walk left out as the judge: is a point with a high share there for a walk that was never asked?
   judge_far(...)                    of every point, by a walk left out: is something there, or is it CLEAR for 2 ft round? (word asked-far, off; docs/TWIN-TUNING.md 6.103; tried in asked_far_yard.py)
@@ -32,6 +35,9 @@ RING = .6096                    # m, 2 ft: CLEAR is said of a point with nothing
 _k = np.arange(150) + .5; DISC = np.stack([np.sqrt(_k / 150) * np.cos(_k * 2.399963), np.sqrt(_k / 150) * np.sin(_k * 2.399963)], 1)      # 150 places spread evenly over a disc: 3.5 in apart on one 2 ft in radius
 CUBE = .0762                    # m, 3 in: the 3D view keeps one dot of such a cube (surfaces.py CLOUD_VOX_M)
 IN = 39.37
+GROUNDS = (1, 3, 4)             # (ground-even) what a picture must call a cell for it to be its ground: turf, porous, paved (ground_labels.py)
+NO_GROUND = (2, 5, 6, 8, 9, 10, 11, 12)      # and the points used as ground that are NOT asked so, by their own names: low plants, rock, a tree, built, a floor, a roof from under, pool, evergreen
+PLACE, CELLS, SIDES, UP, CAP, BY = .1524, 3, 3, .8, .3048, .0762      # m on the flat about the point, 6 in; that many cells at least; on that many of its four sides; how far the cell faces up (37 degrees off level); m, 12 in: ground farther over it is a bank or a wall's top, and says nothing; m, 3 in: the nearest cell is no farther
 
 
 def look(t, V, M, nx, ny, r):
@@ -77,13 +83,31 @@ def _clear(k, p, d):
     return out
 
 
-def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False):
-    """-> dict(yes, through, short, spells, move (n,3), sure): votes on each point, its own spell's left out. by: a row a walk of each, and the judge's own (near). clear, with by: the judge's own that see clear past (nclear), of the other walks' points alone."""
+def hides(k, F, X, up):
+    """(ground-even) Does this picture's OWN GROUND lie over the points X (on the map)? Of its cells within 6 in of the point on the flat that it calls ground and that face up, 3 or more, on three of the point's four sides: each is carried to the
+    point by its own tilt, and the middle one stands over it by more than `up` (m: the same allowance that a point over the ground has) and by less than a foot;
+    and so, over it, stands the nearest of them, within 3 in. All round and no more than a foot, for a kerb, a step and a pit's lip are ground too, and hide true low ground; the nearest by itself, for a small hole has its rim all round"""
+    from scipy.spatial import cKDTree
+    out, r, V, nx, ny = np.zeros(len(X), bool), k["r"], k["V"], k["nx"], k["ny"]; g = np.flatnonzero((r.ravel() > 0) & k["ground"].ravel() & (np.nan_to_num(F[..., 2]).ravel() > UP))
+    if len(g) < CELLS or not len(X):
+        return out
+    Mi = np.linalg.inv(k["M"]); j, i = np.divmod(g, nx); u, v, o = 2 * (i + .5) / nx - 1, 1 - 2 * (j + .5) / ny, np.ones(len(g)); a, b = (np.stack([u, v, z * o, o], 1) @ Mi.T for z in (-1, 1)); d = (b[:, :3] / b[:, 3:] - a[:, :3] / a[:, 3:]) @ V[:3, :3].T
+    Q = V[:3, 3] + d / np.linalg.norm(d, axis=1, keepdims=True) * r.ravel()[g, None]; f = F.reshape(-1, 3)[g]; lo, hi = X[:, :2].min(0) - PLACE, X[:, :2].max(0) + PLACE; w = ((Q[:, :2] >= lo) & (Q[:, :2] <= hi)).all(1); Q, f = Q[w], f[w]
+    if len(Q) < CELLS:
+        return out
+    e, j = cKDTree(Q[:, :2]).query(X[:, :2], k=12, distance_upper_bound=PLACE); has = np.isfinite(e); m = np.flatnonzero(has.sum(1) >= CELLS); has, j = has[m], np.where(has, j, 0)[m]; x = X[m, None, :2] - Q[j][..., :2]; at = (x[..., 0] > 0) * 2 + (x[..., 1] > 0); round_ = sum((has & (at == z)).any(1) for z in range(4)) >= SIDES
+    gap = np.where(has, Q[j][..., 2] - (f[j][..., :2] * x).sum(-1) / f[j][..., 2] - X[m, 2:3], np.nan); by = (e[m, 0] <= BY) & (gap[:, 0] > up[m]); gap = np.nanmedian(gap, 1) if len(m) else np.zeros(0); out[m] = round_ & by & (gap > up[m]) & (gap < CAP); return out
+
+
+def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False, ground=None, rule=None):
+    """-> dict(yes, through, short, spells, move (n,3), sure): votes on each point, its own spell's left out. by: a row a walk of each, and the judge's own (near). clear, with by: the judge's own that see clear past (nclear), of the other walks' points alone.
+    ground (n, True: a ground point; the pictures then carry their own ground cells, look()["ground"]): three rows more, eyes, ethrough, eshort, the same votes with hides() among them; share(R) is then as ever and evenly(R) the other. rule: asked in the place of hides() (a judge's null)"""
     P, C = np.asarray(P, np.float64), np.asarray(C, np.float64); n, W = len(P), len(looks) if by else 1
     own = P - C; own /= np.maximum(np.linalg.norm(own, axis=1, keepdims=True), 1e-6)
     R = {k: np.zeros((W, n), np.float32) for k in ("yes", "through", "short", "spells", "sure")}; R["move"] = np.zeros((W, n, 3), np.float32)
     if by:
         R |= {k: np.zeros((W, n), np.float32) for k in ("nyes", "nno", "nw") + ("nclear",) * bool(clear)} | {"nmove": np.zeros((W, n, 3), np.float32)}
+    R |= {k: np.zeros((W, n), np.float32) for k in ("eyes", "ethrough", "eshort") * (ground is not None)}
     o, a, b, mid = _tiles(P); at = np.zeros(n, np.int64)
     for q, pics in enumerate(looks):
         row = q if by else 0; of = {}
@@ -116,14 +140,21 @@ def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False):
                 thr, sho = has & ~yes & (over == known), has & ~yes & (under == known) & same
                 if clear:
                     clr = np.zeros(len(i)); t = np.flatnonzero(thr & (walk[i] != q)); clr[t] = _clear(k, p[t], d[t])      # (a walk is no judge of its own points)
-                F, S = _faces(k); f = F[cy, cx]; e = S[cy, cx] - d; u = p / d[:, None]; off = e * (u * f).sum(1); ok = np.isfinite(off) & (np.abs(off) <= WIDE) & (np.abs(e) < 2 * WIDE)
+                F, S = _faces(k)
+                if ground is not None:
+                    hid = np.zeros(len(i), bool); t = np.flatnonzero(has & ~yes & ~thr & ~sho & ground[i]) if k.get("ground") is not None else ()
+                    if len(t):
+                        hid[t] = (rule or hides)(k, F, P[i[t]], tol[t] * np.abs(p[t, 2]) / d[t])      # (the allowance along the line of sight, told in height)
+                f = F[cy, cx]; e = S[cy, cx] - d; u = p / d[:, None]; off = e * (u * f).sum(1); ok = np.isfinite(off) & (np.abs(off) <= WIDE) & (np.abs(e) < 2 * WIDE)
                 wt = np.minimum(1., (.08 / (.02 + .02 * d)) ** 2); wm = np.where(ok, wt * np.abs((u * np.nan_to_num(f)).sum(1)), 0)
-                idx.append(i); val.append(np.c_[wt * yes, wt * thr, wt * sho, wm, np.where(ok[:, None], np.nan_to_num(f) * np.nan_to_num(off)[:, None], 0) * wm[:, None], d <= NEAR, *((wt * clr,) if clear else ())].astype(np.float32))
+                idx.append(i); val.append(np.c_[wt * yes, wt * thr, wt * sho, wm, np.where(ok[:, None], np.nan_to_num(f) * np.nan_to_num(off)[:, None], 0) * wm[:, None], d <= NEAR, *((wt * clr,) if clear else ()), *((wt * hid,) if ground is not None else ())].astype(np.float32))
             if not idx:
                 continue
             i, v = np.concatenate(idx), np.concatenate(val); u = np.unique(i); at[u] = np.arange(len(u)); j = at[i]; add = lambda x: np.bincount(j, x, len(u))      # noqa: E731
             y, t, s, wm = (add(v[:, z]) for z in range(4)); tot = y + t + s; m = np.stack([add(v[:, 4 + z]) for z in range(3)], 1); top = np.zeros(len(u)); np.maximum.at(top, j, v[:, :3].max(1))
             c = np.where(tot > 0, top / np.maximum(tot, 1e-9), 0); R["yes"][row, u] += y * c; R["through"][row, u] += t * c; R["short"][row, u] += s * c; R["spells"][row, u] += tot > 0
+            if ground is not None:
+                s = s + add(v[:, -1]); tot = y + t + s; np.maximum.at(top, j, v[:, -1]); c = np.where(tot > 0, top / np.maximum(tot, 1e-9), 0); R["eyes"][row, u] += y * c; R["ethrough"][row, u] += t * c; R["eshort"][row, u] += s * c
             tm = np.minimum(wm, 1.); mm = m / np.maximum(wm, 1e-9)[:, None]; R["sure"][row, u] += tm; R["move"][row, u] += mm * tm[:, None]
             if by:
                 nr = v[:, 7] > 0; y, t = (np.bincount(j, v[:, z] * nr, len(u)) for z in (0, 1)); wn = np.bincount(j, v[:, 3] * nr, len(u)); R["nyes"][row, u] += y; R["nno"][row, u] += t; R["nw"][row, u] += wn
@@ -140,6 +171,11 @@ def share(R):
     t = R["yes"] + R["through"] + R["short"]; return np.where(t >= .5, R["yes"] / np.maximum(t, 1e-9), np.nan)
 
 
+def evenly(R):
+    """(ground-even) the same with the looks whose own ground lies over the point. A point is only ever made fainter: never above share(), and one nobody else looked at stays so unless what is now heard is against it"""
+    a = share(R); t = R["eyes"] + R["ethrough"] + R["eshort"]; e = np.where(t >= .5, R["eyes"] / np.maximum(t, 1e-9), np.nan); return np.where(np.isnan(a), np.where(np.nan_to_num(e, nan=1.) < .5, e, np.nan), np.fmin(a, e))
+
+
 def settled(R, least=1.):
     """how far each point moves (n,3): what the looks that agree say together, held back where few say it"""
     return np.where((R["sure"] >= .5)[:, None], R["move"] / np.maximum(R["sure"], least)[:, None], 0.)
@@ -148,13 +184,13 @@ def settled(R, least=1.):
 BINS = ((0, .1), (.1, .25), (.25, .5), (.5, .75), (.75, 1.01))
 
 
-def judge(P, C, walk, spell, looks, kind, names, say, most=240000):
+def judge(P, C, walk, spell, looks, kind, names, say, most=240000, ground=None):
     """Each walk in turn left out and asked from under 13 ft: is a point of the OTHERS there? By the share the rest gave it. And how far from the judge's own surface it lies,
-    before the rest moved it and after. kind: each point's group, an index of names"""
-    n = len(P); i = np.sort(np.random.default_rng(1).choice(n, min(n, most), replace=False)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True); w, g = walk[i], kind[i]; W = len(looks)
-    rows, there, sh, D0, D1, G = [], [], [], [], [], []; tot = {k: R[k].sum(0) for k in ("yes", "through", "short", "sure", "move")}
+    before the rest moved it and after. kind: each point's group, an index of names. ground: as ask()'s, and the share is then evenly()'s"""
+    n = len(P); i = np.sort(np.random.default_rng(1).choice(n, min(n, most), replace=False)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True, ground=None if ground is None else ground[i]); w, g = walk[i], kind[i]; W = len(looks); of = share if ground is None else evenly
+    rows, there, sh, D0, D1, G = [], [], [], [], [], []; tot = {k: R[k].sum(0) for k in ("yes", "through", "short", "sure", "move", *(("eyes", "ethrough", "eshort") if ground is not None else ()))}
     for q in range(W):
-        rest = {k: tot[k] - R[k][q] for k in tot}; s = share(rest); y, no = R["nyes"][q], R["nno"][q]; m = (w != q) & (y + no >= .5); rows.append(np.flatnonzero(m)); there.append((y > no)[m]); sh.append(s[m])
+        rest = {k: tot[k] - R[k][q] for k in tot}; s = of(rest); y, no = R["nyes"][q], R["nno"][q]; m = (w != q) & (y + no >= .5); rows.append(np.flatnonzero(m)); there.append((y > no)[m]); sh.append(s[m])
         nw = R["nw"][q]; o = R["nmove"][q] / np.maximum(nw, 1e-9)[:, None]; d0 = np.linalg.norm(o, axis=1); f = o / np.maximum(d0, 1e-9)[:, None]; mv = settled(rest); d1 = np.abs(d0 - (mv * f).sum(1))
         k = (w != q) & (nw >= .3) & (rest["sure"] >= .5) & (np.nan_to_num(s) >= .5); D0.append(d0[k]); D1.append(d1[k]); G.append(g[k])
     r, th, sh, D0, D1, G = (np.concatenate(v) for v in (rows, there, sh, D0, D1, G)); out = {}

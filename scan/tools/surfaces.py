@@ -254,6 +254,7 @@ CLOUD_VOX_M = 0.0762   # 3 in
 CLOUD_CAP = None
 CLOUD_CELLS = []       # the walk being read: (x, height over its ground, z session; kind; used; rgb; depth's quality; its ground's height, session; its camera x, y, z session; its picture; filled; the raw depth's confidence 0-255), thinned as it goes
 ASK_GOOD = []          # (the word surface) beside each of ASK_PICS its raw cells the map itself would take: named by the phone, sure, not the labeller's sky
+ASK_GROUND = []        # (ground-even, even-why) beside each of ASK_PICS, in the same order: its cells the labeller calls turf, porous or paved
 ASK_PICS = []          # the words asked, asked-apply (asked.py): each picture's camera and raw depth, in the walk's own frame: (picture, seconds, camera to session, lens, across, down, range)
 CLOUD_MAP = []         # each walk on the map: {name, e, n, h, kind, used, rgb, q, gy}
 # THE WEAKER DEPTH UNTIL BETTER IS SEEN (the owner, 2026-11-29: "I just want to leave things open for still being able
@@ -360,6 +361,9 @@ PINES = __import__("pine_trail").Watch() if "pines" in STUDY else __import__("wa
 #   deck-level    an open deck that an ARCore floor plane holds is written the plane's own level less the ground under it, not one height for the whole of it, where its walk saw that ground on all four sides (deck_level.py; docs/TWIN-TUNING.md 6.111; way back in
 #                 TUNE_OLD: decklevel). =one: one middle height; =against: the null; =why: a print. It changes tops and seenTops in structures.json and nothing else
 #   tops-by-look  a wall as high as the walks saw it where they saw past its top edge; fence-anywhere: the fences' trial kept off the walks' own solids alone (21)
+#   ground-even   a ground dot of the 3D file that lies UNDER another look's ground is doubted from every side, as one lying over it always was (asked.py hides(), ground_even.py; docs/TWIN-TUNING.md 6.129; way back in TUNE_OLD: groundeven). It sets the share
+#                 of ground dots and with it which one of a 3 in cube is kept; no wall's, plant's or unused dot is asked otherwise, and no other file changes. Needs asked-share. hdr.even in mapcloud.bin says it was on
+#   even-why      a print beside it or without it: each walk left out says whether the dots so doubted are really low (the same); the map is the same
 #   own-line      how strongly the 3D view draws a dot of ground or built: as today, but small and faint too where a better place stands on its own line of sight (own_line.py; docs/TWIN-TUNING.md 6.115; way back in TUNE_OLD: ownline). One byte a dot more at the end of
 #                 mapcloud.bin, hdr.line; no dot is dropped, moved or renamed and no other file changes. Needs asked-share
 #   dot-from      WHICH PHOTO EACH DOT IS FROM (fill_learnt.py dots_from; docs/TWIN-TUNING.md 6.119 (7), (14)): whether the judges' bars asked that photo, whether the depth was filled, and where a raw cell stood from its camera, in a file of its own, dot-from.npz, for
@@ -370,6 +374,7 @@ LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look"
 WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
 WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen through only where this share of it was looked at: a glance under a standing house's eaves is no word on the house
 LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place it may be, m; 0 a walk in place
+EVEN_WORDS = {"ground-even", "even-why"} & STUDY      # ground dots asked alike from over and under (asked.py, ground_even.py; docs/TWIN-TUNING.md 6.129): off
 CEIL_WORDS = {"ceil-agree", "ceil-asked"}      # what a ceiling is asked of the walks themselves (square_looks.py; docs/TWIN-TUNING.md 6.101): off
 DECK_WORDS = {"deck-under", "deck-under-cells"}      # the boards under a ceiling told as well (docs/TWIN-TUNING.md 6.104): off
 DECK_OWN_WORDS = {"deck-why", "deck-own"}      # an open deck that only an ARCore floor plane made, asked of the walks' own cells (deck_own.py; docs/TWIN-TUNING.md 6.106): off
@@ -1279,8 +1284,15 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
             Q_ = np.concatenate([np.full(len(w["e"]), q) for q, w in enumerate(walks)]); U_ = np.concatenate([w["used"] for w in walks]); K_ = np.concatenate([w["kind"] for w in walks])
             S_ = np.concatenate([np.array([w["spell"].get(int(p_), -1) for p_ in np.unique(w["pic"])], np.int64)[np.unique(w["pic"], return_inverse=True)[1].ravel()] if "spell" in w and len(w["e"]) else np.full(len(w["e"]), -1, np.int64) for w in walks])
             real_ = np.flatnonzero(U_ != 4); looks_ = [w.get("ask") or [] for w in walks]; gk_ = np.where(K_ == 6, 2, np.where(K_ == 2, 3, np.where(U_ == 1, 0, np.where(U_ >= 2, 1, 4))))      # (4: put on the lidar along a photo's line, no depth of its own)
+            gr_ = np.isin(U_[real_], (1,)) & ~np.isin(K_[real_], ASK.NO_GROUND) if EVEN_WORDS else None; alike_ = gr_ if "ground-even" in STUDY else None
             if "asked" in STUDY:
-                ASK.judge(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append)
+                ASK.judge(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append, **({} if alike_ is None else dict(ground=alike_)))
+            if "even-why" in STUDY:
+                try:
+                    import ground_even as EVEN
+                    EVEN.left_out(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gr_, STUDY_SAID.append)
+                except Exception as e_:      # (a print that fails takes nothing of the map with it)
+                    STUDY_SAID.append(f"THE NEWLY DOUBTED GROUND DOTS (built things for the fused model): not done ({type(e_).__name__}: {str(e_)[:160]}).")
             if "asked-far" in STUDY:      # each walk left out in turn: is something there, or is it clear for 2 ft round? (6.103: a print; the heights asked about are the walk's own metres, the cameras' are its size's)
                 t_far = time.time(); say_far = lambda v_: STUDY_SAID.append("ASKED-FAR " + v_.strip())  # noqa: E731      (tune-make.sh lets through the lines that say so)
                 try:
@@ -1289,7 +1301,11 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
                     say_far(f"not done ({type(e_).__name__}: {str(e_)[:160]}).")
                 say_far("EACH WALK'S SIZE on the map: " + ", ".join(f"{q + 1}: {w.get('asc', 1.0):.3f}{' OVER 1% OFF' if abs(w.get('asc', 1.0) - 1) > .01 else ''}" for q, w in enumerate(walks)) + f". {time.time() - t_far:.0f} s.")
             if {"asked-share", "asked-apply"} & STUDY:      # (asked-share: how well each is borne out, and nothing moved)
-                R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_); sh_a = ASK.share(R_); mv_ = np.where((np.nan_to_num(sh_a) >= .5)[:, None], ASK.settled(R_), 0.) if "asked-apply" in STUDY else np.zeros((len(real_), 3))
+                t_ask = time.time(); R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, **({} if alike_ is None else dict(ground=alike_))); sh_a = ASK.share(R_)
+                if alike_ is not None:
+                    was_ = sh_a < .5; none_was = np.isnan(sh_a) & gr_; sh_a = np.where(gr_, ASK.evenly(R_), sh_a); new_f = (sh_a < .5) & ~was_
+                    STUDY_SAID.append(f"THE GROUND DOTS ASKED ALIKE FROM OVER AND UNDER (ground-even; 6.129; built things for the fused model), the 3D file alone: of {int(gr_.sum()):,} ground dots {int(new_f.sum()):,} more are doubted ({100 * new_f.sum() / max(1, gr_.sum()):.1f} in 100; {int((new_f & none_was).sum()):,} of them had nobody else's word), {int((was_ & gr_).sum()):,} were; none less; the asking took {time.time() - t_ask:.0f} s.")
+                mv_ = np.where((np.nan_to_num(sh_a) >= .5)[:, None], ASK.settled(R_), 0.) if "asked-apply" in STUDY else np.zeros((len(real_), 3))
                 SHARE_ = np.full(len(E_), np.nan); SHARE_[real_] = sh_a; E_[real_] += mv_[:, 0]; N_[real_] += mv_[:, 1]; H_[real_] += mv_[:, 2]; fr_ = np.linalg.norm(mv_, axis=1)[np.linalg.norm(mv_, axis=1) > 0]
                 STUDY_SAID.append(f"THE POINTS ASKED OF THE OTHER LOOKS: {len(real_):,} asked by {sum(len(l_) for l_ in looks_):,} pictures; " + "; ".join(f"{nm_} " + ", ".join(f"{100 * np.mean((sh_a[gk_[real_] == z_] >= lo_) & (sh_a[gk_[real_] == z_] < hi_)):.0f}%" for lo_, hi_ in ASK.BINS)
                                   + f", {100 * np.mean(np.isnan(sh_a[gk_[real_] == z_])):.0f}% nobody else looked at" for z_, nm_ in enumerate(("ground", "built", "trees", "low plants", "the rest")) if (gk_[real_] == z_).any()) + " (the share that agree: under 10%, 10-25, 25-50, 50-75, over 75)"
@@ -1419,6 +1435,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
            "planes": pl}
     if SHARE_ is not None:
         hdr["asked"] = True          # (v4: a byte a point more, the share of the other looks that agree, 0 to 200; 255 nobody else looked)
+    if SHARE_ is not None and "ground-even" in STUDY:
+        hdr["even"] = "ground-even"  # (so that whoever judges the dots knows how the ground's were asked, 6.129)
     if LINE_ is not None:
         hdr["line"] = True           # (a byte a dot after `asked`: 0 faint, 1 half way, 2 full, 3 as `asked` has it)
     if own_ is not None:
@@ -1724,7 +1742,7 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         ylab = {}
     YX, YZ, YI = [], [], []
     KX, KZ, KH, KI = [], [], [], []
-    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear(); ASK_PICS.clear(); ASK_GOOD.clear()
+    CLOUD_CELLS.clear(); WALL_CELLS.clear(); SKY_RAYS.clear(); FAR_RAYS.clear(); FIT_CELLS.clear(); LOOSE_PICS.clear(); ASK_PICS.clear(); ASK_GOOD.clear(); ASK_GROUND.clear()
     # THE POINTS ARCORE ITSELF TRACKS (bridge 12), seen twice or more, for holding each picture's fitted ground against
     PT_CHECK.clear(); mpts_ = None
     try:
@@ -1890,6 +1908,9 @@ def cast_pictures(d, cut, gtree, gmed, scale=1.0, reach=None, smooth=False, colo
         if CLOUD_ON and q_ is not None and ASK_WORDS & STUDY and not (k.get("loose") or "rdepth" in (k.get("left") or [])):      # (asked.py: a depth put back at the wrong moment, or a part of the walk nothing tied, is no witness)
             rr_ = np.where((dist0_ > 0.4) & (dist0_ <= reach) & (conf >= CAST_CONF), dist0_, 0.0).astype(np.float32)
             ASK_PICS.append((pic_no, float(k.get("t", 0)), V.copy(), np.linalg.inv(Pi), nx, ny, rr_))
+            if EVEN_WORDS:
+                import asked as ASK
+                ASK_GROUND.append(None if akg_ is None else np.isin(akg_, ASK.GROUNDS).reshape(ny, nx))
             if "surface" in STUDY:             # (one_surface.py: beside each picture, in the same order)
                 ASK_GOOD.append((m & ~hole).reshape(ny, nx))
             if CEIL_WORDS & STUDY:             # (square_looks.py: what the picture calls clear sky, and a tree)
@@ -2639,6 +2660,8 @@ def load_walk(d):
                 for a_ in ASK_PICS:
                     V_ = B_ @ a_[2]; V_[:3, :3] /= sc_a; ak_.append(ASK.look(a_[1] / un_, V_, a_[3], a_[4], a_[5], a_[6] * sc_a))
                 CLOUD_MAP[-1]["ask"] = ak_; CLOUD_MAP[-1]["spell"] = {a_[0]: int(a_[1] / un_ // ASK.SPELL_S) for a_ in ASK_PICS}
+                for k_, g_ in zip(ak_, ASK_GROUND):      # (ground-even, even-why: none without them)
+                    k_["ground"] = g_
                 if "surface" in STUDY:
                     CLOUD_MAP[-1]["surf"] = (list(ASK_GOOD), sc_a)
                 if CEIL_WORDS & STUDY:

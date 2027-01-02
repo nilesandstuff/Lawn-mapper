@@ -86,3 +86,5 @@ if __name__ == "__main__":
             print("  " + r[2])
         if (r := __import__("small_seen").against(a, b)):      # (made with a word of 6.110 or 6.111, beside a map on the same grid: S0 and D0 last)
             print("  " + r[1])
+        if (r := __import__("ground_even").against(a, b)):      # (made with ground-even, 6.129, beside a map without: E0 over every file but the 3D view's, last)
+            print("  " + r[1])
