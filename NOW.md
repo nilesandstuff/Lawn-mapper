@@ -1,3 +1,6 @@
+## 2027-01-02 ~09:15 UTC
+- wf1: A AND B HOLD (6.127 (7)). Workflow building step 1 reader in wt10; then ONE run on faces kept as wall-faces-wf1.tar.
+
 ## 2027-01-02 ~08:10 UTC
 - 6.127 step 0 committed in wt10; background: npm test, push, run wf1 ($S/wf1.log). Then write result + outcome row.
 
