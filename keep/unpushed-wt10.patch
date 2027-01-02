@@ -10,6 +10,71 @@ index 2454dad7..1bb00df1 100644
  #            shapes why=split made=<map> [beside=<older map>] graph=<run> clean=<run> tie=<run> evidence=<score run> [othertie= otherevidence=] [looks=no] [thick=yes] [lockbox=yes]: what made the false solid past the twin's walls, and what made it grow (walls_split.py; docs/TWIN-TUNING.md 6.100; thick=, lockbox= and the words ceil-agree and ceil-asked of make: 6.101; roof-open of make, and score's set=roof_over_air=1,itself=1: 6.102)
  #   photos   the walks tied by their own photos (scan/tools/photo_ties.py), kept as ties-<run>.npz
  #   lot      a graph's walks set on the lidar's roofs by one move (scan/tools/lot_on_lidar.py), kept as a graph of its own
+diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
+index 1be0e5ec..7e1c0d80 100644
+--- a/docs/TWIN-TUNING.md
++++ b/docs/TWIN-TUNING.md
+@@ -8344,7 +8344,7 @@ DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, r
+ - A is told of wl0 too, in no rule, by its file alone: no watch went with that map.
+ - Without `faces=yes` the same words do what they did, with print A's lines added.
+ 
+-STEP 1, ONLY IF A AND B HOLD: the faces of wl6 and wl5, files fixed in step 0, are held once to the twin. This reader is NOT written yet; it is written then, with a made-up yard of known answer, and changes no number below.
++STEP 1, ONLY IF A AND B HOLD: the faces of wl6 and wl5, files fixed in step 0, are held once to the twin. This reader is NOT written yet; it is written then, with a made-up yard of known answer, and changes no number below. (Written 2027-01-02, after step 0 was read: (8).)
+ | | MUST, by the six and by the five | why this bar |
+ |---|---|---|
+ | F1 REACH | 40 in 100 or more of the 214 ft the twin can judge (86 ft), on 6 walls or more | under that most walls stay as they are. Good made-up yards drew 41 to 88 |
+@@ -8405,7 +8405,7 @@ REVIEWED 2027-01-02, still before any run; no bar, level or strength touched. ME
+ - print A would have left out a wall whose dots lie over 36 in off;
+ - a chance share printed as 10 could stand beside a level that failed at 10.4: a figure more now.
+ HARD, made-up files through tune-measure.sh whole with a stand-in for the store: walls as planted, A AND B HOLD; walls 14 in off at random, NOT FLAT ENOUGH (20.3 in at 80); wl0's place taken by a yard with no wall, CANNOT TELL A WALL FROM CHANCE. Print B alone on 3.44 million dots, 1.62 million of them asked, all draws: 181 s here.
+-FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader is not written.
++FILES: scan/public/wall-faces.js (the finder and the drawing; no page reads it yet), scan/tools/wall-faces.mjs (print B, and the word), scan/tools/wall-faces-yard.mjs (its made-up yards), scan/tools/wall_looks.py and wall_looks_yard.py (print A), the words in scan/tools/tune-measure.sh, scan/test/wall-faces.test.js. Step 1's reader: (8).
+ 
+ #### (7) STEP 0 READ (wf1, S12 53254852842, 2027-01-02, 7 min, $0). THE WORD: A AND B HOLD
+ HARD, second lot:
+@@ -8420,3 +8420,42 @@ HARD, second lot:
+ GUESSES: A by both 50, B 85: both came. MIND, said before step 1 is run: the newest walk nearly doubles what is drawn (213 to 398 ft); and 4 of 21 and 2 of 10 faces have a joint left open for its step, where F5 lets one wall in 10 pass. How F5 counts is the bench's own count, by which (5)'s yards were passed, and is not chosen now.
+ NEXT: step 1's reader, then its one run on the faces kept by wf1.
+ 
++#### (8) STEP 1 IS WRITTEN (2027-01-02, NOT RUN ON A LOT). Nothing in (4) changed by it
++scan/tools/wall_faces_judge.py reads the faces wf1 kept and finds none anew; wall-faces-lay.mjs lays them on their own file by the page's own lines; wall_faces_judge_yard.py is the self-test.
++
++DISPATCH: S12 (scan-tune.yml), task `shapes`, pack 1798666624082, walks EMPTY, run a fresh name (say `wj1`), words `why=faces from=wf1 clean=c2 tie=tlm`. Free runner, $0, one run.
++- It goes: the self-test, before anything is fetched; c2, its air, the tie tlm, wall-faces-wf1.tar, and the 3D files of the three maps told.json names; F1 to F6 of the six, of the five, and of wl0 in no rule; last, when the figures are kept, THE WORD.
++- No word, and the run ends red: a self-test that fails, a tool that dies, a file not kept, faces that are not the ones step 0 told of, other walks than the six and the five, the heights' mend not seen (6.126), figures that cannot be kept, or the walk kept unread in any of the three maps (nothing is counted then).
++- ONCE: the figures are kept, private, as wall-faces-judged-wf1.json, and with that there the same words read nothing. `again=yes` is for a reader that was wrong and is mended, and for nothing else.
++- That file also holds, on the map, the places of every false stretch over 10 ft and of the feet the twin could not judge, for the owner's eyes. The log has no place.
++
++**HOW EACH BAR IS COUNTED.** As the bench counted it that passed the yards of (5), and as the words of (4) say. Where the two differ, both are printed, the bar holds only if it holds by BOTH, and the word by either alone is told beside THE WORD.
++| | as the bench counted | where the words of (4) say otherwise |
++|---|---|---|
++| F1 | a foot of wall is found if a foot of plate lies on it: 36 in off at most, 6 in past an end at most, turned 20 degrees at most; each once. Walls: the twin's own, with a foot found. Of 214 ft | the same |
++| F2 | of the feet found, the nearest plate, 4 ft up; 50 and 80, and the share over 12 in. What lies within the wall's own relief is no error, as print A has it | the same. Every foot of plate, doubles too, is told beside |
++| F3 | false feet of ALL plate that has an answer; plate by a wall but turned over 20 degrees, or past its end, is false | of the plate THE TWIN CAN JUDGE. By a wall, turned or past its end, where the twin cannot say what stands there, is not judged: a twin's wall ends where it was no longer seen, the yards' where it ended |
++| F4 | never tried | plate that has an answer, of all plate: half or more |
++| F5 | faces left open at a step, two to a joint, against a tenth of the walls found, AND NEVER FEWER THAN ONE JOINT LET PASS (it took the walls for 10 at least) | 1 wall in 10, no such floor: with 9 walls or fewer, no step |
++| F6 | squares of a foot, 1 to 8 ft up, where a plate stands; the eye's own lines; the plate without its lean | the plate as it is drawn, with its lean |
++A wall is the twin's word on what stands there:
++- ON A WALL: on a foot of the 214, with no open side behind it. Behind is 3, 4 and 5 ft in. Ground seen there at two of the three, or air seen empty there where the twin's own walls do not close round it, is NO BUILDING'S INSIDE, and plate there is false (fence, rail, free wall). A whole wall of the twin's has one word, by half its feet. What the twin cannot say of is taken for a wall; the print says how many feet that is. F1 goes on asking of all 214.
++- NO WALL: no wall of the twin's, and the twin sees what is there: nothing within 18 in (AIR); a trunk or a crown of its own (PLANT); a thing with open air on both sides (the twin has no name for it: hedge, fence, vehicle or shrub in one sort).
++- NOT JUDGED: a wall of the twin's whose place may not judge (and no open side behind it), the lock box, what was rubbed out, and where the air was not seen enough.
++- A stretch over 10 ft runs on over feet not drawn or not judged and ends at a foot on a wall.
++- Places are laid in the twin with the heights taken off along the map's own upright (6.126); each file must first show that mend, or nothing is read.
++- A bar with nothing to count is NOT TOLD and does not hold. A joint's step is not in the kept file: it is measured again between the kept faces' ends.
++
++**F5 IS NEARLY TOLD ALREADY, said before the run.** HARD, by wf1's own counts and no twin: the six have 4 stepped faces, 2 joints as they are counted, so they want 20 walls found by either count, and the twin has 20 in all. The five have 2 faces, 1 joint: by the bench's count that always passes; by the words it wants 10 walls found, and only 10 faces were drawn, two of them end to end.
++- So A TRIAL PAGE can come only if the six find all 20 walls and the five 10. Else, if no earlier line fits and the five find under 10 walls: F5 fails by both, and the word is DRAWN IN THE WRONG PLACE, or TURNS ON THE WALKS if another bar parts the two. By the bench's count alone it would be TURNS ON THE WALKS.
++- HARD, on (5)'s 48 yards: without the floor of 10, F5 passes 47 and not 48, and every bar but F4 41 and not 42.
++- The run is still worth its minutes for F1 to F4 and F6, which nobody has seen. Nothing here was changed for it.
++
++TRIED, made-up files only:
++- HARD: the self-test (135 s here): a made-up twin and faces of known answer for each of the table's eight lines, each giving its own word; 144 ft put 2 to 8 in off come back within .1 in; a hedge, a free wall and bare air of 12 ft each come back by their sorts; ground nobody looked over is not judged and not called false; leans within .2 in, turns within .1 degree; one joint on eight walls passes by the bench and fails by the words, and both words are told.
++- HARD: the same twin leaning .12 and .6 degrees, its heights 656 and 148 ft from the map's zero: the same feet and sorts, the distances within .15 in.
++- HARD: against the bench itself, its own 16 fresh yards of design 2 read by both: feet found the same or one apart, walls, steps, plate drawn and false feet the same, distances within .06 in, the eye's shares within .004.
++- HARD: scan/test/wall-faces-judge.test.js: the kept file lays the same dots on the same faces and gives the same steps; the way in with a stand-in for the store, each tool dying in turn: red, and no word.
++- HARD: the whole way in, tune-measure.sh with the real tools and a folder for the store, made-up files, one map of 3.16 million dots: 2 min 54 s here, 39 s of it the reading; the word last.
++NOT CHECKED: any real face, map or twin with this reader; how much of the real plate the twin's air can say anything of (F4 is a guess); whether the real twin's ground or air shows through large glass and calls a house wall a free one (only where its walls do not close round it; the print says how many feet); the other two makers' fresh yards, whose files are gone; the dispatch on GitHub.
++SPECULATION: the whole run, some 10 minutes there.
 diff --git a/package.json b/package.json
 index 8ef22fb1..16816624 100644
 --- a/package.json
@@ -162,10 +227,10 @@ index 00000000..75d22143
 +}
 diff --git a/scan/tools/wall_faces_judge.py b/scan/tools/wall_faces_judge.py
 new file mode 100644
-index 00000000..b6404e97
+index 00000000..c5e2fee2
 --- /dev/null
 +++ b/scan/tools/wall_faces_judge.py
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,328 @@
 +#!/usr/bin/env python3
 +"""
 +WALLS DRAWN AS FACES, STEP 1: THE FACES STEP 0 KEPT, HELD ONCE TO THE CLEAN TWIN (core session, 2027-01-02; the rule, its bars and its table, fixed before: docs/TWIN-TUNING.md 6.127 (4); how each bar is counted: 6.127 (8)). Bench only, the second lot only: a print, no map and no page changes by it.
@@ -436,7 +501,10 @@ index 00000000..b6404e97
 +        say(f"  {name}: F5 JOINTS: {r['stepped']} faces end at a joint that steps over {STEP:.0f} in, counted two to a joint: {r['steps']:g} on {r['walls']} walls (must: 1 wall in 10 or fewer; the bench never took the walls for fewer than 10): {w('F5')}.")
 +        E, Y = r["eye"]["bench"], r["eye"]["words"]; sh = lambda v: " / ".join(f"{100 * x:.0f}" for x in v); ra = lambda v: " / ".join(f"{v[3] / max(v[i], 1e-9):.2f}" for i in range(3))  # noqa: E731
 +        say(f"  {name}: F6 THE EYE, square on from 25 ft, where a face stands ({E['squares']} squares of a foot), in 100 of the light from within 6 in of the twin's wall, today / only confirmed / made faint, no face / faces: as the bench counted, the face without its lean, {sh(E['here'][0])}: times {ra(E['here'][0])}; with its lean, as it is drawn, {sh(Y['here'][0])}: times {ra(Y['here'][0])} (must: {B['today']} / {B['sure']} / {B['faint']} or more): {w('F6')}. Told: from 60 ft {sh(Y['here'][1])}; all of the judged walls, 25 ft {sh(Y['whole'][0])}, 60 ft {sh(Y['whole'][1])}.")
-+        say(f"  {name}: TOLD, in no rule: standing alone, ft on a wall / on none / not judged {' / '.join(map(str, r['alone']))}. Each wall found, feet of it drawn of those the twin can judge, in off in the middle (+ out), turned (degrees), leaning otherwise (in over 8 ft): " + ("; ".join(f"{a} of {b}, {c:+.1f}, {d:+.1f}, {e:+.1f}" for a, b, c, d, e in sorted(r["each"], reverse=True)) or "none") + ".")
++        say(f"  {name}: TOLD, in no rule: of the faces that stand alone, ft on a wall / on none / not judged {' / '.join(map(str, r['alone']))}.")
++        W_ = [f"{a} of {b}, {c:+.1f}, {d:+.1f}, {e:+.1f}" for a, b, c, d, e in sorted(r["each"], reverse=True)]
++        for i in range(0, len(W_), 12):
++            say(f"  {name}: EACH WALL FOUND" + (" (more)" if i else ", in no rule: feet drawn of those the twin can judge; in off in the middle (+ out); degrees turned; in it leans otherwise over 8 ft") + ": " + "; ".join(W_[i:i + 12]) + ".")
 +
 +
 +# ---------------------------------------------------------------- the whole

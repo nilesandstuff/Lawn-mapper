@@ -12,7 +12,7 @@ index e6dbb16c..44093bbb 100644
  #   pins     how far off a thing pinned on each walk was put by the phone's own fix (live-fix.mjs)
  #   plans    where the update's first step puts each walk, with the phone's size kept and without, judged by the photo ties (tie_plans.py)
 diff --git a/docs/TWIN-TUNING.md b/docs/TWIN-TUNING.md
-index f53ef9e9..7aa727c0 100644
+index f53ef9e9..4c00b108 100644
 --- a/docs/TWIN-TUNING.md
 +++ b/docs/TWIN-TUNING.md
 @@ -8298,3 +8298,109 @@ WHAT IS DONE, by (6)'s table:
@@ -48,7 +48,7 @@ index f53ef9e9..7aa727c0 100644
 +| B | the two heaps alone: places or dots to one side, the usual dot not moved | 12 ft places uneven: up to 0.9 down, 0.55 up | no floor moved |
 +| C | the drawing: joining, rounding | 0.12 with kerbs crowded to one side, 0.26 with 6 in hollows crowded with dots (an extreme) | the dots |
 +| D | the judge's zero, (2) 2 | 0.1 to 0.7, by the side it comes from | neither |
-+B by lone square feet that stand 30 to 45 in low: one in ten gives +0.31 (MADE-UP, the first reader). But from 3 in 100 on, such a yard fails S2 as first drawn (two yards at each of 3, 5, 10 and 12.5 in 100), and nj4 holds S2 in that form. So not by that. The 3 x 3 ft form lets them through, and groups of low squares were not tried.
++B by lone square feet that stand 30 to 45 in low: one in ten gives +0.31 (MADE-UP, the first reader). But from 3 in 100 on, such a yard fails S2 as first drawn (two yards at each of 3, 5, 10 and 12.5 in 100), and nj4 holds S2 in that form. So not by that. The 3 x 3 ft form lets them through. In groups of 2 x 3 ft, 9 in 100 of the yard, S2 lets them through too: D4 0.04 to 0.24, and the word is TWO HEAPS. So that is open on nj4, and the print can tell it.
 +WHAT THE LOGS SAY (HARD): dots over 12 in off a piece lie more above it than below, 1.33 to 1 on nj4, 1.56 on nj8. They are too few to carry a middle, and of the nearer ones no log tells the side.
 +
 +#### (4) THE PRINT, FOR EACH MAP THAT HELD STEP 0
@@ -90,7 +90,7 @@ index f53ef9e9..7aa727c0 100644
 +| 12 ft places uneven | TWO HEAPS, NOT TOLD |
 +| one walk 7 in high on a third of it | THE FAINT DOTS, NOT TOLD |
 +| both surfaces put up by 0.4 in by hand | THE DRAWING |
-+@@CHANCE@@ TWO EARLIER FORMS DID, and were thrown out: "where the dots lie thickest", and how lopsided each heap is. With walks on floors of their own the first said TODAY IS TOO LOW of a yard where the faint strays were the fault; the second came to the edge of it. That is why 3 is in no word.
++The attacker's own 312 yards, thirteen causes by two sorts of walks, twelve of each (one fell at step 0): where (2) 1 was everywhere or over half the yard, with or without plants, or the strays were strewn alike, no yard named a side; with low plants in places THE BOLD every time, with patches THE SURFACE every time. Of 24 yards with nothing wrong one was given a cause, TWO HEAPS, with D4 a shade over 0.1: so a cause under some 0.15 in is not to be leaned on. TWO EARLIER FORMS DID, and were thrown out: "where the dots lie thickest", and how lopsided each heap is. With walks on floors of their own the first said TODAY IS TOO LOW of a yard where the faint strays were the fault; the second came to the edge of it. That is why 3 is in no word.
 +Two made-up files of 2.9 million dots through the whole command, a folder in place of the store: 8 min, self-tests and all. With the words left out the task asks and prints what it did, and the surface and its files are the same to the byte.
 +
 +#### (7) WHAT IT CANNOT SAY
