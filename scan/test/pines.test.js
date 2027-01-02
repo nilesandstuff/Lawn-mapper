@@ -82,4 +82,34 @@ assert.match(go(['grpah=x']).out, /not a word it knows/); assert.match(go([], { 
 { // the bench's own file knows the task
   const y = readFileSync(join(ROOT, '.github/workflows/scan-tune.yml'), 'utf8'); assert.match(y, /inputs\.task == 'pines'/); assert.match(y, /bash scan\/tools\/pines\.sh \$WORDS/); assert.ok(!y.includes(KEPT));
 }
+/* ---- the owner asked what those crowns are (eyes.sh ask=pines, judge=pines; 6.125): the same walk kept unread is not asked for there either, nor any pack, made map or photo ---- */
+{
+  const at = (words, env = {}) => {
+    const d = mkdtempSync(join(tmpdir(), 'ask-pines-')), b = join(d, 'bin'), log = join(d, 'asked.txt'); mkdirSync(b); symlinkSync(join(ROOT, 'scan'), join(d, 'scan')); writeFileSync(log, '');
+    const S = { npm: 'true', node: `echo "node $*" >> "$ASKED_LOG"
+case "$1 $2" in
+  *"eyes-r2.mjs get") mkdir -p "$4"; [ -z "$ASKED_ABOUT" ] || echo '{"of":"pn1"}' > "$4/pines.json"; [ -z "$SAID" ] || echo "$SAID" > "$4/pines-said.json"; [ "$4" != again ] || [ -z "$SINCE" ] || echo "$SINCE" > "$4/pines-said.json" ;;
+  *"tune-r2.mjs get") mkdir -p "$3"; for f in "\${@:4}"; do case "$f" in
+      raw-*) n="\${f#raw-}"; n="\${n%%.*}"; mkdir -p t/"raw-$n"; echo '[]' > t/"raw-$n"/keys-0000.json; tar -cf "$3/raw-$n.tar.aa" -C t "raw-$n" ;;
+      mend-*) [ "$NO_MEND" = 1 ] && { echo "not kept yet: $f"; exit 1; }; m="\${f%.tar}"; mkdir -p t/"$m"; echo x > t/"$m"/key-0000.rdepth; tar -cf "$3/$f" -C t "$m" ;;
+      graph-*) rm -rf t/graph; mkdir -p t/graph; for w in $GRAPH_OF; do echo '{}' > "t/graph/graph-$w.json"; done; tar -cf "$3/$f" -C t graph ;;
+      *) echo '{}' > "$3/$f" ;; esac; done ;;
+  *"twin-r2.mjs parts") mkdir -p "$4"; echo '{}' > "$4/meta.json" ;;
+  *lidar-built.mjs*) echo '{}' > "$3" ;;
+esac`, python: `echo "python $*" >> "$ASKED_LOG"
+case " $* " in
+  *" --selftest "*) [ "$BROKEN" != 1 ] ;;
+  *" walks "*) printf '%s\n' $WALKS_OF ;;
+  *" ask pines.json "*) echo "asked of key-0123"; echo '{}' > pines.json ;;
+  *" word said "*) [ "$WAITS" = 1 ] || echo '{}' > "$6" ;;
+  *" told "*) echo "TOLD" ;;
+esac` };
+    for (const [n, t] of Object.entries(S)) { writeFileSync(join(b, n), `#!${BASH}\n${t}\n`); chmodSync(join(b, n), 0o755); }
+    const r = spawnSync(BASH, ['scan/tools/eyes.sh', ...words], { cwd: d, encoding: 'utf8', input: '', env: { PATH: `${b}:${process.env.PATH}`, HOME: d, ASKED_LOG: log, RUN: 'pq1', PACK: SIX[0], GRAPH_OF: SIX.join(' '), WALKS_OF: SIX.join(' '), ...env } }), asked = readFileSync(log, 'utf8'); rmSync(d, { recursive: true, force: true }); return { ok: r.status === 0, out: r.stdout + r.stderr, asked };
+  };
+  const A = ['ask=pines', 'lot=second', 'from=pn1', 'graph=cu1m'], put = /eyes-r2\.mjs put second pines\.json/; let r = at(A); assert.ok(r.ok, r.out); assert.match(r.asked, put); for (const w of SIX) assert.ok(r.asked.includes(`raw-${w}.tar`) && r.asked.includes(`mend-${w}.tar`) && r.asked.includes(`--walk m1-${w} mend-${w}`), w); assert.ok(!r.asked.includes(KEPT) && !/study-r2|maps-|\.jpg/.test(r.asked), 'the walk kept unread, a pack, a made map or a photo is asked for'); assert.ok(!/key-\d/.test(r.out) && /asked of a photo/.test(r.out), 'a photo is named in the log');
+  for (const [w, env, why] of [[A, { GRAPH_OF: `${SIX.join(' ')} ${KEPT}` }, /kept unread/], [A, { WALKS_OF: `${SIX[0]} ${KEPT}` }, /kept unread/], [A, { NO_MEND: '1' }, /not kept: nothing asked/], [A, { GRAPH_OF: SIX.slice(1).join(' ') }, /no place/], [A, { BROKEN: '1' }, /^/], [A, { SINCE: 'x' }, /came in while this was made/], [A, { SAID: 'x', SINCE: 'x y' }, /came in while this was made/], [A.filter((x) => !x.startsWith('graph')), {}, /graph=/], [['ask=pines', 'lot=first', 'from=pn1', 'graph=cu1m'], {}, /lot=first/]]) { r = at(w, env); assert.ok(!r.ok && why.test(r.out), `${why}: ${r.out}`); assert.ok(!put.test(r.asked) && !new RegExp(`(raw|mend)-${KEPT}`).test(r.asked)); }
+  r = at(A, { SAID: 'all taken back' }); assert.ok(r.ok && put.test(r.asked), 'nothing new said: it is put');
+  const J = ['judge=pines', 'lot=second'], kept_ = /tune-r2\.mjs put pines-told-pn1\.json/; r = at(J, { ASKED_ABOUT: '1' }); assert.ok(r.ok && /TOLD/.test(r.out), r.out); assert.match(r.asked, kept_); r = at(J, { ASKED_ABOUT: '1', WAITS: '1' }); assert.ok(r.ok && !/TOLD/.test(r.out) && !kept_.test(r.asked), 'answers wanted: nothing is kept and nothing told'); r = at(J); assert.ok(!r.ok && /no crown was asked about/.test(r.out)); assert.match(at([...J, 'now=yes'], { ASKED_ABOUT: '1' }).asked, /word said kept\/pines-pn1\.json pines-told-pn1\.json --now/);
+}
 console.log('pines: ok');

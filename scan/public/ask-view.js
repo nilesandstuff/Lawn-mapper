@@ -4,7 +4,7 @@
  * place."
  *
  * One place at a time, outlined on the walks' own photos (scan/tools/eyes_ask.py chose them), and after all of those the lines
- * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone), then those the map shows today (eyes_lines.py; ?ask=lines); one tap answers, is kept, and
+ * along a roof's edge (scan/tools/eyes_eaves.py; ?ask=eaves shows these alone), then those the map shows today (eyes_lines.py; ?ask=lines), then crowns (eyes_pines.py; ?ask=pines: which are evergreens); one tap answers, is kept, and
  * goes on. What the maps have there is told AFTER the answer and never before it. (Of a roof's edge nothing is told: what each place was drawn for would lean on the next.) Left and opened again, the page goes on at
  * the first place without an answer. No answer is taken before a photo of the place was on the stage, and a place can be
  * skipped (its photos may not come): that is no answer, and it is asked again another time. Nothing said is ever written over (eyes-tools.js keeper).
@@ -14,7 +14,7 @@ import { photoStage } from '/photo-stage.js';
 
 const $ = (s) => document.querySelector(s), P_ = new URLSearchParams(location.search), only = P_.get('lot');
 /** The batches, in the order they are asked; each in files of its own, so that neither takes the place of the other. */
-const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }, { ask: 'lines', file: 'lines.json', said: 'lines-said.json', name: 'eyes-lines-said' }];
+const SETS = [{ ask: 'floor', file: 'questions.json', said: 'answers.json', name: 'eyes-answers' }, { ask: 'eaves', file: 'eaves.json', said: 'eaves-said.json', name: 'eyes-eaves-said' }, { ask: 'lines', file: 'lines.json', said: 'lines-said.json', name: 'eyes-lines-said' }, { ask: 'pines', file: 'pines.json', said: 'pines-said.json', name: 'eyes-pines-said' }];
 const YARD = { second: 'the new property', first: 'the old property' }, SHOWN_MS = 3500;
 const L = [];                               // the lots: { lot, file, asks, keep }
 const all = () => L.flatMap((l) => l.asks.map((ask) => ({ l, ask })));
@@ -28,10 +28,11 @@ const stage = photoStage($('#stage'), { next: (d) => { const n = S.photo + d; if
 async function show(n) {
   const t = ++S.token, P = S.cur.ask.photos; S.photo = n;
   $('#photos').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-pressed', String(i === n)); });
+  $('#more').textContent = ASKED[S.cur.ask.kind](S.cur.ask, P[n]).more;      // (a tree's distance is the photo's)
   stage.clear(); $('#stage-say').hidden = false; $('#stage-say').textContent = 'Reading…';
   try {
     const bmp = await createImageBitmap(await read(P[n])); if (t !== S.token) return;
-    if (P[n].line) stage.show(bmp, [P[n].band], P[n].line); else stage.show(bmp, P[n].out); $('#stage-say').hidden = true; if (!S.after) free(true);
+    if (P[n].line) stage.show(bmp, [P[n].band], P[n].line); else stage.show(bmp, P[n].out, null, S.cur.ask.kind === 'pine' ? { near: P[n].near, light: true } : {}); $('#stage-say').hidden = true; if (!S.after) free(true);
   } catch (e) {
     if (t !== S.token) return;
     $('#stage-say').textContent = /fetch|network|load failed/i.test(e.message) ? 'No signal. Tap here to try again.' : 'This photo could not be read. Tap here to try again, or skip this place.';
@@ -57,7 +58,7 @@ function open(q) {
   const box = $('#answers'); box.textContent = ''; box.classList.toggle('few', ANSWERS[q.ask.kind].length < 5);
   for (const [k, t] of ANSWERS[q.ask.kind]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.say = k; b.textContent = t; b.addEventListener('click', () => answer(k)); box.append(b); }
   const ph = $('#photos'); ph.textContent = '';
-  q.ask.photos.forEach((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.far ? 'Farther back' : `Photo ${i + 1}`; b.addEventListener('click', () => show(i)); ph.append(b); }); ph.hidden = q.ask.photos.length < 2;
+  q.ask.photos.forEach((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = p.near ? 'Closer' : p.far ? 'Farther back' : `Photo ${q.ask.photos.slice(0, i + 1).filter((x) => !x.near).length}`; b.addEventListener('click', () => show(i)); ph.append(b); }); ph.hidden = q.ask.photos.length < 2;
   free(false); $('#skip').disabled = false; $('#undo').disabled = !last(); $('#note-open').textContent = S.note ? 'Your note' : 'Add a note';
   bare(false); show(0);
   const then = Q.find((x) => x.ask !== q.ask && !said(x.l).has(x.ask.id) && !S.skipped.has(x.ask.id)); Promise.allSettled([...q.ask.photos, ...(then ? then.ask.photos : [])].map(read));

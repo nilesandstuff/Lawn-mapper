@@ -7835,3 +7835,57 @@ SPECULATION: the pines are called "tree" by the labeller in use, and were called
 NEXT, and it costs the lot nothing: THE OWNER'S TWELVE (1 named evergreen, 4 so named only by the labeller before, 4 green and not so named, 3 of none). Only their word can say whether the older labeller was right, whether green tells a pine here, and what share of pines goes unnamed. The page's question is to be built (6.125).
 GUESSES: the name 11 in 100, a poor one (SELDOM NAMED, 30, is what the crowns say); the points 15; the older labeller twice as many, 50, right.
 
+### 6.125 THE OWNER'S TWELVE CROWNS ARE ASKED, AND WHAT EACH RESULT LEADS TO (written 2027-01-02, BEFORE ONE WAS SHOWN OR ANSWERED; scan/tools/eyes_pines.py, owner_pines.py, eyes.sh ask=pines and judge=pines; no map changes)
+
+#### (1) WHY
+6.123 (11): of 169 crowns two walks saw well, 168 are named evergreen by no walk. The labeller before today's gives the name 3.3 times as often, and no count says which is right. Only the owner can say what the trees are. The run pn1 kept twelve crowns for that: 1 named evergreen today, 4 so named only by the labeller before, 4 that look green and neither names so, 3 of none of these.
+
+#### (2) WHAT IS SHOWN
+/ask.html?ask=pines, a batch of its own; on the plain page it comes after the floors and the roof edges, and nobody has to answer those first. For each crown:
+- the photo that shows it best, a thin yellow line round the crown, a little outside it and nothing dimmed. "Hide the outline" takes the line away;
+- "Closer": the same photo opened on the part where the crown is thickest;
+- "Photo 2": the photo of ANOTHER walk that has most of the same crown, where one has.
+"What is the outlined tree?", six buttons: pine or other evergreen; evergreen and bare together; a bare tree; ivy or moss on a bare tree; a bush; can't tell. Under them, as for every outline: the outline is on the wrong spot. A note can be added. Under the question stands, with the distance of the photo on show: "The tree meant is about 15 ft from the phone. Green showing through from behind it does not count. A bush green all winter is an evergreen."
+ONE ANSWER OF 6.123 (6) IS JOINED: "either" is not offered, it goes with "can't tell". `told` counts both for neither side, so nothing is lost. Bare and ivy stay apart, because moss and ivy are what the green test may take for needles.
+NOTHING OF WHAT THE MACHINE THOUGHT is on the page, in the page's file or in the log, and nothing is told after an answer. The crowns are mixed by a fixed lot.
+No step opens a photo. The walk kept unread is not fetched, nor a pack or made map that holds it. That an outline is on the right photo is checked by distances: 98 in 100 of the crown's cells must have one there, 90 in 100 must lie in one crown, and their middle within 25 ft of where pn1 had it. A crown that fails is left out and counted. Three that fail: nothing is asked. A crown whose cells lie too thinly for an outline is left out too, with a reason of its own (it says nothing of a wrong photo, so it is not one of the three), and no second photo without an outline is taken.
+
+#### (3) THE RULE, FROZEN
+E: the owner calls it pine or other evergreen. N: a bare tree, ivy or moss, or a bush. The rest (both together, can't tell, wrong spot) count for no side.
+EVERY NUMBER BELOW COUNTS SEPARATE PLACES, NOT CROWNS: of the crowns told one way, the most that stand 30 ft or more from each other. The lidar's cut can make several crowns of one broad tree, and four answers about one tree are one answer. (A made-up bare tree 50 ft across left three crowns that far apart 3 times in 100, one of 40 ft never.) The price: two real trees under 30 ft apart count as one. The asking prints how many places there are; a sign with under three cannot be called right whatever is answered.
+No word until every crown shown has an answer (now=yes: on those there are). The first line that fits is the word.
+
+| THE WORD | when | what it leads to |
+|---|---|---|
+| NOT TOLD | E and N together under 6 | nothing is built |
+| BOTH ARE RIGHT | E is 3 or more of the older labeller's four AND of the green four; N at most 1 in all eight; and the luck test of (4) passes for the eight beside the three of none | two trial maps, one for each, as the next two lines have them |
+| THE OLDER IS RIGHT | of the four only the older labeller names: E 3 or more, N at most 1, and the luck test passes | a trial map, its switch off: where today's labeller names a plant and the older one says evergreen, the cell is evergreen. No other rule moves. Shown to the owner beside today's map |
+| GREEN IS RIGHT | the same of the green four | the same with green: a cell named a plant, over 6 ft up and green in its photo. Only for walks of the bare months: in June every tree is green |
+| A LESSON | 4 evergreens or more that today's labeller does not name, and no line above fits | a lesson from the owner's names and curated public pictures of yard evergreens (the owner, 2026-12-03: not only from their walks). On Modal: ASK THE OWNER FIRST, with runs and cost |
+| THE PINES STAND ELSEWHERE | E is a quarter of E and N together, or less | the map is right about most of these. Ask the owner to point at one pine, and follow that one |
+| MIXED | anything else | nothing is built on these twelve |
+
+- No trial map goes live by this. It is a try before the owner's eyes, with its cost for a new walk beside it (the older labeller's map names every photo twice).
+- The free try comes before the lesson. 6.123's own `told` is printed after it. On these twelve its word can only be NOT NAMED or NOT TOLD, for one of them at most was ever named, and its NOT NAMED asks for the lesson. The word above goes first.
+- Printed whatever the word: of the evergreens, how many today's labeller, the older one and green each name; of those told not to be, how many each names wrongly.
+
+#### (4) HOW MUCH IS LUCK
+The luck test: if a name told nothing, how often would its crowns hold as many evergreens by chance? Counted beside the three crowns of none, and beside those three with the other sign's four; the better of the two must be 5 in 100 or less. So 4 of 4 passes when at most 2 of the 7 others are evergreen, or none of the three; 3 of 4 passes only when none of the 7 is; 3 of 3, when at most 1 of the 7 is, or none of the three.
+Every way the answers can fall was counted: where the names tell nothing, a word that one is right comes at most 6 times in 100 when all twelve are told one way or the other, and at most 10 when some are not ("both", "can't tell", "wrong spot"). That is for twelve trees on their own. Where neighbours are alike, a stand of pines say, the crowns of a sort go together and luck does more: on made-up stands of two trees 40 ft apart a word of "right" came 7 to 17 times in 100, of four trees up to 38. The 30 ft takes care of one broad tree, not of a stand. So a word of "right" earns a trial map before the owner's eyes and no more.
+IT IS A COARSE SIEVE. On made-up answers (15 in 100 of them can't tell), a labeller right 9 times in 10, where 1 in 10 of the other crowns is an evergreen: it is called right 61 times in 100, and 17 end at A LESSON, 17 at MIXED, 5 at ELSEWHERE. Where nearly all twelve are pines the word is A LESSON, which is right: there no sign tells a pine from a tree. So A LESSON does not say the older labeller is wrong, only that it was not shown to be right.
+
+#### (5) WHAT IT CANNOT SAY
+- The twelve are PICKED, by sort and by how well they were seen. No share of the lot, and no count of pines, follows from them.
+- Today's labeller misses eleven of them by the picking itself. That it misses an evergreen here is no measure of how often it does.
+- Crowns the older labeller names and that are evergreens do not say how often it gives the name to a bare tree elsewhere. That is for the owner's look at the trial map.
+- A PINE BEHIND A BARE TREE is the mistake to fear, above all for GREEN IS RIGHT. The outline goes round what stands at one distance; the photo shows what is behind it too, and the green test reads the same colours. So a bare tree before a pine may be picked as green, and the eye may take it for the pine: the same error twice, which no luck test sees. The line under the question and the photo of another walk are for that. How often it happens here is not known.
+- A crown is the lidar's cut, for this asking alone; two trees grown together are one outline. "Both together" and the wrong-spot button are for that.
+
+#### (6) THE RUNS (S12, task eyes, walks empty; $0, the free runner; the scan site deployed FIRST, or the page does not know the question)
+- asking: run `pq2`, pack 1798666624082, words `ask=pines lot=second from=pn1 graph=cu1m`. 3 to 5 minutes, by pn1's log (its fetching took 1.5).
+- after the last answer: run `pqj2`, the same pack, words `judge=pines lot=second`. About a minute. It keeps pines-told-pn1.json privately, and prints the word and then `told`.
+One batch: once an answer stands, the twelve are not made again. The asking looks for answers at its start and once more just before it puts the new batch, and stops if one came in between. What is left is a page that was open all the while: so a second asking is not started while the owner may be answering.
+
+#### (7) TRIED, AND NOT
+Tried on made-up data only: the whole way through eyes.sh with stand-ins for the stores, and the page in a browser at 360x640 and 412x780, with the floor and roof-edge questions beside it, which work as before.
+NOT CHECKED: a real photo, or how the outline sits on a real crown (the grid is 72 by 128 cells, so its line goes in steps of about half an inch at 5 ft and 3 in at 30 ft); whether the page's picture is sharp enough to tell needles from twigs; that the photos are counted as pn1 counted them (the checks of (2) would show a wrong photo in most cases, not surely one taken just before or after); how many crowns have a photo of another walk; the time on the runner.

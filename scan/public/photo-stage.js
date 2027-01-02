@@ -1,6 +1,6 @@
 /**
  * A PHOTO WITH ONE PLACE OUTLINED ON IT (core session, 2026-12-31; ask.html): opened close enough that the place can be
- * told, the rest dimmed a little (or one line along it, with dashes as far off as it may be, and nothing dimmed); two fingers make it bigger, one moves it, a sideways flick is the next photo. A page of
+ * told, the rest dimmed a little (or one line along it, with dashes as far off as it may be, and nothing dimmed; or, light, a thin line round it and nothing dimmed, where what is inside is to be looked at closely); two fingers make it bigger, one moves it, a sideways flick is the next photo. A page of
  * its own beside edges-view.js, which draws many lines and is left as it is. The two functions of sizes are pure and tested
  * (scan/test/ask-page.test.js).
  */
@@ -23,9 +23,9 @@ export function held([W, H], [w, h], { s, cx, cy }) {
 /** stage: the box, with a canvas in it; next(d): a flick asks for the next photo (1) or the one before (-1). */
 export function photoStage(stage, { next = () => {} } = {}) {
   const cv = stage.querySelector('canvas'), G = cv.getContext('2d'), fingers = new Map();
-  let bmp = null, out = [], line = null, look = null, rest = 0, bare = false, g = null;
+  let bmp = null, out = [], line = null, look = null, rest = 0, bare = false, g = null, near = null, light = false;
   const size = () => [stage.clientWidth, stage.clientHeight], photo = () => [bmp.width, bmp.height];
-  const atRest = () => (line ? restAt(size(), photo(), [line, ...out], 2.2) : restAt(size(), photo(), out));      // (a line says what it is along only with the wall and the roof about it)
+  const atRest = () => (line ? restAt(size(), photo(), [line, ...out], 2.2) : near ? restAt(size(), photo(), near, 4) : restAt(size(), photo(), out));      // (a line says what it is along only with the wall and the roof about it)
   const frame = () => { const [W, H] = size(), [w, h] = photo(); return { x: W / 2 - look.cx * w * look.s, y: H / 2 - look.cy * h * look.s, w: w * look.s, h: h * look.s }; };
   function draw() {
     const [W, H] = size(), d = Math.min(3, devicePixelRatio || 1);
@@ -40,6 +40,7 @@ export function photoStage(stage, { next = () => {} } = {}) {
       G.setLineDash([]); put(line, false); for (const [c, w] of [['#000b', 4.5], ['#fde047', 2]]) { G.strokeStyle = c; G.lineWidth = w; G.stroke(); } return;
     }
     const path = new Path2D(); for (const r of out) { r.forEach(([u, v], i) => path[i ? 'lineTo' : 'moveTo'](F.x + u * F.w, F.y + v * F.h)); path.closePath(); }
+    if (light) { G.lineJoin = 'round'; for (const [c, w] of [['#0008', 3.5], ['#fde047', 1.5]]) { G.strokeStyle = c; G.lineWidth = w; G.stroke(path); } return; }
     const all = new Path2D(); all.rect(0, 0, W, H); all.addPath(path); G.fillStyle = '#0006'; G.fill(all, 'evenodd');
     G.lineJoin = 'round'; for (const [c, w] of [['#000', 6], ['#fff', 3]]) { G.strokeStyle = c; G.lineWidth = w; G.stroke(path); }
   }
@@ -74,8 +75,8 @@ export function photoStage(stage, { next = () => {} } = {}) {
   cv.addEventListener('wheel', (e) => { if (!bmp) return; e.preventDefault(); const p = at(e); zoom(Math.exp(-e.deltaY * 0.0022), p[0], p[1]); draw(); }, { passive: false });
   new ResizeObserver(() => { if (bmp) { look = Math.abs(look.s - rest) < 1e-6 ? atRest() : held(size(), photo(), look); if (g === null) rest = Math.min(rest, look.s); } draw(); }).observe(stage);
   return {
-    /** loops: the place's border; along: the line asked about, and then the loops are its dashes */
-    show(b, loops, along = null) { if (b !== bmp) bmp?.close?.(); bmp = b; out = loops; line = along; look = atRest(); rest = look.s; draw(); },
+    /** loops: the place's border; along: the line asked about, and then the loops are its dashes; how.near: loops of what to open on instead; how.light: a thin line and nothing dimmed */
+    show(b, loops, along = null, how = {}) { if (b !== bmp) bmp?.close?.(); bmp = b; out = loops; line = along; near = how.near || null; light = !!how.light; look = atRest(); rest = look.s; draw(); },
     clear() { bmp?.close?.(); bmp = null; draw(); },
     bare(on) { bare = on; draw(); },
   };

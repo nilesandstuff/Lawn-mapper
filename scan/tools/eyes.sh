@@ -7,12 +7,14 @@
 #   judge=eaves lot= (either)                                  what the owner answered of those, and the word it gives once both lots have been asked and every place has an answer (owner_eaves.py), a print
 #   ask=lines lot= made=<a made map of that lot, for its one zero of the heights> [now=yes]      the lines along roofs' edges that the live map shows today: four places a lot, drawn by lot, one of them put wrong on purpose (eyes_lines.py; docs/TWIN-TUNING.md 6.121). Refused while a question asked earlier has no answer, but with now=yes
 #   judge=lines lot= (either)                                  what the owner answered of those, the words, and how many feet of this lot's map would stop being drawn (owner_lines.py, roof-no.mjs), a print
+#   ask=pines lot=second from=<run of task pines> graph=<the laying it read, cu1m>      twelve crowns that run kept, outlined on the walks' photos: what is each? (eyes_pines.py; docs/TWIN-TUNING.md 6.125, its rule written before one was shown)
+#   judge=pines lot=second [now=yes]                           what the owner answered of those, kept as pines-told-<run>.json for pines.sh told=, and the word once all are answered (owner_pines.py). now=yes: on those answered so far
 #   judge=<map>+<map>.. lot= graph=<their laying>              the maps beside what the owner answered (owner_truth.py), a print
 # The log is public: counts, square feet and inches. No photo is opened by any of it.
 set -euo pipefail
 stop() { echo "$1"; exit 1; }
 SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; JUDGE=""; GRAPH=""; FROM=""; MADE=""; NOW=""; LOT=""; KEY=""; BY=ground; MOST=12
-for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor|ask=eaves|ask=lines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
+for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor|ask=eaves|ask=lines|ask=pines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
 for w in "${SHOW:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" "${MADE:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
 [ "$(( ${#SHOW} > 0 )) $(( ${#TAKE} > 0 )) $(( ${#ASK} > 0 )) $(( ${#JUDGE} > 0 ))" != "0 0 0 0" ] && [ $(( (${#SHOW} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, take=yes, ask= and judge="
 [[ "$MOST" =~ ^[1-9][0-9]?$ ]] || stop "most=<how many places, under 100>"; [[ "${PACK:-}" =~ ^[0-9]{13}$ ]] && [[ "${RUN:-}" =~ ^[a-z0-9]{1,20}$ ]] || stop "pack= and run= are wanted"
@@ -43,13 +45,21 @@ need() {      # <walk>: its photos, its points and its mended depth, into raw-, 
   P="pics/m1-$N"; [ -d "$P" ] || P="raw-$N"; [ -z "$Y" ] || [ -f "$P/yard-kinds.json" ] || cp "$Y" "$P/"
   G="mend-$N"; if HAVE=$(node scan/tools/tune-r2.mjs get got-mend "mend-$N.tar" 2>&1); then tar -xf "got-mend/mend-$N.tar"; elif [[ "$HAVE" != *"not kept yet: mend-$N.tar"* ]]; then stop "  $N: its mended depth could not be fetched, which does not say that it has none: run it again"; else G="own-$N"; mkdir -p "$G"; find "$P" -maxdepth 1 \( -name 'key-*.rdepth' -o -name 'key-*.sem' \) -exec cp -t "$G" {} +; cp "raw-$N"/keys-*.json "$G/"; fi; rm -rf got-mend
   W=("raw-$N" "$P" "$G"); }
-KEPT=1798409126535      # the one walk kept unread (docs/TWIN-TUNING.md 6.118 (8)): ask=eaves and ask=lines do not fetch it. Its pictures lie in the newest walks' pack, which is fetched whole: they are not unpacked, and not read
+KEPT=1798409126535      # the one walk kept unread (docs/TWIN-TUNING.md 6.118 (8)): ask=eaves, ask=lines and ask=pines do not fetch it. Its pictures lie in the newest walks' pack, which is fetched whole: they are not unpacked, and not read
 pics() {      # [what of the pack to leave in it]
   node scan/tools/study-r2.mjs get "$PACK" pack | tail -1; mkdir -p pics; cat pack/study-pack-* | tar -xf - -C pics ${1:+--exclude "*$1*"} --wildcards '*/key-*.jpg' '*/key-*.sem' '*/key-*.yk' '*/key-*.rdepth' '*/yard-kinds.json' 2> /dev/null || true; rm -rf pack; Y=$(ls pics/*/yard-kinds.json 2> /dev/null | head -1 || true); }
 
 if [ "$JUDGE" = eaves ]; then
   python -I scan/tools/owner_eaves.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED"
   for l in second first; do node scan/tools/eyes-r2.mjs get "$l" "eaves-$l" eaves.json eaves-said.json; done; python -I scan/tools/owner_eaves.py word eaves-second eaves-first 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
+fi
+
+if [ "$JUDGE" = pines ]; then
+  [ "$LOT" = second ] || stop "the crowns are the second lot's: lot=second"; python -I scan/tools/owner_pines.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED"
+  node scan/tools/eyes-r2.mjs get second said pines.json pines-said.json; [ -s said/pines.json ] || stop "no crown was asked about yet"; OF=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["of"])' said/pines.json); [[ "$OF" =~ ^[a-z0-9]{1,20}$ ]] || stop "the questions do not say which run they are of"
+  node scan/tools/tune-r2.mjs get kept "pines-$OF.json" > /dev/null || stop "not kept, or it could not be fetched: pines-$OF.json"; rm -f "pines-told-$OF.json"
+  python -I scan/tools/owner_pines.py word said "kept/pines-$OF.json" "pines-told-$OF.json" ${NOW:+--now} 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || exit 1; [ -s "pines-told-$OF.json" ] || exit 0
+  node scan/tools/tune-r2.mjs put "pines-told-$OF.json"; echo "WHERE THOSE CALLED EVERGREEN WERE LOST (6.123; the same print as task pines, told=$OF):"; python -I scan/tools/pine_trail.py told "kept/pines-$OF.json" "pines-told-$OF.json" 2>&1 | cut -c1-890; exit "${PIPESTATUS[0]}"
 fi
 
 edges() {     # the roof edges the map shows today, as its last update put them beside its newest walk -> live/roof-edges.json, and at/mapwalks.json: the walks of that map
@@ -73,6 +83,21 @@ if [ "$ASK" = lines ]; then
     [ -s "live-$I/onref.json" ] && cp "live-$I/onref.json" "raw-$I/onref.json" || { echo "  $I: the live map kept no place of it: left out"; continue; }; A+=(--walk "${W[@]}"); done; [ ${#A[@]} -gt 0 ] || stop "none of the map's walks could be had"; echo "=============================================================="
   timeout 3600 python -I -u scan/tools/eyes_lines.py ask lines.json --lot "$LOT" --run "$RUN" --live live/roof-edges.json --made "maps-$MADE" --there "said-$LOT/lines.json" --answers "said-$LOT/lines-said.json" --elsewhere "said-$OTHER/lines-said.json" "${A[@]}" 2>&1 | sed -u -E 's/key-[0-9]{4}/a photo/g' | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s lines.json ] || stop "NOTHING CAME OF IT: nothing asked"
   node scan/tools/eyes-r2.mjs put "$LOT" lines.json; exit 0
+fi
+
+if [ "$ASK" = pines ]; then
+  [ "$LOT" = second ] && [[ "$FROM" =~ ^[a-z0-9]{1,20}$ ]] && [ -n "$GRAPH" ] || stop "ask=pines lot=second from=<run of task pines> graph=<the laying it read>"; python -I scan/tools/eyes_pines.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED: nothing asked"
+  node scan/tools/eyes-r2.mjs get "$LOT" said pines.json pines-said.json; node scan/tools/tune-r2.mjs get kept "pines-$FROM.json" > /dev/null || stop "not kept, or it could not be fetched: pines-$FROM.json"
+  node scan/tools/tune-r2.mjs get got "graph-$GRAPH.tar" > /dev/null || stop "that laying is not kept"; IN=$(tar -tf "got/graph-$GRAPH.tar") || stop "that laying could not be read"; [[ "$IN" != *"$KEPT"* ]] || stop "the laying $GRAPH holds the walk kept unread: another is wanted"; rm -rf got
+  # (the walks as that run had them: their own parts, put on the map by the same laying and the same tool, so that a photo's number is the same photo. No pack and no made map is fetched, both hold the walk kept unread; no photo is)
+  mapfile -t IDS < <(python -I scan/tools/eyes_pines.py walks); [ ${#IDS[@]} -gt 0 ] || stop "which walks it read is not told"; Y=""; for N in "${IDS[@]}"; do [ "$N" != "$KEPT" ] || stop "the walk kept unread is named: nothing is read"; need "$N"; [ ${#W[@]} -gt 0 ] && [ "${W[2]}" = "mend-$N" ] || stop "$N: its parts or its mended depth are not kept: nothing asked"; done
+  bash scan/tools/tune-graph-in.sh "$GRAPH" .; A=(); for N in "${IDS[@]}"; do [ -s "raw-$N/onref.json" ] || stop "$N has no place in $GRAPH"; rm -rf "m1-$N"; cp -r "raw-$N" "m1-$N"; echo -n "$N"; node scan/tools/tune-move.mjs "m1-$N" "raw-$N" || stop "$N could not be put on the map: nothing asked"; A+=(--walk "m1-$N" "mend-$N"); done
+  # (the lidar's own squares, for one thing: which of them are one crown, as that run had it)
+  npm ci --silent --no-audit --no-fund > /dev/null 2>&1 || true; node scan/tools/twin-r2.mjs parts "${IDS[0]}" at meta.json > /dev/null || stop "the map's own word of itself could not be had: run it again"; node scan/tools/lidar-built.mjs at lidar-built.json | cut -c1-300; [ -s lidar-built.json ] || stop "the lidar's file could not be read: nothing asked"; echo "=============================================================="
+  timeout 3600 python -I -u scan/tools/eyes_pines.py ask pines.json --lot "$LOT" --run "$RUN" --of "$FROM" --kept "kept/pines-$FROM.json" --lidar lidar-built.json --answers said/pines-said.json "${A[@]}" 2>&1 | sed -u -E 's/key-[0-9]{4}/a photo/g' | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s pines.json ] || stop "NOTHING CAME OF IT: nothing asked"
+  # (the making took minutes: an answer given meanwhile is of the batch that is there, and would be lost to it)
+  rm -rf again; node scan/tools/eyes-r2.mjs get "$LOT" again pines-said.json > /dev/null || stop "what the owner said could not be read again: nothing asked"; [ ! -s again/pines-said.json ] || cmp -s said/pines-said.json again/pines-said.json || stop "an answer came in while this was made: the batch that is there stands, and nothing was put in its place"
+  node scan/tools/eyes-r2.mjs put "$LOT" pines.json; exit 0
 fi
 
 if [ "$ASK" = eaves ]; then
