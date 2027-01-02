@@ -1,0 +1,201 @@
+diff --git a/.github/workflows/scan-tune.yml b/.github/workflows/scan-tune.yml
+index f87b6c73..ff301299 100644
+--- a/.github/workflows/scan-tune.yml
++++ b/.github/workflows/scan-tune.yml
+@@ -68,7 +68,7 @@ run-name: S12 ${{ inputs.task }} ${{ inputs.run }}
+ #   names    a replay's pictures shrunk by area to the width the walks' own have, and named by the update's yard labeller, on this runner (replay-names.sh; docs/TWIN-TUNING.md 6.92 (2)): walks=<replay>[,<replay>], pack=<the lot's>; kept as small-<replay>.tar
+ #   replays  the two video captures replayed through the app, read by their own video (replay_read.py; the frozen text docs/TWIN-TUNING.md 6.92): walks=<replay>, words step=cameras (once; reads the kept solves from Modal's volume, runs nothing there) | step=a clean=<run> [beside=<depth run>] (one replay: does it hold, its table and word) |
+ #            step=judge later=<run> tie=<run> [arm=shape] (both: where the photos put them, against the video) | step=vp graph=<run> tie=<run>, run named vp.. (a bench print: only undersides, edges and eaves of a run so named may read that graph)
+-#   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos); ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8] (lines along a roof's edge, on the same page; docs/TWIN-TUNING.md 6.120); ask=pines lot=second from=<run of task pines> graph=<the laying it read> (twelve crowns: which are evergreens; 6.125), then judge=pines lot=second; ask=lines lot= made=<a made map of it> [now=yes] (the roof edges the live map shows, after the others are answered; 6.121);
++#   eyes     what is put before the owner's own eyes (scan/tools/eyes.sh; docs/SCAN-PLAN.md, the last section), walks empty: words show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> (two maps one over the other in the 3D view); take=yes lot= (taken away again); walls=<map> from=<the run that kept its wall faces> lot=second (that map with its walls drawn, a link of its own: /walls.html?lot=second; take=walls takes it away; docs/TWIN-TUNING.md 6.127 (10)); ask=floor lot= maps=<today's>+<another>.. graph=<their laying> [most=12] (places asked about on the walks' photos); ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8] (lines along a roof's edge, on the same page; docs/TWIN-TUNING.md 6.120); ask=pines lot=second from=<run of task pines> graph=<the laying it read> (twelve crowns: which are evergreens; 6.125), then judge=pines lot=second; ask=lines lot= made=<a made map of it> [now=yes] (the roof edges the live map shows, after the others are answered; 6.121);
+ #            judge=<map>+<map>.. lot= graph= (the maps beside what the owner answered); judge=eaves lot=, judge=lines lot= (what the owner said of the roof edges, both lots together). No photo is opened, and what the owner said is read and never written
+ #   pines    where the second lot's evergreens are lost between the walks' photos and the map (scan/tools/pines.sh, pine_trail.py; docs/TWIN-TUNING.md 6.123): a print, nothing live changes; leave walks and pack alone, words empty. about 50 minutes; kept, private, as pines-<run>.json.
+ #            told=<that run>: the crowns the owner has told of, followed to where they were lost (a minute)
+diff --git a/scan/src/eyes.js b/scan/src/eyes.js
+index 6f90d931..28fe9cfb 100644
+--- a/scan/src/eyes.js
++++ b/scan/src/eyes.js
+@@ -11,10 +11,11 @@
+  *                                                    neither batch takes the place of the other)
+  *   lines.json, lines-said.json                      and for lines the map shows today (docs/TWIN-TUNING.md 6.121)
+  *   pines.json, pines-said.json                      and for crowns: which are evergreens (6.125)
++ *   walls.json, walls-<id>.bin, walls-said.json      one map with its walls drawn as faces (walls.html?lot=second; 6.127 (10)), and what was said of it; named in no list of what waits
+  *
+  *   GET /api/scan/eyes                    what waits, a lot at a time (the start page); a trial too small to see is not told
+  *   GET /api/scan/eyes?lot=&file=         one file
+- *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json, eaves-said.json, lines-said.json or pines-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
++ *   PUT /api/scan/eyes?lot=&file=         looks.json, answers.json, eaves-said.json, lines-said.json, pines-said.json or walls-said.json alone; the rest is the bench's (scan/tools/eyes-r2.mjs)
+  *
+  * NOTHING THE OWNER SAID IS EVER LOST. The server itself holds to it, whatever a page thinks: X-If-Version is wanted (the
+  * X-Version its reading gave, or "none"; 412 when it changed since), a file that lacks or alters any entry of the kept
+@@ -24,9 +25,9 @@
+ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+ 
+ export const LOTS = ['second', 'first'];
+-export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said|lines|lines-said|pines|pines-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
++export const FILE = /^(trial|looks|questions|answers|eaves|eaves-said|lines|lines-said|pines|pines-said|walls|walls-said)\.json$|^trial-[a-z0-9]{1,40}-[ab]\.bin$|^walls-[a-z0-9]{1,40}\.bin$/;
+ /** The files the page writes, and the name of the list in each. */
+-export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers', 'lines-said.json': 'answers', 'pines-said.json': 'answers' };
++export const SAID = { 'looks.json': 'looks', 'answers.json': 'answers', 'eaves-said.json': 'answers', 'lines-said.json': 'answers', 'pines-said.json': 'answers', 'walls-said.json': 'answers' };
+ export const MAX_SAID = 2 * 1024 * 1024;
+ export const keyOf = (lot, file) => `eyes/${lot}/${file}`;
+ 
+diff --git a/scan/tools/eyes-r2.mjs b/scan/tools/eyes-r2.mjs
+index 1816e095..f5441216 100644
+--- a/scan/tools/eyes-r2.mjs
++++ b/scan/tools/eyes-r2.mjs
+@@ -2,19 +2,19 @@
+  * WHAT THE BENCH PUTS BEFORE THE OWNER'S EYES (core session, 2026-12-31; scan/src/eyes.js, docs/SCAN-PLAN.md, the last
+  * section): private files under eyes/<lot>/ in the twin bucket.
+  *
+- *   node scan/tools/eyes-r2.mjs put <first|second> <file>...    trial.json with its two maps, or questions.json, eaves.json, lines.json, pines.json
++ *   node scan/tools/eyes-r2.mjs put <first|second> <file>...    trial.json with its two maps, or walls.json with its one (docs/TWIN-TUNING.md 6.127 (10)), or questions.json, eaves.json, lines.json, pines.json
+  *   node scan/tools/eyes-r2.mjs get <first|second> <dir> <name>...    (one that is not there is said, and no error)
+- *   node scan/tools/eyes-r2.mjs drop <first|second>             the two maps on trial, and nothing else
++ *   node scan/tools/eyes-r2.mjs drop <first|second> [walls]     the two maps on trial, and nothing else; or the map with its walls drawn, and nothing else
+  *
+- * WHAT THE OWNER SAID (looks.json, answers.json, eaves-said.json, lines-said.json, pines-said.json) CAN BE READ HERE AND NEITHER WRITTEN NOR TAKEN AWAY.
++ * WHAT THE OWNER SAID (looks.json, answers.json, eaves-said.json, lines-said.json, pines-said.json, walls-said.json) CAN BE READ HERE AND NEITHER WRITTEN NOR TAKEN AWAY.
+  * Counts and sizes only are printed.
+  */
+ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+ import { basename, join } from 'node:path';
+ 
+-const LOTS = ['first', 'second'], MAP = /^trial-[a-z0-9]{1,40}-[ab]\.bin$/;
+-export const mayPut = (n) => /^(trial|questions|eaves|lines|pines)\.json$/.test(n) || MAP.test(n);
+-export const mayDrop = (n) => n === 'trial.json' || MAP.test(n);
++const LOTS = ['first', 'second'], MAP = /^trial-[a-z0-9]{1,40}-[ab]\.bin$/, WALLS = /^walls-[a-z0-9]{1,40}\.bin$/;
++export const mayPut = (n) => /^(trial|walls|questions|eaves|lines|pines)\.json$/.test(n) || MAP.test(n) || WALLS.test(n);
++export const mayDrop = (n, walls = false) => (walls ? n === 'walls.json' || WALLS.test(n) : n === 'trial.json' || MAP.test(n));
+ 
+ /** store: { list(prefix) -> [names], read(key) -> bytes or null, write(key, bytes), drop(key) } */
+ export async function run([cmd, lot, ...rest], store, say = console.log) {
+@@ -22,10 +22,11 @@ export async function run([cmd, lot, ...rest], store, say = console.log) {
+   const pre = `eyes/${lot}/`, have = async () => (await store.list(pre)).map((k) => k.slice(pre.length));
+   if (cmd === 'put') {
+     const names = rest.map((f) => basename(f)); let bytes = 0;
+-    for (const n of names) if (!mayPut(n)) throw new Error(`${/^(looks|answers|eaves-said|lines-said|pines-said)/.test(n) ? 'what the owner said is never written from here' : 'not a file of these'}: ${n}`);
++    for (const n of names) if (!mayPut(n)) throw new Error(`${/^(looks|answers|eaves-said|lines-said|pines-said|walls-said)/.test(n) ? 'what the owner said is never written from here' : 'not a file of these'}: ${n}`);
+     const at = names.indexOf('trial.json'), T = at < 0 ? null : JSON.parse(readFileSync(rest[at], 'utf8'));
+     if (names.some((n) => MAP.test(n)) && !T) throw new Error('two maps go with their trial.json');
+     if (T) for (const k of ['a', 'b']) if (!names.includes(T[k]?.file)) throw new Error('trial.json names a map that is not put with it');
++    const w = names.indexOf('walls.json'), V = w < 0 ? null : JSON.parse(readFileSync(rest[w], 'utf8')); if (names.some((n) => WALLS.test(n)) !== !!V || (V && !(WALLS.test(V.file) && names.includes(V.file)))) throw new Error('walls.json and the map it names go together');
+     // (the file that names the others goes last: a page opened in between finds the old pair whole)
+     for (const f of [...rest].sort((a, b) => basename(a).endsWith('.json') - basename(b).endsWith('.json'))) {
+       const b = readFileSync(f), n = basename(f);
+@@ -33,14 +34,16 @@ export async function run([cmd, lot, ...rest], store, say = console.log) {
+       await store.write(pre + n, b); bytes += b.length;
+     }
+     if (T) for (const n of await have()) if (MAP.test(n) && !names.includes(n)) await store.drop(pre + n);
++    if (V) for (const n of await have()) if (WALLS.test(n) && !names.includes(n)) await store.drop(pre + n);
+     say(`Put before the owner's eyes, lot ${lot}: ${rest.length} files, ${(bytes / 1e6).toFixed(1)} MB.`);
+   } else if (cmd === 'get') {
+     const [dir, ...names] = rest; mkdirSync(dir, { recursive: true }); let got = 0;
+     for (const n of names) { const b = await store.read(pre + n); if (b) { writeFileSync(join(dir, n), b); got++; } else say(`  not there: ${n}`); }
+     say(`Read, lot ${lot}: ${got} of ${names.length} files.`);
+   } else if (cmd === 'drop') {
+-    const gone = (await have()).filter(mayDrop).sort((a, b) => b.endsWith('.json') - a.endsWith('.json')); for (const n of gone) await store.drop(pre + n);
+-    say(`The two maps on trial taken away, lot ${lot}: ${gone.length} files. What the owner said of them is kept.`);
++    const walls = rest[0] === 'walls'; if (rest.length && !walls) throw new Error('drop <lot> [walls]');
++    const gone = (await have()).filter((n) => mayDrop(n, walls)).sort((a, b) => b.endsWith('.json') - a.endsWith('.json')); for (const n of gone) await store.drop(pre + n);
++    say(`${walls ? 'The map with its walls drawn' : 'The two maps on trial'} taken away, lot ${lot}: ${gone.length} files. What the owner said of ${walls ? 'it' : 'them'} is kept.`);
+   } else throw new Error('eyes-r2: put|get|drop');
+ }
+ 
+diff --git a/scan/tools/eyes.sh b/scan/tools/eyes.sh
+index 41549464..bfe42770 100644
+--- a/scan/tools/eyes.sh
++++ b/scan/tools/eyes.sh
+@@ -2,6 +2,8 @@
+ # THE OWNER'S EYES, the bench's part (core session, 2026-12-31; docs/SCAN-PLAN.md, the last section). S12, task=eyes, walks left empty; pack= says which lot, and lot= must agree with it.
+ #   show=<map on trial> was=<today's map> lot=<first|second> say=<a line of eyes-words.json> [by=squares|drawn]    the two maps beside one another in the 3D view: /together.html?lot=<lot>&trial=1 (eyes_pair.py). by=drawn: the same dots drawn otherwise (own-line; docs/TWIN-TUNING.md 6.115), the places where most go faint
+ #   take=yes lot=                                              those two maps taken away again; what the owner said is kept
++#   walls=<a map whose wall faces were kept> from=<the run of shapes why=looks faces=yes that kept them> lot=second      that map in the 3D view with its walls drawn through the dots, what the twin could check in one colour and the rest in another: /walls.html?lot=second, a link nothing else names (wall-showing.mjs; docs/TWIN-TUNING.md 6.127 (10)). The two maps on trial stay as they are
++#   take=walls lot=second                                      that one taken away again; what the owner said is kept
+ #   ask=floor lot= maps=<today's>+<another>[+..] graph=<their laying> [most=12]      places to ask the owner about, drawn on the walks' photos: /ask.html (eyes_ask.py)
+ #   ask=eaves lot= from=<run>:<its laying>:<its made map>[+..] [most=8]      lines along a roof's edge that the walks' own distances found and nothing else has (kept as eave-pooled-<run>.json; docs/TWIN-TUNING.md 6.89), asked about on the same page, eight at most on both lots together, none that the map shows today (eyes_eaves.py; the rule of what becomes of the answers: 6.120)
+ #   judge=eaves lot= (either)                                  what the owner answered of those, and the word it gives once both lots have been asked and every place has an answer (owner_eaves.py), a print
+@@ -13,10 +15,10 @@
+ # The log is public: counts, square feet and inches. No photo is opened by any of it.
+ set -euo pipefail
+ stop() { echo "$1"; exit 1; }
+-SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; JUDGE=""; GRAPH=""; FROM=""; MADE=""; NOW=""; LOT=""; KEY=""; BY=ground; MOST=12
+-for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes) TAKE=yes ;; ask=floor|ask=eaves|ask=lines|ask=pines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
+-for w in "${SHOW:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" "${MADE:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
+-[ "$(( ${#SHOW} > 0 )) $(( ${#TAKE} > 0 )) $(( ${#ASK} > 0 )) $(( ${#JUDGE} > 0 ))" != "0 0 0 0" ] && [ $(( (${#SHOW} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, take=yes, ask= and judge="
++SHOW=""; WAS=""; TAKE=""; ASK=""; MAPS=""; WALLS=""; JUDGE=""; GRAPH=""; FROM=""; MADE=""; NOW=""; LOT=""; KEY=""; BY=ground; MOST=12
++for w in "$@"; do case "$w" in show=*) SHOW="${w#*=}" ;; was=*) WAS="${w#*=}" ;; take=yes|take=walls) TAKE="${w#*=}" ;; walls=*) WALLS="${w#*=}" ;; ask=floor|ask=eaves|ask=lines|ask=pines) ASK="${w#*=}" ;; made=*) MADE="${w#*=}" ;; now=yes) NOW=yes ;; from=*) FROM="${w#*=}" ;; maps=*) MAPS="${w#*=}" ;; judge=*) JUDGE="${w#*=}" ;; graph=*) GRAPH="${w#*=}" ;; lot=first|lot=second) LOT="${w#*=}" ;; say=*) KEY="${w#*=}" ;; by=ground|by=squares|by=drawn) BY="${w#*=}" ;; most=*) MOST="${w#*=}" ;; *) stop "eyes: not a word it knows: $w" ;; esac; done
++for w in "${SHOW:-x}" "${WALLS:-x}" "${WAS:-x}" "${KEY:-x}" "${GRAPH:-x}" "${MADE:-x}" ${MAPS//+/ } ${JUDGE//+/ } ${FROM//[+:]/ }; do [[ "$w" =~ ^[a-z0-9]{1,20}$ ]] || stop "a name: small letters and figures, not $w"; done
++[ $(( (${#SHOW} > 0) + (${#WALLS} > 0) + (${#TAKE} > 0) + (${#ASK} > 0) + (${#JUDGE} > 0) )) = 1 ] || stop "eyes: one of show=, walls=, take=, ask= and judge="
+ [[ "$MOST" =~ ^[1-9][0-9]?$ ]] || stop "most=<how many places, under 100>"; [[ "${PACK:-}" =~ ^[0-9]{13}$ ]] && [[ "${RUN:-}" =~ ^[a-z0-9]{1,20}$ ]] || stop "pack= and run= are wanted"
+ FIRST=1796420902873; [ -n "$LOT" ] && { [ "$LOT" = first ] && [ "$PACK" = "$FIRST" ] || { [ "$LOT" = second ] && [ "$PACK" != "$FIRST" ]; }; } || stop "lot=first goes with the first lot's pack, lot=second with the second's"
+ 
+@@ -24,8 +26,16 @@ made() {      # <map> <file>..: those files of a made map, into maps-<map>/; a m
+   local M="$1"; shift; node scan/tools/tune-r2.mjs get got "maps-$M.tar" > /dev/null || stop "not made yet, or it could not be fetched: $M"
+   tar -xf "got/maps-$M.tar" "${@/#/maps-$M/}" "maps-$M/walks.txt" || stop "$M holds not all that is wanted of it"; rm -f "got/maps-$M.tar"; grep -qx "$PACK" "maps-$M/walks.txt" || stop "$M is not a map of the lot named: the pack's walk is not in it"; }
+ 
++if [ "$TAKE" = walls ]; then node scan/tools/eyes-r2.mjs drop "$LOT" walls; exit 0; fi
+ if [ -n "$TAKE" ]; then node scan/tools/eyes-r2.mjs drop "$LOT"; exit 0; fi
+ 
++if [ -n "$WALLS" ]; then
++  [ "$LOT" = second ] && [ -n "$FROM" ] || stop "walls=<map> from=<run> lot=second (the faces were judged there alone)"
++  mkdir -p kept; { node scan/tools/tune-r2.mjs get got "wall-faces-$FROM.tar" "wall-faces-judged-$FROM.json" > /dev/null && tar -xf "got/wall-faces-$FROM.tar" -C kept; } || stop "the faces of $FROM, or what the twin said of them, could not be had: nothing put"
++  made "$WALLS" mapcloud.bin; node scan/tools/wall-showing.mjs make kept "got/wall-faces-judged-$FROM.json" "$WALLS" "maps-$WALLS/mapcloud.bin" out --id "$WALLS$(date +%s)" --lot "$LOT" --run "$FROM" 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] && [ -s out/walls.json ] || stop "NOTHING CAME OF IT: nothing put"
++  node scan/tools/eyes-r2.mjs put "$LOT" out/walls-*.bin out/walls.json; exit 0
++fi
++
+ if [ -n "$SHOW" ]; then
+   [ -n "$WAS" ] && [ -n "$KEY" ] || stop "show=<map> was=<today's map> lot= say=<a line of eyes-words.json>"; [ "$SHOW" != "$WAS" ] || stop "a map beside itself"
+   python -I scan/tools/eyes_pair.py --selftest 2>&1 | cut -c1-890; [ "${PIPESTATUS[0]}" = 0 ] || stop "THE SELF-TEST FAILED: nothing made"
+diff --git a/scan/tools/wall-showing.mjs b/scan/tools/wall-showing.mjs
+new file mode 100644
+index 00000000..6094e9a5
+--- /dev/null
++++ b/scan/tools/wall-showing.mjs
+@@ -0,0 +1,46 @@
++/**
++ * THE KEPT WALL FACES PUT BEFORE THE OWNER'S EYES (core session, 2027-01-02; docs/TWIN-TUNING.md 6.127 (10)): one kept map's 3D file, and beside it its faces as step 0 kept them, each foot with a yes where step 1 says the twin could check it. /walls.html?lot=second reads the two (scan/public/together-walls.js). Nothing is found or judged here.
++ *
++ *   node scan/tools/wall-showing.mjs make <folder of wall-faces-<run>.tar> <wall-faces-judged-<run>.json> <map> <its mapcloud.bin> <out> --id <id> --lot <second> --run <run>
++ *
++ * WHICH FEET WERE CHECKED. Step 1 kept, of each face, how many feet the twin could not judge and the first and the last of them, not every one. So every foot from that first to that last is shown as not checked: a checked foot between two others may be shown as not checked, never the other way about. The log says how many.
++ * The log: counts and feet. The two files are the yard's shape: private.
++ */
++import { copyFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import * as W from '../public/wall-faces.js';
++import { leftWalks, readDots } from './ground-sheet.mjs';
++
++const no = (why) => { throw new Error(`NOT MADE: ${why}`); }, sum = (a) => a.reduce((x, y) => x + y, 0), feet = (f) => [...f.plate].filter((v) => v === '1').length;
++
++/** One face, and what step 1 kept of it (null: every foot was checked) -> a yes or no for every foot, and how many of the no's may have been checked all the same. mid: the map's middle, m */
++export function seenOf(f, kept, mid) {
++  const out = [...f.plate]; if (!kept) return { seen: out.join(''), wide: 0 };
++  const foot = ([e, n]) => { const x = (e - mid[0]) / .0254 - f.p[0], y = (n - mid[1]) / .0254 - f.p[1], c = (x * f.t[0] + y * f.t[1] - f.from) / 12 - .5, j = Math.round(c); if (Math.abs(x * f.t[1] - y * f.t[0]) > 2 || Math.abs(c - j) > .1 || f.plate[j] !== '1') no('a place step 1 kept is on no foot of its face: these are not the faces it judged'); return j; };
++  const a = foot(kept.from), b = foot(kept.to); let n = 0; for (let j = a; j <= b; j++) if (out[j] === '1') { out[j] = '0'; n++; }
++  if (a > b || n < kept.ft || kept.of !== feet(f)) no('the feet step 1 kept are not those of its faces'); return { seen: out.join(''), wide: n - kept.ft };
++}
++
++export function make(kept, judged, map, cloud, out, { id, lot, run }, say = console.log) {
++  if (lot !== 'second') no('the faces were judged on the second lot alone: --lot second'); if (!/^[a-z0-9]{1,40}$/.test(id || '') || !/^[a-z0-9]{1,20}$/.test(run || '')) no('--id and --run: small letters and figures');
++  const o = JSON.parse(readFileSync(join(kept, 'faces', `${map}-faces.json`), 'utf8')), told = JSON.parse(readFileSync(join(kept, 'faces', 'told.json'), 'utf8')).maps?.[map], J = JSON.parse(readFileSync(judged, 'utf8').replace(/\bNaN\b|-?\bInfinity\b/g, 'null')).maps?.[map];
++  if (!told || !J) no(`${map} is not one of the maps those files are of`); if (o.v !== 1 || !o.faces?.length) no('it has no faces'); const all = sum(o.faces.map(feet));
++  if (told.faces !== o.faces.length || told.feet !== all || J.faces !== o.faces.length || J.drawn !== all || J.level !== o.level) no('the faces kept and the faces judged are not the same');
++  const T = readDots(cloud); leftWalks(T, []); const mid = T.hdr.middle, K = W.fromFile(o), L = W.lay(T, K); if (K.filter((f) => f.full.some((v) => v)).length < K.length / 2) no('most faces have no dots on them in this file: it is another map\'s');
++  const at = new Map(J.where.filter((w) => w.what === 'not judged').map((w) => [w.face, w])), S = o.faces.map((f, i) => seenOf(f, at.get(i), mid)), yes = (s) => [...s.seen].filter((v) => v === '1').length, checked = sum(S.map(yes)), wide = sum(S.map((s) => s.wide));
++  if (sum([...at.values()].map((w) => w.ft)) !== all - J.seen || checked + wide !== J.seen) no('step 1\'s own counts do not add up with its places');
++  const none = Math.max(...Object.values(J.share).filter(Number.isFinite)); if (!J.off || !J.off.slice(0, 2).every(Number.isFinite) || !Number.isFinite(none)) no('step 1 kept no distance to tell');
++  mkdirSync(out, { recursive: true }); const file = `walls-${id}.bin`; copyFileSync(cloud, join(out, file));
++  writeFileSync(join(out, 'walls.json'), JSON.stringify({ v: 1, id, lot, made: new Date().toISOString(), of: { map, faces: run }, file, n: T.hdr.n, bytes: statSync(cloud).size, told: { at50: J.off[0], at80: J.off[1], none, drawn: all, checked }, level: o.level, faces: o.faces.map((f, i) => ({ ...f, seen: S[i].seen })) }));
++  const on = [0, 0, 0]; for (const v of L.on) on[v]++;
++  say(`THE WALLS FOR THE OWNER'S EYES, ${map}, the faces of ${run}: ${K.length} faces, ${all} ft; shown as checked ${checked} ft, as not checked ${all - checked}. Of those last ${wide} ft stand between feet step 1 could not judge and may have been checked: which, it did not keep. On ${S.filter(yes).length} faces something is checked, on ${S.filter((s, i) => yes(s) === feet(o.faces[i])).length} all of it.`);
++  say(`  Said on the page: where checked, half within ${J.off[0].toFixed(1)} in, 8 of 10 ft within ${J.off[1].toFixed(1)}; no wall there on ${(100 * none).toFixed(0)} of 100 ft. Dots laid on a face ${on[1].toLocaleString('en-US')}, faint beside one ${on[2].toLocaleString('en-US')}, of ${T.hdr.n.toLocaleString('en-US')}. The 3D file, ${(statSync(cloud).size / 1e6).toFixed(1)} MB, is put as it was kept.`);
++  return { checked, wide, all };
++}
++
++if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
++  const [cmd, ...a] = process.argv.slice(2), o = {}; for (let i = a.length - 2; i > 0 && /^--(id|lot|run)$/.test(a[i]); i -= 2) { o[a[i].slice(2)] = a[i + 1]; a.length = i; }
++  try { if (cmd !== 'make' || a.length !== 5) { console.log('wall-showing.mjs make <folder> <judged.json> <map> <mapcloud.bin> <out> --id <id> --lot second --run <run>'); process.exit(1); } make(...a, o); }
++  catch (e) { console.log(/^(NOT A FILE|NOT MADE|REFUSED)/.test(e.message) ? e.message : `IT STOPPED: ${e.name}, line ${(e.stack || '').match(/wall-(?:showing|faces)\.(?:mjs|js):(\d+)/)?.[1] || 'not told'}`); process.exit(1); }
++}

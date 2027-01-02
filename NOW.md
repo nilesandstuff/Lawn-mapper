@@ -1,3 +1,8 @@
+- TO MEND in 6.127 (9) at the next commit: "The same walls' single dots lie some 20 in off at 80" is of ALL judged walls, not of the feet with a face: say so.
+
+## 2027-01-02 ~12:40 UTC
+- 6.127 (9): wall faces NOT TOLD (F4), but 1.8/3.3 in where judged. Workflow building the SHOWING (own link, wl6 + faces in two colours) in wt10. 6.129 wgr07kkuw still in wt9.
+
 ## 2027-01-02 ~12:10 UTC
 - 6.127 (8) step 1 reader committed in wt10 (rebased); background: npm test, push, run wj1 (S12 shapes, why=faces from=wf1 clean=c2 tie=tlm; log $S/wj1.log). 6.129 workflow wgr07kkuw still building in wt9.
 
