@@ -8420,3 +8420,109 @@ HARD, second lot:
 GUESSES: A by both 50, B 85: both came. MIND, said before step 1 is run: the newest walk nearly doubles what is drawn (213 to 398 ft); and 4 of 21 and 2 of 10 faces have a joint left open for its step, where F5 lets one wall in 10 pass. How F5 counts is the bench's own count, by which (5)'s yards were passed, and is not chosen now.
 NEXT: step 1's reader, then its one run on the faces kept by wf1.
 
+
+### 6.128 WHY THE FLOOR STANDS HIGHER AS ONE SURFACE: WHERE D4's 0.31 in COMES FROM, AND WHAT EACH ANSWER LEADS TO (written 2027-01-02, after two readers and made-up yards, attacked the same night with yards of the attacker's own, (11), BEFORE ANY RUN; a print, no map and no page changes; scan/tools/ground_sheet_level.py, ground_sheet_level_yard.py, ground-sheet.mjs --level, tune_dots.py level_of; S12 `dots`, words sheet=yes why=level)
+HARD = read in the code or in a log. MADE-UP = drawn yards alone. SPECULATION is said so. Inches; + is up. D4, its bar of 0.3 and every other bar of 6.122 stay what they are.
+
+#### (1) THE QUESTION
+6.126 (12): on nj4, the bundle, the lot's own middle stands 0.31 in higher as one surface (bar 0.3), on nj8 0.19. 6.122 (6): no page until it is known why the whole floor moves. So: what moves it, and which of the two floors is the nearer to the truth, today's or the surface's? No constant is taken off: that would only make D4 small.
+
+WHAT D4 IS (HARD, the code). Not the height of a floor: the middle of one heap of dots less the middle of another.
+| | TODAY | DRAWN |
+|---|---|---|
+| which dots | the BOLD: half or more of the other looks bear them out, or nobody else looked | the bold, and every FAINT one that is pressed |
+| how high | as they lie | on the surface |
+| in the twin's reach, nj4; nj8 | 293,806; 256,691 | 336,426; 287,060 |
+The faint are 13.3 and 10.5 in 100 of the ground dots there (from D1's counts, 338,833 and 286,780 in all). They are left out of today's middle, but have a say in every piece's height (6.122 (2) a).
+
+#### (2) HARD: TWO THINGS FOUND IN THE CODE
+1. A DOT IS CALLED FAINT FOR STANDING TOO HIGH, HARDLY EVER FOR STANDING TOO LOW. scan/tools/asked.py: a dot over another look's ground is seen past, and that counts against it from every side. One under it is hidden by the ground, and that counts only from within 30 degrees of the side it was seen from. For a wall that is right (from behind, a wall hides what it should). For ground it is lopsided: strays as many over as under leave the faint mostly high and the bold, today's floor, LOW. How much on a lot: not known.
+2. THE JUDGE'S ZERO HAS A DEAD PLACE. In a twin square marked as a step a dot is called 0 off anywhere between its low and its high side, and an inch beyond. Coming from far off, the zero comes to rest at the side it came from, and a wide heap rests elsewhere than a narrow one. So ONE FILE GIVES TWO ANSWERS, by whether it is brought from under or from over. MADE-UP (one square in six a step, 9 in high): a floor that moved by -0.03 in reads +0.54 from one side and -0.63 from the other. On the lot the file comes from far under, and from under D4 is pushed DOWN. So this does not explain the 0.31; it may hide some of it. How many of the squares that judge are steps is not printed in any log (the older clean twin's log has 1,663 steps of 29,750 squares; whether they may judge is not).
+   It stands in every zero tune_dots.py held() gives. D1 and D2 take a tile's middle out after, so they should hardly mind; not checked.
+
+RULED OUT (MADE-UP, by the first reader; each 0.04 in or less): whole centimetres, the plates, the 1 ft reach, the dots not used, slopes, banks and terraces by themselves. A yard with no fault gives D4 within 0.14 (40 yards).
+
+#### (3) WHAT CAN MAKE 0.3, AND WHAT EACH WOULD MEAN
+| | the cause | MADE-UP: what it gives | which floor is right |
+|---|---|---|---|
+| A | the faint dots' say: they lie mostly above the others | 2 in 3 above: +0.24; 3 in 4: +0.35 | either: the same +0.3 comes from strays that are really there (low plants: the bold are right) and from (2) 1 (the surface is right) |
+| B | the two heaps alone: places or dots to one side, the usual dot not moved | 12 ft places uneven: up to 0.9 down, 0.55 up | no floor moved |
+| C | the drawing: joining, rounding | 0.12 with kerbs crowded to one side, 0.26 with 6 in hollows crowded with dots (an extreme) | the dots |
+| D | the judge's zero, (2) 2 | 0.1 to 0.7, by the side it comes from | neither |
+B by lone square feet that stand 30 to 45 in low: one in ten gives +0.31 (MADE-UP, the first reader). But from 3 in 100 on, such a yard fails S2 as first drawn (two yards at each of 3, 5, 10 and 12.5 in 100), and nj4 holds S2 in that form. So not by that. The 3 x 3 ft form lets them through. In groups of 2 x 3 ft, 9 in 100 of the yard, S2 lets them through too: D4 0.04 to 0.24, and the word is TWO HEAPS. So that is open on nj4, and the print can tell it.
+WHAT THE LOGS SAY (HARD): dots over 12 in off a piece lie more above it than below, 1.33 to 1 on nj4, 1.56 on nj8. They are too few to carry a middle, and of the nearer ones no log tells the side.
+
+#### (4) THE PRINT, FOR EACH MAP THAT HELD STEP 0
+1. D4 IN ITS STEPS, by the twin, each laid on the one before, and adding up to it: the bold on the surface they make ALONE; the faint given a say; the faint counted in; whole centimetres. With the twin's step squares out of the zero. Beside it D4 as the judge has it, and the same file brought from the other side.
+2. NO TWIN: how far the usual bold dot is moved, by the surface and by the one the bold make alone.
+3. NO TWIN, in no word: how many dots stray 3 to 12 in over and under, bold and faint.
+4. WHOSE MIDDLE IS THE WRONG ONE, by the twin's SHAPE, no zero used. Where from place to place the faint dots pull the floor, does the twin go with them (1) or stay with the bold (0)? Only a pull that two halves of the WALKS both see counts. (A walk that stands high by itself is found faint for it, one that stands low is not. Halved by dots, such a yard said "the bold are right" three times of three while the bold as a whole stood half an inch low.) Two thirds or more with its whole 90% range: THE SURFACE IS RIGHT. A third or less with all of it: THE BOLD ARE RIGHT, if (4b) lets it. Else NOT TOLD. The near looks kept beside the map are asked the same and are in no word: they had votes on which dots are faint.
+4b. NO TWIN: HOW MUCH OF THE PULL IS EVERYWHERE ALIKE. 4 sees only what differs from place to place. So: in each 12 ft tile, in the half of the squares where one half of the walks sees the least pull, how much of the usual pull does the other half see? None: the pull lives in places, and 4 speaks of all of it. All: it is everywhere, and 4 knows nothing of it. THE BOLD ARE RIGHT is said only where the whole range of that share is a third or less; else NOT TOLD. For on a lot where (2) 1 puts the bold low everywhere and low plants stand in places besides, 4 alone says THE BOLD ARE RIGHT, the mend makes D4 nothing, and the floor is drawn as low as today's: a cure that only makes D4 small. (MADE-UP: the bold 0.5 in low, the surface 0.3 high, and the word was THE BOLD.)
+5. THE MEND THAT IS ALREADY PLAIN, IF THE BOLD ARE RIGHT, built behind a switch and asked in the same run: pieces made by the bold dots alone, the faint pressed on them without a say (ground-sheet.js `voters`, which no page names). All of S1 to S3 and D1 to D5 of it. S1 still counts every ground dot and every square that holds one, and S3 still holds the others' surface to the left-out walk's own middle of ALL its dots: of the bold ones alone it would agree by how they were picked. So leaving dots out of the vote makes neither easier. ITS D4 IS NO PROOF: its pieces are made of the very dots it is held to. What would carry it is 4.
+
+THE WORD, by the numbers of 1 and 2. NONE: D4 under 0.1 with the step squares out. THE DRAWING: two thirds of it in the first step, and the usual bold dot moved 0.1 or more the same way by the surface the bold make alone. THE FAINT DOTS: two thirds of it in their say, and the usual bold dot moved with it by half of that or more. TWO HEAPS: two thirds in the first step and the counting, and the usual bold dot not moved that way by 0.1. Else SEVERAL.
+
+#### (5) WHAT EACH ANSWER LEADS TO (frozen). nj4 IS READ; nj8 and the first lot's uj4 are told beside
+| the word on nj4 | what it means | what is done |
+|---|---|---|
+| THE DRAWING | the surface stands off the very dots that make it | its own fault: mended in ground-sheet.js, then ALL of 6.122 asked again of nj4, nj8 and uj4. The choice stays off till then |
+| THE FAINT DOTS, THE BOLD ARE RIGHT | dots the other looks refuse pull the floor off, in places, and two thirds or more of the pull lives there | the mend is 5. It is taken if the bold's own surface holds ALL of 6.122's bars on nj4, D4 among them, as judged AND with the step squares out, and holds step 0 on uj4. If only D4 as judged fails, by (2) 2's fault, the judge's zero is mended first, as under NONE: the bar is not read round it. Then the page is given `voters` and the choice comes back at the next scan deploy. A bar missed: the choice stays off, and which bar is written here |
+| THE FAINT DOTS, THE SURFACE IS RIGHT | TODAY'S middle is the wrong one, and D4 holds the drawing to it | nothing is mended in the drawing, and THE CHOICE DOES NOT COME BACK BY THIS SECTION: D4 has failed. Told with its proof to the core session, which settles between (a) the page as it is, with a line that says the surface stands so much higher than the dots drawn whole, and why, open ONLY where 4b's whole range is a third or less; and (b) first the trial of asked.py hearing "under" from every side for ground dots, which also sets bold and faint in the live view and so needs 6.71's rules and a made map |
+| THE FAINT DOTS, NOT TOLD | the place is known, not who is right; or the twin stays with the bold in places, but too much of the pull is everywhere alike (4b), and the print says which | the choice stays off. Next: a print in the making of a map, how many votes "over" and "under" each ground dot got, by how far off it stands. A section of its own |
+| TWO HEAPS | no floor moved; D4 read how the two heaps are made | the choice stays off. Whether D4 asks the right thing is put to the core session, with the page as it is and a line as one answer |
+| NONE | the judge's zero did it | the choice stays off. The zero is mended for every judge that uses held(), a section of its own with the old numbers told again as in 6.126, and D4 asked again there |
+| SEVERAL | no one cause | the parts are written here. NOT KNOWN; the choice stays off |
+- VOID, nothing read: if "as the judge has it" is not the run's own D4 (the tool makes the judge's D4 besides and stops if they part), or that is not 0.31 and 0.19 within 0.01 (the reader looks).
+- nj8 naming the OTHER of "the surface is right" and "the bold are right": then nj4's is read as NOT TOLD.
+- D4 WITH THE STEP SQUARES OUT IS THE TRUER NUMBER. If it is larger than 0.31, that is said and changes nothing above. If it is 0.3 or less, THE CHOICE STILL DOES NOT COME BACK BY THAT ALONE: the judge's mend is a section of its own.
+- uj4 has no twin: it tells how far the faint move its usual dot, and step 0 of the bold's own surface.
+- ONCE, these maps.
+
+#### (6) TRIED (MADE-UP; the self-test holds fourteen such yards)
+| planted, 4 yards each that no setting was chosen on, and harder ones with walks 3 in apart | the word |
+|---|---|
+| nothing | NONE, 4 of 4 |
+| strays both ways, those over found faint, everywhere alike | THE FAINT DOTS, NOT TOLD |
+| the same, more in some places; or the bold low in places | THE SURFACE IS RIGHT, always |
+| the same by whole walks' floors | THE FAINT DOTS, NOT TOLD |
+| low plants in places, rightly faint | THE BOLD ARE RIGHT, always |
+| faint dots strewn over the floor everywhere alike | THE FAINT DOTS, NOT TOLD |
+| (2) 1's strays everywhere alike, or over half the yard, AND low plants in places | THE FAINT DOTS, NOT TOLD, by 4b (without it THE BOLD ARE RIGHT, always) |
+| 12 ft places uneven | TWO HEAPS, NOT TOLD |
+| one walk 7 in high on a third of it | THE FAINT DOTS, NOT TOLD |
+| both surfaces put up by 0.4 in by hand | THE DRAWING |
+The attacker's own 312 yards, thirteen causes by two sorts of walks, twelve of each (one fell at step 0): where (2) 1 was everywhere or over half the yard, with or without plants, or the strays were strewn alike, no yard named a side; with low plants in places THE BOLD every time, with patches THE SURFACE every time. Of 24 yards with nothing wrong one was given a cause, TWO HEAPS, with D4 a shade over 0.1: so a cause under some 0.15 in is not to be leaned on. TWO EARLIER FORMS DID, and were thrown out: "where the dots lie thickest", and how lopsided each heap is. With walks on floors of their own the first said TODAY IS TOO LOW of a yard where the faint strays were the fault; the second came to the edge of it. That is why 3 is in no word.
+Two made-up files of 2.9 million dots through the whole command, a folder in place of the store: 8 min, self-tests and all. With the words left out the task asks and prints what it did, and the surface and its files are the same to the byte.
+
+#### (7) WHAT IT CANNOT SAY
+- AN EVEN LIFT IS NOT JUDGED, only measured (4b). Up to a third of the pull may be of that sort under THE BOLD ARE RIGHT, and any share of it under THE SURFACE IS RIGHT, which is why (a) there asks for a third or less.
+- THE SURFACE IS RIGHT MAY BE THE TWIN'S FAULT. The twin is made from video and can itself lie on low plants: where it does it goes with the faint dots. THE BOLD ARE RIGHT cannot come of that.
+- 4 says which floor is the nearer PLACE BY PLACE. Two walks that share floors of their own, as often high as low, the high ones found faint: the bold are the nearer in every place, and the lot's own middle still stands 0.1 to 0.2 in low (tried).
+- The twin's own zero comes from the walks: no height here knows 0.3 in outright.
+- The walk kept unread is out of every count, and its near looks are passed over unread; but it had votes on which dots of the others are faint when these maps were made, as 6.122 (9) says.
+
+#### (8) THE RUNS (S12, task `dots`, walks EMPTY, the free runner, $0), one at a time
+| run | pack | words | about |
+|---|---|---|---|
+| lv1 | 1798666624082 | `sheet=yes why=level made=nj0+nj4+nj8 clean=c2 tie=tlm leave=1798409126535` | 10 min |
+| lv2 | 1796420902873 | `sheet=yes why=level made=uj0+uj4` | 5 min |
+The order of made= is 6.122's: nj0 fails step 0 and is not asked why. lv1 settles the word; lv2 is needed only if it is THE BOLD ARE RIGHT, and costs little. The times are guesses from this machine.
+
+#### (9) SPECULATION: what I expect, so it can be shown wrong
+nj4: THE FAINT DOTS 70, SEVERAL 15, TWO HEAPS 10. If the faint: NOT TOLD 55, THE SURFACE IS RIGHT 30, THE BOLD ARE RIGHT 15 (before 4b it stood at 40, 30, 30). D4 with the step squares out larger than 0.31: 65. nj8 the same word as nj4: 75. The bold's own surface holds step 0 on nj4: 85 (its reach is the risk).
+
+#### (10) NOT CHECKED
+- No real dot file, twin or ground-passes.json: their shapes are read from the code that writes them.
+- Python 3.12 and the workflow itself (tried on 3.11, and the way in with stand-ins).
+- How much D1, D2 and every other judge's numbers move with the step squares out of the zero.
+- The yards' errors from foot to foot are guesses, and their twin is without error but for its steps.
+- docs/LIDAR-GATES.md: no row; no lidar is read.
+
+#### (11) ATTACKED AND MENDED, the same night, before any run
+| found | mended |
+|---|---|
+| THE BOLD ARE RIGHT could be won while today's floor was the one farther off, the mend then only making D4 small: (4) 4b | 4b stands before the word; two yards of it in the self-test |
+| a floor "nearer" by .49 to .51 was enough for a mend that takes the whole say away | two thirds and one third, with the whole range |
+| S3 of the bold's own surface held it to the left-out walk's bold dots, which are bold BECAUSE the others agree | held to all that walk's dots; a test by hand |
+| VOID hung on the reader alone | the tool asks the judge's own function and stops if they part |
+Tried and not used: how far the bold's own low strays could pull their middle down. Counted from the bold's own surface it reads 0.05 in where the truth is 0.5, for that surface sinks with them.

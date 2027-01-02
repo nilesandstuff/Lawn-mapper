@@ -47,14 +47,20 @@ def upright(B, old=None):
     return np.array([0., 1., 0.]) if (OLD_HEIGHTS if old is None else old) else B[:3, 2] / B[1, 2]
 
 
+def level_of(T, X, up, steps=True, start=0.):
+    """THE ZERO OF THE HEIGHTS of ground dots X in the twin's frame, sought in four rounds (the nearest level is only the right one once it is known; each round along `up`, for ground that falls is read elsewhere under a dot still aside) -> (the dots less it, it, m).
+    steps: whether the twin's step squares have a say, as in every number so far. They should have none: inside such a square's reach a dot is called 0 off wherever it lies, so the zero comes to rest at the side it came from (docs/TWIN-TUNING.md 6.128). start: where it is sought from, m"""
+    y = X + start * up if start else X
+    for _ in range(4):
+        g = T.ground_at(y); ok = g["ok"] if steps else g["ok"] & ~T.T["g"]["step"][np.maximum(g["id"], 0)]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - far * up
+    return y, float(np.median((X - y)[:, 1])) if len(X) else 0.
+
+
 def held(T, M, D, old=None):
     """-> {"ground": (rows, inches off), "walls": (rows, inches off its wall's middle, inches the walls' middles stand off), "at": what was taken out to say so}"""
     from tune_clean import FACE, PHANTOM, SQ, on_face
     B = np.linalg.inv(M); X = D["P"] @ B[:3, :3].T + B[:3, 3]; up = upright(B, old); out = {}
-    r = np.flatnonzero(D["used"] == 1); y = X[r]; far = np.inf
-    for _ in range(4):          # (the zero of the heights first: the nearest level is only the right one once it is known; each round along `up`, for ground that falls is read elsewhere under a dot still aside)
-        g = T.ground_at(y); ok = g["ok"]; far = float(np.median(g["err"][ok])) if ok.any() else 0.; y = y - far * up
-    zero = float(np.median((X[r] - y)[:, 1])) if len(r) else 0.
+    r = np.flatnonzero(D["used"] == 1); y, zero = level_of(T, X[r], up)
     g = T.ground_at(y); ok = np.flatnonzero(g["ok"] & (np.abs(g["err"]) < 1.)); t = np.floor(y[ok][:, [0, 2]] / TILE).astype(int); e = g["err"][ok]
     m, i, n = middles(t[:, 0] * 100003 + t[:, 1], e) if len(ok) else (e, np.zeros(0, int), np.zeros(0, int)); out["ground"] = (r[ok], np.abs(e - m) / IN); at = dict(zero=zero, up=up, ground_off=(e - m) / IN, tile=i, tile_n=n, tile_key=np.unique(t[:, 0] * 100003 + t[:, 1]), tile_mid=np.array([m[j] for j in np.unique(i, return_index=True)[1]]) if len(ok) else e, tile_sq=np.floor(y[ok][:, 0] / SQ).astype(np.int64) * 1000003 + np.floor(y[ok][:, 2] / SQ).astype(np.int64))
     F, C, may = T.T["f"], T.T["c"], T.may("wall", "wall_place"); r = np.flatnonzero((D["used"] == 2) | (D["used"] == 3)); Y = X[r] - zero * up; best, who, foot = np.full(len(r), NEAR), np.full(len(r), -1), np.zeros(len(r), np.int64)

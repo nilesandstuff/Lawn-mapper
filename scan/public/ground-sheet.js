@@ -61,12 +61,12 @@ function inOrder(v, a, b) {
   for (let i = a, x = 0; i < b; x++) { let k = COUNT[x]; if (!k) continue; COUNT[x] = 0; while (k--) v[i++] = x + low; }
 }
 /** The heights of the dots that make pieces, a square at a time and sorted in it: `v` from at[c] to at[c + 1] */
-function bySquare(T, sq, sort, cells, runs) {
+function bySquare(T, sq, sort, cells, runs, voters) {
   const P = T.pos, at = new Int32Array(cells + 1); let n = 0;
-  for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0) { at[sq[i] + 1]++; n++; }
+  for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0 && (!voters || voters[i])) { at[sq[i] + 1]++; n++; }
   for (let c = 0; c < cells; c++) at[c + 1] += at[c];
   const v = new Int16Array(n), to = at.slice(0, cells);
-  for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0) v[to[sq[i]]++] = P[i * 3 + 2];
+  for (const [a, b] of runs) for (let i = a; i < b; i++) if (sort[i] === MAKES && sq[i] >= 0 && (!voters || voters[i])) v[to[sq[i]]++] = P[i * 3 + 2];
   for (let c = 0; c < cells; c++) if (at[c + 1] - at[c] > 1) inOrder(v, at[c], at[c + 1]);
   return { v, at };
 }
@@ -76,10 +76,11 @@ const middleOf = (v, a, b) => (v[a + ((b - a - 1) >> 1)] + v[a + ((b - a) >> 1)]
  * THE PIECES. A square foot has one where `least` dots make it and `most` of them lie within `near` of their middle height:
  * two floors well apart make none, for no height between them is true (how near they may be: docs/TWIN-TUNING.md 6.122 (2)).
  * runs: [[from, to], ...], the dots asked (every one, if not said). wide: the second form of 6.122 (2), the middle over 3 x 3 ft; the square's own dots must still be enough.
+ * S.voters: a byte a dot, 0 where a dot of MAKES has no say in any piece's height (docs/TWIN-TUNING.md 6.128: the faint ones, tried on the bench; the page names none, and then each has one).
  * -> mid (cm, NaN where there is no piece), many (its own dots that make pieces), thick (cm, its dots' 10th to 90th in 100; NaN under `least`)
  */
 export function middles(T, S, { runs = [[0, S.sort.length]], wide = false } = {}) {
-  const { w, h } = T.hdr.grid, cells = w * h, B = bySquare(T, S.sq, S.sort, cells, runs), mid = new Float32Array(cells).fill(NaN), thick = new Float32Array(cells).fill(NaN), many = new Int32Array(cells), near = RULE.near * IN;
+  const { w, h } = T.hdr.grid, cells = w * h, B = bySquare(T, S.sq, S.sort, cells, runs, S.voters), mid = new Float32Array(cells).fill(NaN), thick = new Float32Array(cells).fill(NaN), many = new Int32Array(cells), near = RULE.near * IN;
   const piece = (v, a, b) => { const m = middleOf(v, a, b); let k = 0; for (let i = a; i < b; i++) if (Math.abs(v[i] - m) <= near) k++; return k >= RULE.most * (b - a) - 1e-9 ? m : NaN; };
   for (let c = 0; c < cells; c++) {
     const a = B.at[c], b = B.at[c + 1], n = many[c] = b - a;
@@ -132,9 +133,9 @@ export function pressed(T, S, corner) {
   return on;
 }
 
-/** THE SHEET: the pieces, joined, and which ground dots are pressed on it. out: walks that are not asked; join: another than the rule's; wide: the second form */
-export function groundSheet(T, { out = [], join = RULE.join, wide = false } = {}) {
-  const sort = sortDots(T, out), S = { sort, ...squaresOf(T, sort) }, { w, h } = T.hdr.grid, M = middles(T, S, { wide }), corner = joined(M.mid, w, h, join);
+/** THE SHEET: the pieces, joined, and which ground dots are pressed on it. out: walks that are not asked; join: another than the rule's; wide: the second form; voters: `middles`' */
+export function groundSheet(T, { out = [], join = RULE.join, wide = false, voters = null } = {}) {
+  const sort = sortDots(T, out), S = { sort, ...squaresOf(T, sort), voters }, { w, h } = T.hdr.grid, M = middles(T, S, { wide }), corner = joined(M.mid, w, h, join);
   // (`pressed` and `drawn` in one going over the dots: the height is the dear part, and both ask it)
   const n = sort.length, on = new Uint8Array(n), z = new Int16Array(n), near = RULE.near * IN, { sq, u, v } = S, P = T.pos;
   for (let i = 0; i < n; i++) { const y = P[i * 3 + 2]; if (sq[i] >= 0) { const t = heightAt(corner, sq[i], u[i], v[i]); if (Math.abs(y - t) <= near) { on[i] = 1; z[i] = Math.round(t); continue; } } z[i] = y; }
@@ -154,10 +155,10 @@ export function plates(T, G) {
  * asked (every piece, if not said). Counted and not sorted, for a byte has 256 values, and the three in one going over the dots: under a third of the time, and the same bytes (6.122 (14))
  */
 export function tints(T, G, only = null) {
-  const cells = G.w * G.h, out = new Uint8Array(cells * 3), { sq, sort, mid, many } = G, col = T.col, to = new Int32Array(cells).fill(-1); let n = 0;
+  const cells = G.w * G.h, out = new Uint8Array(cells * 3), { sq, sort, mid, many, voters } = G, col = T.col, to = new Int32Array(cells).fill(-1); let n = 0;
   for (let c = 0; c < cells; c++) if (!Number.isNaN(mid[c]) && (!only || only[c])) { to[c] = n * 3; n += many[c]; }
   const v = new Uint8Array(n * 3), count = new Int32Array(257);
-  for (let i = 0; i < sq.length; i++) { if (sort[i] !== MAKES) continue; const c = sq[i]; if (c < 0) continue; const o = to[c]; if (o < 0) continue; to[c] = o + 3; v[o] = col[i * 4]; v[o + 1] = col[i * 4 + 1]; v[o + 2] = col[i * 4 + 2]; }
+  for (let i = 0; i < sq.length; i++) { if (sort[i] !== MAKES || (voters && !voters[i])) continue; const c = sq[i]; if (c < 0) continue; const o = to[c]; if (o < 0) continue; to[c] = o + 3; v[o] = col[i * 4]; v[o + 1] = col[i * 4 + 1]; v[o + 2] = col[i * 4 + 2]; }
   for (let c = 0; c < cells; c++) {
     if (to[c] < 0) continue;
     const m = many[c], b = to[c], a = b - m * 3;      // (`to` stands at the square's end now)

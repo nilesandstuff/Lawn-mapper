@@ -3,11 +3,12 @@
  * frozen before any run: docs/TWIN-TUNING.md 6.122 (3)). Bench only. The rule of the surface itself is scan/public/ground-sheet.js's
  * and is not said again here; no lidar is read, and no map's file is written.
  *
- *   node scan/tools/ground-sheet.mjs <folder for what is drawn> [--alone] [--leave <walk>[+<walk>..]] <name>=<mapcloud.bin> [...]
+ *   node scan/tools/ground-sheet.mjs <folder for what is drawn> [--alone] [--level] [--leave <walk>[+<walk>..]] <name>=<mapcloud.bin> [...]
  *
  * The first map named stands for the live one, the second for the bundle, any after them are told and decide nothing.
  * Of a map that holds, the heights its dots are drawn at are written out for the twin to be asked of (ground_sheet_judge.py), with
- * said.json. --alone: the lot has no twin, so step 0 is all it is asked, and whether a page is built hangs on the other lot. Printed: counts, shares and inches; no place, no walk's name.
+ * said.json. --level (6.128): of such a map the surface besides whose pieces are made by the dots drawn whole alone, the faint ones pressed but
+ * without a say, asked the same bars and written out as <map>-bold, for ground_sheet_level.py; no word of the map hangs on it. --alone: the lot has no twin, so step 0 is all it is asked, and whether a page is built hangs on the other lot. Printed: counts, shares and inches; no place, no walk's name.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join as path } from 'node:path';
@@ -63,11 +64,11 @@ export function rough(corner, w, h) {
 /** The pieces as loose tiles at their middles, nothing joined */
 const flat = (mid) => { const o = new Float32Array(mid.length * 4); for (let i = 0; i < o.length; i++) o[i] = mid[i >> 2]; return o; };
 
-/** S3, A WALK LEFT OUT: in every square foot where that walk has a piece of its own and the others have one, how far the others' surface stands off that walk's middle, and how far the others' single dots do. Only dots that would be pressed are asked (one that stays is drawn as it was, and a walk 5 ft too high would make the single dots look bad by itself); each is taken to the square's middle by the surface's own fall, so that a bank is not held against it */
+/** S3, A WALK LEFT OUT: in every square foot where that walk has a piece of its own and the others have one, how far the others' surface stands off that walk's middle, and how far the others' single dots do. Only dots that would be pressed are asked (one that stays is drawn as it was, and a walk 5 ft too high would make the single dots look bad by itself); each is taken to the square's middle by the surface's own fall, so that a bank is not held against it. The walk's own middles are of ALL its dots, whoever has a say in the surface (6.128): made of those the other walks bear out alone, they would agree with the others by how they were picked */
 export function leftOut(T, S, asked, wide = false) {
   const { w, h } = T.hdr.grid, run = asked.map((q) => [T.walks[q].start, T.walks[q].start + T.walks[q].n]), all = { surf: new Bins(), dots: new Bins(), bold: new Bins() }, each = [];
   for (let k = 0; k < run.length && run.length > 1; k++) {
-    const own = middles(T, S, { runs: [run[k]], wide }).mid, rest = run.filter((_, j) => j !== k), co = joined(middles(T, S, { runs: rest, wide }).mid, w, h), surf = new Bins(), dots = new Bins(), bold = new Bins(), mid = new Float32Array(w * h).fill(NaN);
+    const own = middles(T, { ...S, voters: null }, { runs: [run[k]], wide }).mid, rest = run.filter((_, j) => j !== k), co = joined(middles(T, S, { runs: rest, wide }).mid, w, h), surf = new Bins(), dots = new Bins(), bold = new Bins(), mid = new Float32Array(w * h).fill(NaN);
     for (let c = 0; c < mid.length; c++) { const m = heightAt(co, c, 0.5, 0.5); if (Number.isNaN(m) || Number.isNaN(own[c])) continue; mid[c] = m; surf.add(Math.abs(m - own[c]) / IN); }
     for (const [a, b] of rest) for (let i = a; i < b; i++) { const c = S.sq[i]; if (S.sort[i] !== MAKES || c < 0 || Number.isNaN(mid[c])) continue; const e = T.pos[i * 3 + 2] - heightAt(co, c, S.u[i], S.v[i]), d = Math.abs(e + mid[c] - own[c]) / IN; if (Math.abs(e) > RULE.near * IN) continue; dots.add(d); if (T.asked[i] >= FAINT) bold.add(d); }
     all.surf.take(surf); all.dots.take(dots); all.bold.take(bold); each.push({ squares: surf.n, ratio: surf.at(0.8) / dots.at(0.8) });
@@ -77,17 +78,17 @@ export function leftOut(T, S, asked, wide = false) {
 }
 
 /** STEP 0 of one map by one form. out: numbers of the walks that are not asked */
-export function stepZero(T, out = [], wide = false) {
-  const G = groundSheet(T, { out, wide }), { w, h } = G, n = G.sort.length, C = w * h, asked = T.walks.map((_, q) => q).filter((q) => !out.includes(q) && T.walks[q].n), N = { kept: 0, makes: 0, named: 0, outside: 0, pressed: 0, namedPressed: 0, near: 0, nearPressed: 0, over: 0, under: 0, none: 0, faint: 0 }, seen = [[1, 2], [3, 9], [10, 255]].map(([a, b]) => ({ a, b, n: 0, on: 0 }));
+export function stepZero(T, out = [], wide = false, voters = null) {
+  const G = groundSheet(T, { out, wide, voters }), { w, h } = G, n = G.sort.length, C = w * h, asked = T.walks.map((_, q) => q).filter((q) => !out.includes(q) && T.walks[q].n), N = { kept: 0, makes: 0, named: 0, outside: 0, pressed: 0, namedPressed: 0, near: 0, nearPressed: 0, over: 0, under: 0, none: 0, faint: 0 }, had = new Uint8Array(C), seen = [[1, 2], [3, 9], [10, 255]].map(([a, b]) => ({ a, b, n: 0, on: 0 }));
   for (let i = 0; i < n; i++) {
     const s = G.sort[i]; if (s === LEFT) continue; N.kept++;
     const c = G.sq[i], d = c < 0 ? NaN : (T.pos[i * 3 + 2] - heightAt(G.corner, c, G.u[i], G.v[i])) / IN;
-    if (s === MAKES) { N.makes++; if (T.asked[i] < FAINT) N.faint++; if (c < 0) N.outside++; if (G.on[i]) N.pressed++; else if (Number.isNaN(d)) N.none++; else if (d > 0) N.over++; else N.under++; for (const b of seen) if (T.seen[i] >= b.a && T.seen[i] <= b.b) { b.n++; b.on += G.on[i]; } }
+    if (s === MAKES) { N.makes++; if (c >= 0) had[c] = 1; if (T.asked[i] < FAINT) N.faint++; if (c < 0) N.outside++; if (G.on[i]) N.pressed++; else if (Number.isNaN(d)) N.none++; else if (d > 0) N.over++; else N.under++; for (const b of seen) if (T.seen[i] >= b.a && T.seen[i] <= b.b) { b.n++; b.on += G.on[i]; } }
     else if (s === NAMED) { N.named++; N.namedPressed += G.on[i]; }
     if ((s === MAKES || s === NAMED) && [1, 3, 4].includes(T.col[i * 4 + 3]) && Math.abs(d) <= 24) { N.near++; N.nearPressed += G.on[i]; }
   }
   let holds = 0, pieces = 0, two = 0; const thick = [];
-  for (let c = 0; c < C; c++) { if (G.many[c]) holds++; if (!Number.isNaN(G.mid[c])) pieces++; else if (G.many[c] >= RULE.least) two++; if (!Number.isNaN(G.thick[c])) thick.push(G.thick[c] / IN); }
+  for (let c = 0; c < C; c++) { if (had[c]) holds++; if (!Number.isNaN(G.mid[c])) pieces++; else if (G.many[c] >= RULE.least) two++; if (!Number.isNaN(G.thick[c])) thick.push(G.thick[c] / IN); }
   const P = plates(T, G), R = rough(G.corner, w, h), plain = rough(flat(G.mid), w, h), L = leftOut(T, G, asked, wide), enough = holds >= BARS.enough, a = rate(N.pressed, N.makes), b = rate(pieces, holds);
   const S1 = word(a >= BARS.pressed - 1e-9 && b >= BARS.squares - 1e-9, enough), S2 = word(R.b80 <= BARS.bump80 + 1e-9 && R.b95 <= BARS.bump95 + 1e-9 && R.cracks <= BARS.cracks + 1e-9, enough && R.asked > 0), W = { S1, S2, S3: L.word }, v = Object.values(W);
   return { G, N, seen, holds, pieces, two, bare: pieces - P.reduce((s, x) => s + x, 0), thick: quantiles(thick, [0.5])[0], a, b, R, plain, L, W, walks: asked.length, wide, word: v.includes('FAILS') ? 'FAILS' : S1 === 'NOT TOLD' ? 'NOT TOLD' : 'HOLDS' };
@@ -97,7 +98,7 @@ export function stepZero(T, out = [], wide = false) {
 export function byLot(T, G, join, on) {
   let s = BARS.seed >>> 0; const lot = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const one = new Float32Array(G.mid.length).fill(NaN), k = new Int32Array(G.mid.length);
-  for (let i = 0; i < G.sort.length; i++) { const c = G.sq[i]; if (G.sort[i] === MAKES && c >= 0 && !Number.isNaN(G.mid[c]) && lot() * ++k[c] < 1) one[c] = T.pos[i * 3 + 2]; }
+  for (let i = 0; i < G.sort.length; i++) { const c = G.sq[i]; if (G.sort[i] === MAKES && c >= 0 && !Number.isNaN(G.mid[c]) && (!G.voters || G.voters[i]) && lot() * ++k[c] < 1) one[c] = T.pos[i * 3 + 2]; }
   return drawn(T, G, on, joined(one, G.w, G.h, join));
 }
 
@@ -120,7 +121,7 @@ export function leftWalks(T, leave) {
   return T.walks.flatMap((w, q) => (leave.includes(String(w.id)) ? [q] : []));
 }
 
-const npy = (file, a, shape = [a.length]) => { const kind = { Uint8Array: '|u1', Int16Array: '<i2', Float32Array: '<f4' }[a.constructor.name]; let t = `{'descr': '${kind}', 'fortran_order': False, 'shape': (${shape.join(', ')},), }`; t += ' '.repeat((64 - ((10 + t.length + 1) % 64)) % 64) + '\n'; const l = Buffer.alloc(2); l.writeUInt16LE(t.length); writeFileSync(file, Buffer.concat([Buffer.from([0x93]), Buffer.from('NUMPY'), Buffer.from([1, 0]), l, Buffer.from(t, 'latin1'), Buffer.from(a.buffer, a.byteOffset, a.byteLength)])); };
+const npy = (file, a, shape = [a.length]) => { const kind = { Uint8Array: '|u1', Int16Array: '<i2', Int32Array: '<i4', Float32Array: '<f4' }[a.constructor.name]; let t = `{'descr': '${kind}', 'fortran_order': False, 'shape': (${shape.join(', ')},), }`; t += ' '.repeat((64 - ((10 + t.length + 1) % 64)) % 64) + '\n'; const l = Buffer.alloc(2); l.writeUInt16LE(t.length); writeFileSync(file, Buffer.concat([Buffer.from([0x93]), Buffer.from('NUMPY'), Buffer.from([1, 0]), l, Buffer.from(t, 'latin1'), Buffer.from(a.buffer, a.byteOffset, a.byteLength)])); };
 
 /** The lines of one map's step 0 */
 export function told(name, role, r, say) {
@@ -134,8 +135,23 @@ export function told(name, role, r, say) {
   say(`${at}: STEP 0: ${r.word}${W.S3 === 'NOT TOLD' && r.word === 'HOLDS' ? ' (S3 not told: it neither passes nor stops, and is said beside the choice)' : ''}.`);
 }
 
+/** What a surface is, written out for the twin to be asked of -> how it stands joined each way. at: the surface's own height at each dot besides (cm, NaN where there is none) */
+function laidOut(d, T, r, at = false) {
+  const { G } = r, C = G.w * G.h, join = {}; mkdirSync(d, { recursive: true }); const put = (nm, a, s) => npy(path(d, `${nm}.npy`), a, s), faint = new Uint8Array(G.sort.length); for (let i = 0; i < faint.length; i++) faint[i] = T.asked[i] < FAINT ? 1 : 0;
+  put('sort', G.sort); put('faint', faint);
+  put('mid', r.wide ? middles(T, G).mid : G.mid, [G.h, G.w]);      // (D3's plain middles are those of the single square foot in BOTH forms: the 3 x 3 ft ones have smoothed a step away already, and held to them no form could be seen to swallow one)
+  for (const j of [RULE.join, BARS.narrow]) {
+    const co = j === RULE.join ? G.corner : joined(G.mid, G.w, G.h, j), on = j === RULE.join ? G.on : pressed(T, G, co), ce = new Float32Array(C); for (let c = 0; c < C; c++) ce[c] = heightAt(co, c, 0.5, 0.5);
+    let makes = 0, laid = 0; for (let i = 0; i < on.length; i++) if (G.sort[i] === MAKES) { makes++; laid += on[i]; }
+    const q = rough(co, G.w, G.h), reach = rate(laid, makes); join[`join${j}`] = { b80: q.b80, b95: q.b95, cracks: q.cracks, reach, holds: reach >= BARS.pressed - 1e-9 && q.b80 <= BARS.bump80 + 1e-9 && q.b95 <= BARS.bump95 + 1e-9 && q.cracks <= BARS.cracks + 1e-9 };
+    put(`on${j}`, on); put(`z${j}`, j === RULE.join ? G.z : drawn(T, G, on, co)); put(`null${j}`, byLot(T, G, j, on)); put(`centre${j}`, ce, [G.h, G.w]);
+  }
+  if (at) { const a = new Float32Array(G.sort.length).fill(NaN); for (let i = 0; i < a.length; i++) if (G.sq[i] >= 0) a[i] = heightAt(G.corner, G.sq[i], G.u[i], G.v[i]); put('at', a); put('sq', G.sq); }
+  return join;
+}
+
 /** The whole of step 0 -> what it says, map by map */
-export function main(dir, leave, maps, say = console.log, alone = false) {
+export function main(dir, leave, maps, say = console.log, alone = false, level = false) {
   say('THE GROUND DRAWN AS ONE SURFACE, STEP 0, by the dot files alone (docs/TWIN-TUNING.md 6.122 (3), frozen before this run; no lidar and no twin is read, and no map changes):');
   if (new Set(maps.map((m) => m[0])).size < maps.length) throw new Error('REFUSED: a map is named twice');
   // every header before any count
@@ -147,15 +163,11 @@ export function main(dir, leave, maps, say = console.log, alone = false) {
     if (r.W.S2 === 'FAILS' && r.W.S1 !== 'FAILS' && r.W.S3 !== 'FAILS') { r = stepZero(T, out, true); told(name, role, r, say); }
     const o = { name, role, truer, word: r.word, wide: r.wide, bars: r.W, grid: T.hdr.grid, middle: T.hdr.middle }; said.push(o);
     if (r.word === 'FAILS' || r.word === 'NOT TOLD') return;
-    const { G } = r, C = G.w * G.h, d = path(dir, name); mkdirSync(d, { recursive: true }); const put = (nm, a, s) => npy(path(d, `${nm}.npy`), a, s), faint = new Uint8Array(G.sort.length); for (let i = 0; i < faint.length; i++) faint[i] = T.asked[i] < FAINT ? 1 : 0;
-    put('sort', G.sort); put('faint', faint);
-    put('mid', r.wide ? middles(T, G).mid : G.mid, [G.h, G.w]);      // (D3's plain middles are those of the single square foot in BOTH forms: the 3 x 3 ft ones have smoothed a step away already, and held to them no form could be seen to swallow one)
-    for (const j of [RULE.join, BARS.narrow]) {
-      const co = j === RULE.join ? G.corner : joined(G.mid, G.w, G.h, j), on = j === RULE.join ? G.on : pressed(T, G, co), ce = new Float32Array(C); for (let c = 0; c < C; c++) ce[c] = heightAt(co, c, 0.5, 0.5);
-      let makes = 0, laid = 0; for (let i = 0; i < on.length; i++) if (G.sort[i] === MAKES) { makes++; laid += on[i]; }
-      const q = rough(co, G.w, G.h), reach = rate(laid, makes); o[`join${j}`] = { b80: q.b80, b95: q.b95, cracks: q.cracks, reach, holds: reach >= BARS.pressed - 1e-9 && q.b80 <= BARS.bump80 + 1e-9 && q.b95 <= BARS.bump95 + 1e-9 && q.cracks <= BARS.cracks + 1e-9 };
-      put(`on${j}`, on); put(`z${j}`, j === RULE.join ? G.z : drawn(T, G, on, co)); put(`null${j}`, byLot(T, G, j, on)); put(`centre${j}`, ce, [G.h, G.w]);
-    }
+    const d = path(dir, name); Object.assign(o, laidOut(d, T, r, level));
+    if (!level) return;
+    const V = new Uint8Array(T.hdr.n); for (let i = 0; i < V.length; i++) V[i] = T.asked[i] >= FAINT ? 1 : 0;
+    const b = stepZero(T, out, r.wide, V), nm = `${name}-bold`; say(`  ${name}: BESIDE IT (docs/TWIN-TUNING.md 6.128), in no word of this map: the surface whose pieces the dots drawn whole make alone; the faint ones are pressed on it and have no say.`); told(nm, 'THE BOLD ALONE', b, say);
+    o.bold = { name: nm, role: 'THE BOLD ALONE', truer, word: b.word, wide: b.wide, bars: b.W, grid: T.hdr.grid, middle: T.hdr.middle, ...laidOut(path(dir, nm), T, b, true) };
   });
   const two = said.slice(0, 2), ask = two.some((o) => o.word === 'HOLDS'), f = (x) => two.find((o) => o.role === x)?.word;
   const here = two.filter((o) => o.word === 'HOLDS').map((o) => (o.role === 'AS LIVE' ? 'a file made as the live map is' : 'a file made with the truer ground')).join(' and for ');
@@ -165,7 +177,7 @@ export function main(dir, leave, maps, say = console.log, alone = false) {
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const [dir, ...a] = process.argv.slice(2), leave = [], maps = []; let alone = false; for (let i = 0; i < a.length; i++) { if (a[i] === '--leave') leave.push(...a[++i].split('+')); else if (a[i] === '--alone') alone = true; else maps.push([a[i].slice(0, a[i].indexOf('=')), a[i].slice(a[i].indexOf('=') + 1)]); }
-  if (!dir || !maps.length) { console.log('ground-sheet.mjs <folder> [--alone] [--leave <walk>] <name>=<mapcloud.bin> ...'); process.exit(1); }
-  try { main(dir, leave, maps, console.log, alone); } catch (e) { console.log(/^(NOT A FILE|REFUSED)/.test(e.message) ? e.message : `IT STOPPED: ${e.name}, line ${(e.stack.match(/ground-sheet\.mjs:(\d+)/) || [])[1] || '?'}`); process.exit(1); }
+  const [dir, ...a] = process.argv.slice(2), leave = [], maps = []; let alone = false, level = false; for (let i = 0; i < a.length; i++) { if (a[i] === '--leave') leave.push(...a[++i].split('+')); else if (a[i] === '--alone') alone = true; else if (a[i] === '--level') level = true; else maps.push([a[i].slice(0, a[i].indexOf('=')), a[i].slice(a[i].indexOf('=') + 1)]); }
+  if (!dir || !maps.length) { console.log('ground-sheet.mjs <folder> [--alone] [--level] [--leave <walk>] <name>=<mapcloud.bin> ...'); process.exit(1); }
+  try { main(dir, leave, maps, console.log, alone, level); } catch (e) { console.log(/^(NOT A FILE|REFUSED)/.test(e.message) ? e.message : `IT STOPPED: ${e.name}, line ${(e.stack.match(/ground-sheet\.mjs:(\d+)/) || [])[1] || '?'}`); process.exit(1); }
 }
