@@ -1,3 +1,6 @@
+## 2027-01-02 ~05:10 UTC
+- 6.126 pushed (judge mended). tg1..tg6 running one after another (logs $S/tg1.log ..), read by 6.126 (6): THE HEIGHTS SEEN + 16.7, WAS = old log, then words. Owner told: go-live question TAKEN BACK until these are read. wftd1a4za (6.127 faces from dots) still running in wt10.
+
 ## 2027-01-02 03:45 UTC
 - wl3: both words clear; whole walls ~4 in off; tune_dots read everything 16.7 in aside. NOW: workflow 6.126 in wt6 (mend the judge, audit, re-read rulings); workflow 6.127 design of faces in wt10 (read only).
 
