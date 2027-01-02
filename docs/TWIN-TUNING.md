@@ -8762,3 +8762,25 @@ E0: 95. E1 on both lots: 70 (going under 0.75 is the risk, for the lean is small
 | by lot can pass every bar of the first lot | TRUE | E11 on the lots themselves; E5's second half; the sentence "it never passed E1 or E5" is out |
 | E1's code counted the dots nobody else looked at, the text did not | TRUE: 1.80 / 2.06 / 1.48 against 1.54 / 1.76 / 1.30 | the code does as the text; both printed |
 | small round holes lose true bottom dots | TRUE | the nearest cell is asked as well; less harm, not none |
+
+#### (12) THE MAPS MADE AND READ (ge, S12 53274244376, 28 min; gu, 53277096286; 2027-01-02, $0). THE WORD: OFF, NOT CLOSED. THE OLD PROPERTY'S WALKS STAND INCHES APART WHEN THEY ARE ASKED
+HARD:
+| bar | second lot | first lot |
+|---|---|---|
+| E0 the map's other files | nothing differs HOLDS | nothing differs HOLDS |
+| E2 newly doubted 4 in or more under; doubted for over as far over | 71; 75 HOLDS | 65; 58 HOLDS |
+| E3 against dots as low and not doubted | 71 to 66, 4 of 6 walks by 3 or more HOLDS | 65 to 61 FAILS |
+| E4 true low ground doubted, today and now | 5.7 to 8.6 HOLDS | 16.3 to 20.2 HOLDS |
+| E9 there for the left-out walk, half or more against under a quarter | some 85 to 49 HOLDS | 72 to 60 FAILS (15) |
+| E10 as E2, in their own walk | 60; 67 HOLDS | 28; 36 FAILS |
+| E11 against a coin | 71 to 64 HOLDS | 65 to 64 FAILS |
+| E12 a walk's true ground, the worst walk | 6 to 10 HOLDS | 32 to 44, and 21 to 36 FAILS |
+| that walk's height over the rest as asked, in | -1.2 (all six within 1.2) | -11.3, and -5.5 (the other six within 2.0) |
+| more doubted, of the ground dots; seconds | 2.1 in 100; 206 | 2.2 in 100; 151 |
+- BY (5): E10 and E12 fail on the first lot, so the word stays off and is not closed, and E3's fault there belongs to the same row. The runs of 3 were not made: D4, E1, E5 to E8 are not known.
+- THE RULE ITSELF IS RIGHT WHERE THE WALKS STAND TOGETHER: every bar the makings tell held on the second lot.
+- AND TODAY'S ASKING SUFFERS FROM THE SAME THING, WITHOUT THE WORD: on the first lot a ground dot nearly nobody bears out is there for a walk left out 56 times in 100, one that all bear out 72; on the second 45 and 88. So on the first lot the live faint marks say little of ground. SPECULATION: two walks standing 5 and 11 in low as they are asked are the main reason.
+- `own-heights` already finds those heights (a walk's one number, and its slow difference) and sets the dots by them, but after the asking.
+GUESSES: E10 and E12 even: they parted the two lots. I thought the second lot's walks stood inches apart when asked: wrong, by its walks' middles they do not.
+NEXT: 6.130, the asking done at the heights own-heights gives, first without the word, for it should better today's marks by itself; then with it.
+
