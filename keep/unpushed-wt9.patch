@@ -1,0 +1,562 @@
+diff --git a/scan/tools/asked.py b/scan/tools/asked.py
+index 5c11bcbc..35294e97 100644
+--- a/scan/tools/asked.py
++++ b/scan/tools/asked.py
+@@ -99,9 +99,10 @@ def hides(k, F, X, up):
+     gap = np.where(has, Q[j][..., 2] - (f[j][..., :2] * x).sum(-1) / f[j][..., 2] - X[m, 2:3], np.nan); by = (e[m, 0] <= BY) & (gap[:, 0] > up[m]); gap = np.nanmedian(gap, 1) if len(m) else np.zeros(0); out[m] = round_ & by & (gap > up[m]) & (gap < CAP); return out
+ 
+ 
+-def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False, ground=None, rule=None):
++def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False, ground=None, rule=None, up=None):
+     """-> dict(yes, through, short, spells, move (n,3), sure): votes on each point, its own spell's left out. by: a row a walk of each, and the judge's own (near). clear, with by: the judge's own that see clear past (nclear), of the other walks' points alone.
+-    ground (n, True: a ground point; the pictures then carry their own ground cells, look()["ground"]): three rows more, eyes, ethrough, eshort, the same votes with hides() among them; share(R) is then as ever and evenly(R) the other. rule: asked in the place of hides() (a judge's null)"""
++    ground (n, True: a ground point; the pictures then carry their own ground cells, look()["ground"]): three rows more, eyes, ethrough, eshort, the same votes with hides() among them; share(R) is then as ever and evenly(R) the other. rule: asked in the place of hides() (a judge's null)
++    up (a row a walk, n): how much higher, m, each point is to be looked for in that walk's pictures than it stands in P: the walks' heights differ (ask_heights.py, 6.130). None: as it stands"""
+     P, C = np.asarray(P, np.float64), np.asarray(C, np.float64); n, W = len(P), len(looks) if by else 1
+     own = P - C; own /= np.maximum(np.linalg.norm(own, axis=1, keepdims=True), 1e-6)
+     R = {k: np.zeros((W, n), np.float32) for k in ("yes", "through", "short", "spells", "sure")}; R["move"] = np.zeros((W, n, 3), np.float32)
+@@ -126,7 +127,10 @@ def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False,
+                 if not len(t):
+                     continue
+                 L = b[t] - a[t]; i = o[np.repeat(a[t] - np.r_[0, np.cumsum(L)[:-1]], L) + np.arange(L.sum())]
+-                p = P[i] - c; d = np.sqrt((p * p).sum(1)); z = p @ V[:3, :3]; w = z @ M[:3, :3].T + M[:3, 3]; w3 = z @ M[3, :3] + M[3, 3]
++                p = P[i] - c
++                if up is not None:
++                    p[:, 2] += up[q][i]
++                d = np.sqrt((p * p).sum(1)); z = p @ V[:3, :3]; w = z @ M[:3, :3].T + M[:3, 3]; w3 = z @ M[3, :3] + M[3, 3]
+                 fine = (w3 > 1e-6) & (d > .3) & (d < far); x = np.where(fine, w[:, 0] / np.where(fine, w3, 1), 9.); y = np.where(fine, w[:, 1] / np.where(fine, w3, 1), 9.); fine &= (np.abs(x) < 1) & (np.abs(y) < 1)
+                 fine &= ~((walk[i] == q) & (spell[i] == sp)); i, d, p = i[fine], d[fine], p[fine]
+                 if not len(i):
+@@ -144,7 +148,7 @@ def ask(P, C, walk, spell, looks, reach=REACH, by=False, say=None, clear=False,
+                 if ground is not None:
+                     hid = np.zeros(len(i), bool); t = np.flatnonzero(has & ~yes & ~thr & ~sho & ground[i]) if k.get("ground") is not None else ()
+                     if len(t):
+-                        hid[t] = (rule or hides)(k, F, P[i[t]], tol[t] * np.abs(p[t, 2]) / d[t])      # (the allowance along the line of sight, told in height)
++                        hid[t] = (rule or hides)(k, F, P[i[t]] if up is None else p[t] + c, tol[t] * np.abs(p[t, 2]) / d[t])      # (the allowance along the line of sight, told in height)
+                 f = F[cy, cx]; e = S[cy, cx] - d; u = p / d[:, None]; off = e * (u * f).sum(1); ok = np.isfinite(off) & (np.abs(off) <= WIDE) & (np.abs(e) < 2 * WIDE)
+                 wt = np.minimum(1., (.08 / (.02 + .02 * d)) ** 2); wm = np.where(ok, wt * np.abs((u * np.nan_to_num(f)).sum(1)), 0)
+                 idx.append(i); val.append(np.c_[wt * yes, wt * thr, wt * sho, wm, np.where(ok[:, None], np.nan_to_num(f) * np.nan_to_num(off)[:, None], 0) * wm[:, None], d <= NEAR, *((wt * clr,) if clear else ()), *((wt * hid,) if ground is not None else ())].astype(np.float32))
+@@ -184,10 +188,10 @@ def settled(R, least=1.):
+ BINS = ((0, .1), (.1, .25), (.25, .5), (.5, .75), (.75, 1.01))
+ 
+ 
+-def judge(P, C, walk, spell, looks, kind, names, say, most=240000, ground=None):
++def judge(P, C, walk, spell, looks, kind, names, say, most=240000, ground=None, up=None):
+     """Each walk in turn left out and asked from under 13 ft: is a point of the OTHERS there? By the share the rest gave it. And how far from the judge's own surface it lies,
+-    before the rest moved it and after. kind: each point's group, an index of names. ground: as ask()'s, and the share is then evenly()'s"""
+-    n = len(P); i = np.sort(np.random.default_rng(1).choice(n, min(n, most), replace=False)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True, ground=None if ground is None else ground[i]); w, g = walk[i], kind[i]; W = len(looks); of = share if ground is None else evenly
++    before the rest moved it and after. kind: each point's group, an index of names. ground: as ask()'s, and the share is then evenly()'s. up: as ask()'s"""
++    n = len(P); i = np.sort(np.random.default_rng(1).choice(n, min(n, most), replace=False)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True, ground=None if ground is None else ground[i], up=None if up is None else up[:, i]); w, g = walk[i], kind[i]; W = len(looks); of = share if ground is None else evenly
+     rows, there, sh, D0, D1, G = [], [], [], [], [], []; tot = {k: R[k].sum(0) for k in ("yes", "through", "short", "sure", "move", *(("eyes", "ethrough", "eshort") if ground is not None else ()))}
+     for q in range(W):
+         rest = {k: tot[k] - R[k][q] for k in tot}; s = of(rest); y, no = R["nyes"][q], R["nno"][q]; m = (w != q) & (y + no >= .5); rows.append(np.flatnonzero(m)); there.append((y > no)[m]); sh.append(s[m])
+@@ -256,11 +260,11 @@ def tell_far(P, walk, kind, W, SH, CO, votes, names, say):
+     out["Q4"] = "FAILS" if "FAILS" in word else "NOT TOLD" if "NOT TOLD" in word else "HOLDS"; say(f"  WORDS OF THIS LOT: L {out['L']}; Q4 {out['Q4']} (Q4 is a rule on the first lot, told on the other). Glass, wires and moved things pass for strays here: L may allow a design, never a taking out."); return out
+ 
+ 
+-def judge_far(P, C, walk, spell, looks, kind, names, say, chunk=1000000):
++def judge_far(P, C, walk, spell, looks, kind, names, say, chunk=1000000, up=None):
+     """Each walk left out in turn, its looks from under 13 ft asked of EVERY point of the others. kind: 0 ground, 1 built, then names' own. Prints; nothing is moved, dropped or kept"""
+     P, C, walk, spell, kind = np.asarray(P, np.float64), np.asarray(C, np.float64), np.asarray(walk), np.asarray(spell), np.asarray(kind).astype(np.int64); n, W = len(P), len(looks); SH, CO = np.full((W, n), 255, np.uint8), np.zeros((W, n), np.uint8); votes = np.zeros((len(names), 3))
+     for a in range(0, n, chunk):
+-        i = slice(a, min(n, a + chunk)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True, clear=True); tot = {k: R[k].sum(0) for k in ("yes", "through", "short")}
++        i = slice(a, min(n, a + chunk)); R = ask(P[i], C[i], walk[i], spell[i], looks, by=True, clear=True, up=None if up is None else up[:, i]); tot = {k: R[k].sum(0) for k in ("yes", "through", "short")}
+         for q in range(W):
+             rest = {k: tot[k] - R[k][q] for k in tot}; s = share(rest); y, no = R["nyes"][q], R["nno"][q]; m = (walk[i] != q) & (y + no >= .5)
+             CO[q, i] = np.where(~m, 0, np.where(y > no, 1, np.where(2 * R["nclear"][q] >= y + no, 2, 3))); SH[q, i] = np.where(np.isnan(s), 255, np.round(np.nan_to_num(s) * 200)); k = m & (SH[q, i] < 20)
+diff --git a/scan/tools/ground_even.py b/scan/tools/ground_even.py
+index a56bfec9..c7a4e188 100644
+--- a/scan/tools/ground_even.py
++++ b/scan/tools/ground_even.py
+@@ -82,15 +82,15 @@ pc = lambda m: 100 * float(np.mean(m)) if len(m) else float("nan")  # noqa: E731
+ word = lambda ok, told=True: "NOT TOLD" if not told else "HOLDS" if ok else "FAILS"  # noqa: E731
+ 
+ 
+-def left_out(P, C, walk, spell, looks, ground, say, most=600000, lots=3):
++def left_out(P, C, walk, spell, looks, ground, say, most=600000, lots=3, up=None):
+     """Each walk in turn left out: its own ground, from its dots under 13 ft, is the floor the OTHERS' dots are held to, and their shares are told without it. Over and under are asked alike here: no look of the walk left out is asked what it sees past or stops at.
+     Each dot's height off that floor is told twice: less the middle of all the dots of its 12 ft place (off), and less the middle of its OWN WALK'S dots there (own: a walk that stands low as a whole is then no witness for the rule). lots: so many askings at most, to have as many
+-    dots newly doubted by lot, by the same looks (E10's null). -> {bar: word}, and the numbers"""
++    dots newly doubted by lot, by the same looks (E10's null). up: as asked.py ask()'s, the dots then put down to one height (6.130). -> {bar: word}, and the numbers"""
+     t0 = time.time(); g = np.flatnonzero(ground); near = g[np.linalg.norm(P[g] - C[g], axis=1) <= ASK.NEAR]; i = np.sort(np.random.default_rng(6129).choice(g, min(len(g), most), replace=False)); W = len(looks); seen = [0, 0]; E = ("eyes", "ethrough", "eshort"); K = ("yes", "through", "short", *E)
+     def rule(k, F, X, up):  # noqa: E306
+         h = ASK.hides(k, F, X, up); seen[0] += int(h.sum()); seen[1] += len(h); return h
+     def asked(f, K):  # noqa: E306
+-        R = ASK.ask(P[i], C[i], walk[i], spell[i], looks, by=True, ground=np.ones(len(i), bool), rule=f); return {k: R[k] for k in K}
++        R = ASK.ask(P[i], C[i], walk[i], spell[i], looks, by=True, ground=np.ones(len(i), bool), rule=f, up=None if up is None else up[:, i]); return {k: R[k] for k in K}
+     def less(R, q, j): return {k: (v.sum(0) - v[q])[j] for k, v in R.items()}  # noqa: E306, E704
+     R = asked(rule, K); rows, of = [], []
+     for q in range(W):
+diff --git a/scan/tools/own_heights.py b/scan/tools/own_heights.py
+index f5b75247..6bfae470 100644
+--- a/scan/tools/own_heights.py
++++ b/scan/tools/own_heights.py
+@@ -72,14 +72,21 @@ def fields(V, own, arm="own"):
+     return off, F
+ 
+ 
+-def lay(walks, H_, i0, j0, W, H, cell, arm):
+-    """walks: as write_cloud has them just before it writes; H_: every dot's height as it is written today, m -> (every dot's height instead, what planes() wants, the line of the log)"""
+-    t0 = time.time(); P, own, V, Y, at, sq = [], [], [], [], [], []; first = []; bare = "groundparts" in os.environ.get("TUNE_OLD", "").replace(",", " ").split()
+-    for q, w in enumerate(walks):      # a walk, and the part of it that nothing tied to the others, by itself (surfaces.py loose_apart)
++def parts(walks, i0, j0, W, H, cell):
++    """Each walk, and the part of it that nothing tied to the others by itself (surfaces.py loose_apart) -> by part: (walk, its dots), which walk, its ground on the squares (the middle of its own dots of ground there, m, nan where none), its dots' heights, their places on the
++    squares' middles and on their edges; and by walk, the first of its dots among all"""
++    P, own, V, Y, at, sq = [], [], [], [], [], []; first = []; bare = "groundparts" in os.environ.get("TUNE_OLD", "").replace(",", " ").split()
++    for q, w in enumerate(walks):
+         n = len(w["e"]); first.append(sum(len(x["e"]) for x in walks[:q])); lp = w.get("loose_pics", ()); m = np.isin(np.asarray(w["pic"]), lp) if n and len(lp) and not bare else np.zeros(n, bool)
+         for k in (~m, m) if 0 < m.sum() < n else (np.ones(n, bool),) if n else ():
+             r = np.flatnonzero(k); e, no = (np.asarray(w[x], float)[r] / cell - z for x, z in (("e", i0), ("n", j0))); y = np.asarray(w["h"], float)[r] + np.asarray(w["gy"], float)[r]; c, o = np.floor(e).astype(np.int64), np.floor(no).astype(np.int64); g = np.flatnonzero((np.asarray(w["used"])[r] == 1) & (c >= 0) & (o >= 0) & (c < W) & (o < H) & np.isfinite(y)); key = o[g] * W + c[g]; s = np.lexsort((y[g], key)); u, st, nn = np.unique(key[s], return_index=True, return_counts=True); v = np.full(H * W, np.nan); v[u] = (y[g][s][st + (nn - 1) // 2] + y[g][s][st + nn // 2]) / 2
+             P.append((q, r)); own.append(q); V.append(v.reshape(H, W)); Y.append(y); at.append((no - .5, e - .5)); sq.append((e, no))
++    return P, own, V, Y, at, sq, first
++
++
++def lay(walks, H_, i0, j0, W, H, cell, arm):
++    """walks: as write_cloud has them just before it writes; H_: every dot's height as it is written today, m -> (every dot's height instead, what planes() wants, the line of the log)"""
++    t0 = time.time(); P, own, V, Y, at, sq, first = parts(walks, i0, j0, W, H, cell)
+     U = np.concatenate([np.asarray(w["used"]) for w in walks]); ground = U == 1
+     if not P or not ground.any():
+         raise ValueError("no dot of ground in it")
+diff --git a/scan/tools/surfaces.py b/scan/tools/surfaces.py
+index 5c333a06..90f7111d 100644
+--- a/scan/tools/surfaces.py
++++ b/scan/tools/surfaces.py
+@@ -364,6 +364,10 @@ PINES = __import__("pine_trail").Watch() if "pines" in STUDY else __import__("wa
+ #   ground-even   a ground dot of the 3D file that lies UNDER another look's ground is doubted from every side, as one lying over it always was (asked.py hides(), ground_even.py; docs/TWIN-TUNING.md 6.129; way back in TUNE_OLD: groundeven). It sets the share
+ #                 of ground dots and with it which one of a 3 in cube is kept; no wall's, plant's or unused dot is asked otherwise, and no other file changes. Needs asked-share. hdr.even in mapcloud.bin says it was on
+ #   even-why      a print beside it or without it: each walk left out says whether the dots so doubted are really low (the same); the map is the same
++#   ask-heights   each dot is asked of the other walks' looks at the height THOSE walks would have it at, not at its own walk's: one number a walk, and for ground dots the slow difference, told from the ground the walks share before any share is known (ask_heights.py;
++#                 docs/TWIN-TUNING.md 6.130; way back in TUNE_OLD: askheights). =one: the one number alone; =all: the slow difference for every dot. It sets the share and with it which one of a 3 in cube is kept; no dot is dropped or moved and no other file changes. Needs
++#                 asked-share. hdr.askedAt in mapcloud.bin says it was on
++#   heights-why   a print beside it or without it: each walk left out of shares and heights says whether the dots are there and whether the share tells it (the same); the map is the same
+ #   own-line      how strongly the 3D view draws a dot of ground or built: as today, but small and faint too where a better place stands on its own line of sight (own_line.py; docs/TWIN-TUNING.md 6.115; way back in TUNE_OLD: ownline). One byte a dot more at the end of
+ #                 mapcloud.bin, hdr.line; no dot is dropped, moved or renamed and no other file changes. Needs asked-share
+ #   dot-from      WHICH PHOTO EACH DOT IS FROM (fill_learnt.py dots_from; docs/TWIN-TUNING.md 6.119 (7), (14)): whether the judges' bars asked that photo, whether the depth was filled, and where a raw cell stood from its camera, in a file of its own, dot-from.npz, for
+@@ -374,6 +378,8 @@ LOOK_WORDS = {"solid-seen", "solid-seen-squares", "tree-by-look", "roof-by-look"
+ WITNESS_M = 1.0        # (loose-built) a walk that may be farther out of place than this (m) is no witness either: near what it saw there is always something
+ WHOLE_LOOK = 0.25      # (solid-seen, 2026-12-25) a whole lidar building is seen through only where this share of it was looked at: a glance under a standing house's eaves is no word on the house
+ LOOSE_OF = []          # (loose-built) by walk on the map: how far out of place it may be, m; 0 a walk in place
++HIGH_WORDS = {w_ for w_ in STUDY if w_ == "heights-why" or w_.split("=")[0] == "ask-heights"}      # the dots asked at the heights the walks stand at (ask_heights.py; docs/TWIN-TUNING.md 6.130): off
++HIGH_ARM = __import__("ask_heights").arm_of(STUDY) if HIGH_WORDS else None      # (a word it does not know stops here)
+ EVEN_WORDS = {"ground-even", "even-why"} & STUDY      # ground dots asked alike from over and under (asked.py, ground_even.py; docs/TWIN-TUNING.md 6.129): off
+ CEIL_WORDS = {"ceil-agree", "ceil-asked"}      # what a ceiling is asked of the walks themselves (square_looks.py; docs/TWIN-TUNING.md 6.101): off
+ DECK_WORDS = {"deck-under", "deck-under-cells"}      # the boards under a ceiling told as well (docs/TWIN-TUNING.md 6.104): off
+@@ -1285,23 +1291,34 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
+             S_ = np.concatenate([np.array([w["spell"].get(int(p_), -1) for p_ in np.unique(w["pic"])], np.int64)[np.unique(w["pic"], return_inverse=True)[1].ravel()] if "spell" in w and len(w["e"]) else np.full(len(w["e"]), -1, np.int64) for w in walks])
+             real_ = np.flatnonzero(U_ != 4); looks_ = [w.get("ask") or [] for w in walks]; gk_ = np.where(K_ == 6, 2, np.where(K_ == 2, 3, np.where(U_ == 1, 0, np.where(U_ >= 2, 1, 4))))      # (4: put on the lidar along a photo's line, no depth of its own)
+             gr_ = np.isin(U_[real_], (1,)) & ~np.isin(K_[real_], ASK.NO_GROUND) if EVEN_WORDS else None; alike_ = gr_ if "ground-even" in STUDY else None
++            PA_, CA_, up_ = P_[real_], C_[real_], {}      # (ask-heights: put down to one height, and how much higher each walk would have them)
++            if HIGH_WORDS:
++                try:
++                    import ask_heights as ASKH
++                    stand_ = ASKH.Heights(walks, i0, j0, W, H, CELL)
++                    if "heights-why" in STUDY:
++                        ASKH.why(stand_, PA_, CA_, Q_[real_], S_[real_], looks_, gk_[real_], real_, STUDY_SAID.append)
++                    if HIGH_ARM:
++                        PA_, CA_, hi_, said_ = stand_.asked(PA_, CA_, real_, HIGH_ARM); up_ = dict(up=hi_); STUDY_SAID.append(said_)
++                except Exception as e_:      # (then they are asked as without the words)
++                    STUDY_SAID.append(f"THE HEIGHTS THE WALKS STAND AT (built things for the fused model): NOT DONE, the dots are asked as without it ({type(e_).__name__}: {str(e_)[:160]}).")
+             if "asked" in STUDY:
+-                ASK.judge(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append, **({} if alike_ is None else dict(ground=alike_)))
++                ASK.judge(PA_, CA_, Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], STUDY_SAID.append, **({} if alike_ is None else dict(ground=alike_)), **up_)
+             if "even-why" in STUDY:
+                 try:
+                     import ground_even as EVEN
+-                    EVEN.left_out(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gr_, STUDY_SAID.append)
++                    EVEN.left_out(PA_, CA_, Q_[real_], S_[real_], looks_, gr_, STUDY_SAID.append, **up_)
+                 except Exception as e_:      # (a print that fails takes nothing of the map with it)
+                     STUDY_SAID.append(f"THE NEWLY DOUBTED GROUND DOTS (built things for the fused model): not done ({type(e_).__name__}: {str(e_)[:160]}).")
+             if "asked-far" in STUDY:      # each walk left out in turn: is something there, or is it clear for 2 ft round? (6.103: a print; the heights asked about are the walk's own metres, the cameras' are its size's)
+                 t_far = time.time(); say_far = lambda v_: STUDY_SAID.append("ASKED-FAR " + v_.strip())  # noqa: E731      (tune-make.sh lets through the lines that say so)
+                 try:
+-                    ASK.judge_far(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], say_far)
++                    ASK.judge_far(PA_, CA_, Q_[real_], S_[real_], looks_, gk_[real_], ["ground", "built", "trees", "low plants", "the rest"], say_far, **up_)
+                 except Exception as e_:      # (a print that fails takes nothing of the map with it)
+                     say_far(f"not done ({type(e_).__name__}: {str(e_)[:160]}).")
+                 say_far("EACH WALK'S SIZE on the map: " + ", ".join(f"{q + 1}: {w.get('asc', 1.0):.3f}{' OVER 1% OFF' if abs(w.get('asc', 1.0) - 1) > .01 else ''}" for q, w in enumerate(walks)) + f". {time.time() - t_far:.0f} s.")
+             if {"asked-share", "asked-apply"} & STUDY:      # (asked-share: how well each is borne out, and nothing moved)
+-                t_ask = time.time(); R_ = ASK.ask(P_[real_], C_[real_], Q_[real_], S_[real_], looks_, **({} if alike_ is None else dict(ground=alike_))); sh_a = ASK.share(R_)
++                t_ask = time.time(); R_ = ASK.ask(PA_, CA_, Q_[real_], S_[real_], looks_, **({} if alike_ is None else dict(ground=alike_)), **up_); sh_a = ASK.share(R_)
+                 if alike_ is not None:
+                     was_ = sh_a < .5; none_was = np.isnan(sh_a) & gr_; sh_a = np.where(gr_, ASK.evenly(R_), sh_a); new_f = (sh_a < .5) & ~was_
+                     STUDY_SAID.append(f"THE GROUND DOTS ASKED ALIKE FROM OVER AND UNDER (ground-even; 6.129; built things for the fused model), the 3D file alone: of {int(gr_.sum()):,} ground dots {int(new_f.sum()):,} more are doubted ({100 * new_f.sum() / max(1, gr_.sum()):.1f} in 100; {int((new_f & none_was).sum()):,} of them had nobody else's word), {int((was_ & gr_).sum()):,} were; none less; the asking took {time.time() - t_ask:.0f} s.")
+@@ -1437,6 +1454,8 @@ def write_cloud(path, g8, LK, i0, j0, W, H, Ps):
+         hdr["asked"] = True          # (v4: a byte a point more, the share of the other looks that agree, 0 to 200; 255 nobody else looked)
+     if SHARE_ is not None and "ground-even" in STUDY:
+         hdr["even"] = "ground-even"  # (so that whoever judges the dots knows how the ground's were asked, 6.129)
++    if SHARE_ is not None and up_:
++        hdr["askedAt"] = next(w_ for w_ in HIGH_WORDS if w_ != "heights-why")  # (and at which heights they all were, 6.130)
+     if LINE_ is not None:
+         hdr["line"] = True           # (a byte a dot after `asked`: 0 faint, 1 half way, 2 full, 3 as `asked` has it)
+     if own_ is not None:
+diff --git a/scan/tools/ask_heights.py b/scan/tools/ask_heights.py
+new file mode 100644
+index 00000000..77a84dff
+--- /dev/null
++++ b/scan/tools/ask_heights.py
+@@ -0,0 +1,232 @@
++#!/usr/bin/env python3
++"""
++THE DOTS ASKED AT THE HEIGHTS THE WALKS REALLY STAND AT (core session, 2027-01-02; docs/TWIN-TUNING.md 6.130, its bars written before any run). A study word of surfaces.py, OFF.
++
++asked.py puts each dot of the 3D view into the other walks' depth pictures at the height its OWN walk measured. Where a walk stands inches low as a whole its dots are refused by all the others, and it refuses theirs. Here the walks are set on one another by
++the ground they share before anything is asked (own_heights.py's reckoning, told once, from the dots as they stand before any share is known): a dot is looked for in each walk's pictures at the height THAT walk would have it at. No picture is bent, no dot is
++dropped, moved or renamed, no height written: only the share changes, and with it which dot of a 3 in cube is kept. No lidar and no twin has a say.
++
++  ask-heights          every dot by one number a walk, and the GROUND dots by their walk's slow difference from the others as well
++  ask-heights=one      its rival: the one number alone                          ask-heights=all      and the slow difference for every dot
++  heights-why          a print, and the map is the same: each walk left out of the shares AND of the heights says whether the dots are there, and whether the share tells it
++Turned back by TUNE_OLD `askheights`, as every study word.
++
++  python -I scan/tools/ask_heights.py beside <A>=<its folder> <B>=<its folder> [--twin clean.npz twin-map.json]      A made without the word, B with it and all else the same
++  python -I scan/tools/ask_heights.py --selftest                                                                         on drawn yards (ask_heights_yard.py)
++"""
++import os
++import sys
++import time
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np  # noqa: E402
++from scipy import ndimage  # noqa: E402
++
++import asked as ASK  # noqa: E402
++import own_heights as OWNH  # noqa: E402
++
++TAG, IN = "built things for the fused model", .0254      # (tune-make.sh lets lines with these words through)
++ARMS = {"ask-heights": "ground", "ask-heights=one": "one", "ask-heights=all": "all"}
++PRINTED = ("today", "one", "ground", "all", "wrong")      # the arms of the print; wrong: each walk given the NEXT one's heights, the null
++TILE = 12 * .3048                                         # m: a place, for the chance
++UNREAD = "1798409126535"                                  # the walk kept unread: no file that holds it is read here
++
++
++def arm_of(study):
++    """The arm asked for, or None. A word it does not know stops the making, or a map made as today would be read as a trial"""
++    w = sorted(w for w in study if w.split("=")[0] == "ask-heights")
++    if len(w) > 1 or w and w[0] not in ARMS:
++        raise SystemExit(f"Error: {' '.join(w)}: one of {', '.join(ARMS)}")
++    return ARMS[w[0]] if w else None
++
++
++def tied(V):
++    """Which parts can be set on one another: the largest set (by how many parts it has, then by its squares) in which each shares LEAST squares or more with those before it"""
++    on, left, best = [np.isfinite(v) for v in V], set(range(len(V))), ((0, 0), [])
++    while left:
++        a = max(left, key=lambda i: on[i].sum()); left.discard(a); set_, C = [a], on[a].copy()
++        while left and (on[i := max(left, key=lambda i: int((on[i] & C).sum()))] & C).sum() >= OWNH.LEAST:
++            left.discard(i); set_.append(i); C |= on[i]
++        best = max(best, ((len(set_), int(C.sum())), sorted(set_)))
++    return np.isin(np.arange(len(V)), best[1])
++
++
++class Heights:
++    """How high each walk stands, by the ground it shares with the others. The zero is the middle of the walks told, so a walk that shares too little ground to be told (LEAST squares) is asked as today"""
++    def __init__(s, walks, i0, j0, W, H, cell):
++        s.p, s.own, s.V, _, at, _, first = OWNH.parts(walks, i0, j0, W, H, cell); s.W, s.n = len(walks), sum(len(w["e"]) for w in walks); s.main = {}; s.part, s.at = np.zeros(s.n, np.int64), np.zeros((2, s.n))
++        for k, (q, r) in enumerate(s.p):
++            s.main.setdefault(q, k); s.part[first[q] + r] = k; s.at[:, first[q] + r] = at[k]
++        s.ground = np.concatenate([np.asarray(w["used"]) for w in walks]) == 1
++
++    def told(s, arm, leave=None):
++        """-> each part's one number, m, and its slow difference on the squares (None: not asked for); leave: a walk whose ground has no say"""
++        off, F, t = np.zeros(len(s.p)), [None] * len(s.p), np.zeros(len(s.p), bool); k = [i for i, q in enumerate(s.own) if q != leave]
++        if arm == "today" or len(k) < 2:
++            return off, F, t
++        own = [s.own[i] for i in k]; o, f = OWNH.fields([s.V[i] for i in k], own, "one" if arm == "one" else "own"); ok = tied([s.V[i] for i in k]); m = [z for z in range(len(k)) if ok[z] and own.index(own[z]) == z]
++        if len(m) < 2:
++            return off, F, t
++        zero = np.median(o[m]); of = {own[z]: z for z in m}
++        for z, i in enumerate(k):      # (a part that shares too little goes with its walk; a walk that does stays as it is)
++            a = z if ok[z] else of.get(own[z]); t[i] = ok[z]
++            if a is not None:
++                off[i], F[i] = o[a] - zero, None if arm == "one" or not ok[z] else f[z]
++        if arm == "wrong":
++            w = [k[z] for z in m]; a = [(off[i], F[i]) for i in w]
++            for i, (x, y) in zip(w, a[1:] + a[:1]):
++                off[i], F[i] = x, y
++        return off, F, t
++
++    def on(s, h, arm, rows):
++        """-> by how much each of these dots stands too high in its own walk, m, and how much higher than that each walk would have it (a row a walk): for a dot put down by the first, asked.py's `up`"""
++        off, F, _ = h; at = s.at[:, rows]; slow = np.ones(len(rows), bool) if arm == "all" else s.ground[rows]; i = np.flatnonzero(slow); up = np.zeros((s.W, len(rows)), np.float32); by = np.zeros(len(rows)); pt = s.part[rows]
++        for k in range(len(s.p)):
++            main = s.main[s.own[k]] == k; m = i if main else i[pt[i] == k]; v = np.full(len(rows), off[k])
++            if F[k] is not None and len(m):
++                v[m] += ndimage.map_coordinates(F[k], at[:, m], order=1, mode="nearest")
++            if main:
++                up[s.own[k]] = v
++            by = np.where(pt == k, v, by)
++        return by, up
++
++    def pair(s, q, rows):
++        """How high each of these dots' own walk stands over walk q where the dot lies, by the ground those two alone share: for a dot of ground with the slow difference between the two, for any other the one number. nan where they share too little, or for a dot of ground none within 4 ft"""
++        out = np.full(len(rows), np.nan); pt, at, V = s.part[rows], s.at[:, rows], s.V[s.main[q]]
++        for k in np.unique(pt):
++            d = s.V[k] - V; has = np.isfinite(d)
++            if s.own[k] == q or has.sum() < OWNH.LEAST:
++                continue
++            o = np.median(d[has]); d = np.where(has, d - o, 0.); F = OWNH.slow(d, np.where(has, 1 / (1 + ((d - OWNH.slow(d, has * 1.)) / OWNH.GIVE) ** 2) ** 2, 0.)); F[ndimage.distance_transform_edt(~has) > OWNH.WIDE] = np.nan
++            m = np.flatnonzero(pt == k); g = m[s.ground[rows[m]]]; out[m] = o; out[g] += ndimage.map_coordinates(np.nan_to_num(F), at[:, g], order=1, mode="nearest"); c, e = (np.clip(np.round(at[z][g]), 0, n - 1).astype(np.int64) for z, n in ((0, V.shape[0]), (1, V.shape[1]))); out[g[np.isnan(F[c, e])]] = np.nan
++        return out
++
++    def asked(s, P, C, rows, arm):
++        """What surfaces.py asks with: the dots and their cameras put down to one height, and each walk's own over it, and the line of the log"""
++        t0 = time.time(); h = s.told(arm); by, up = s.on(h, arm, rows); d = np.c_[np.zeros((len(rows), 2)), by]; x = lambda v: f"{v / IN:+.1f}"; sl = np.concatenate([np.abs(f[np.isfinite(v)]) for f, v in zip(h[1], s.V) if f is not None] or [np.zeros(1)])  # noqa: E731
++        each = ", ".join(f"{s.own[k] + 1}{'' if s.main[s.own[k]] == k else ', its untied part'} {x(h[0][k])}{'' if h[2][k] else ' (shares too little ground)'}" for k in range(len(s.p)))
++        return P - d, C - d, up, f"THE DOTS ASKED AT THE HEIGHTS THE WALKS STAND AT (ask-heights, {arm}; 6.130; {TAG}), the 3D file's shares alone: each walk over the middle one, in, by the map's order: {each}; the slow difference {' / '.join(f'{v / IN:.1f}' for v in np.percentile(sl, (50, 80, 95)))} at 50 / 80 / 95 of its squares{' (not asked for)' if arm == 'one' else ''}. No dot moved. {time.time() - t0:.1f} s."
++
++
++# ---------------------------------------------------------------- heights-why: each walk left out of the shares and of the heights
++
++def auc(H):
++    """H (.., 2, 201): dots not there and there, by their share -> of one that is there and one that is not, how often the one there has the higher share, in 100 (50: no better than a coin)"""
++    no, yes = H[..., 0, :], H[..., 1, :]; below = np.cumsum(no, -1) - no / 2; a, b = no.sum(-1), yes.sum(-1); return np.where((a > 0) & (b > 0), 100 * (yes * below).sum(-1) / np.maximum(a * b, 1e-9), np.nan)
++
++
++def gathered(S, P, C, walk, spell, looks, kind, rows, arms=PRINTED, most=240000):
++    """-> a row a time a walk left out looked at a dot of the others from under 13 ft, WHATEVER the arm (the same rows for all): the judge, the dot's own walk, its kind, its place, IS IT REALLY SOMETHING (1, 0); and by arm whether it is there at the height the arm has it at, and its share
++    by the rest (0 to 200, 255 nobody). The judge has no say in the heights of the rest. It is set on them by ONE number, the middle of what its own ground differs from theirs by, told alike in every arm; its slow wander is left as it is.
++    Really something: the judge has a surface there when the dot's own walk, and it alone, is set on the judge by the ground those two share (pair()). No arm has a say in that, so a walk put at a wrong height is not "rightly doubted" for it"""
++    i = np.sort(np.random.default_rng(1).choice(len(P), min(len(P), most), replace=False)); P, C, walk, spell, kind, rows = P[i], C[i], walk[i], spell[i], kind[i], rows[i]; R = ASK.ask(P, C, walk, spell, looks, by=True); near = (R["nyes"] + R["nno"]) > 0; del R; place = np.unique(np.floor(P[:, :2] / TILE) @ [1e6, 1.], return_inverse=True)[1].ravel(); out = []
++    for q in range(len(looks)):
++        j = np.flatnonzero(near[q] & (walk != q))
++        if q not in S.main or len(j) < 200:
++            continue
++        V = S.V[S.main[q]]; own = S.pair(q, rows[j]); ok = np.isfinite(own); D = np.c_[np.zeros((len(j), 2)), np.nan_to_num(own)]; R = ASK.ask(P[j] - D, C[j] - D, walk[j], spell[j], [p if k == q else [] for k, p in enumerate(looks)], by=True)
++        y, no = R["nyes"][q], R["nno"][q]; ok &= y + no >= .5; real, T, A = y > no, [], []
++        for arm in arms:
++            h = S.told(arm, leave=q); by, up = S.on(h, arm, rows[j]); M = OWNH.middle(np.stack([S.V[k] - h[0][k] - (0 if h[1][k] is None else h[1][k]) for k in range(len(S.p)) if S.own[k] != q])); d = (V - M)[np.isfinite(V) & np.isfinite(M)]
++            if len(d) < OWNH.LEAST:
++                break
++            up[q] = np.median(d); D = np.c_[np.zeros((len(j), 2)), by]; R = ASK.ask(P[j] - D, C[j] - D, walk[j], spell[j], looks, by=True, up=up); y, no = R["nyes"][q], R["nno"][q]; ok &= y + no >= .5; sh = ASK.share({k: R[k].sum(0) - R[k][q] for k in ("yes", "through", "short")})
++            T.append(y > no); A.append(np.where(np.isnan(sh), 255, np.round(np.nan_to_num(sh) * 200)))
++        if len(T) == len(arms):
++            out.append(np.c_[np.full(len(j), q), walk[j], kind[j], place[j], real, np.stack(T, 1), np.stack(A, 1)][ok].astype(np.int32))
++    return np.concatenate(out) if out else np.zeros((0, 5 + 2 * len(arms)), np.int32)
++
++
++def weigh(X, arms, z, times=400, seed=1):
++    """Of the rows of one kind: by arm how many of the dots are there at its heights, and how well the share tells which are really something (auc, by judge, by how many it judged; the same dots and the same word on each for every arm), in 100; and each arm's gain over the first, and over the second, with the range 90 of 100 draws of the places give -> {arm: dict(there, tell, n, d_there (gain, low, high), d_tell, o_there, o_tell, ..)}"""
++    n = len(arms); X = X[X[:, 2] == z]
++    if len(X) < 500:
++        return {}
++    Q, q = np.unique(X[:, 0], return_inverse=True); U, t = np.unique(X[:, 3], return_inverse=True); q, t = q.ravel(), t.ravel(); G = np.zeros((n, len(U), len(Q), 2, 202), np.float32)
++    for a in range(n):
++        G[a] = np.bincount((((t * len(Q) + q) * 2 + X[:, 4]) * 202) + np.where(X[:, 5 + n + a] == 255, 201, X[:, 5 + n + a]), minlength=G[a].size).reshape(G[a].shape)
++    w = np.random.default_rng(seed).multinomial(len(U), np.full(len(U), 1 / len(U)), times).astype(np.float32); w = np.concatenate([np.ones((1, len(U)), np.float32), w])
++    there = np.stack([np.bincount(t, X[:, 5 + a], len(U)) for a in range(n)]); m = w @ np.bincount(t, minlength=len(U))
++    def of(a):  # noqa: E306
++        g = (w @ G[a].reshape(len(U), -1)).reshape(-1, len(Q), 2, 202); v = auc(g[..., :201]); k = np.isfinite(v) * g[..., :201].sum((2, 3)); return 100 * (w @ there[a]) / np.maximum(m, 1), np.nansum(np.nan_to_num(v) * k, 1) / np.maximum(k.sum(1), 1)
++    T = [of(a) for a in range(n)]; r = lambda d: (float(d[0]), *(float(v) for v in np.percentile(d[1:], (5, 95)))); out = {}  # noqa: E731
++    for a, nm in enumerate(arms):
++        sh, th = X[:, 5 + n + a], X[:, 4] > 0; f = lambda m: 100 * float(th[m].mean()) if m.sum() >= 100 else np.nan  # noqa: E731
++        out[nm] = dict(n=len(X), there=float(T[a][0][0]), tell=float(T[a][1][0]), d_there=r(T[a][0] - T[0][0]), d_tell=r(T[a][1] - T[0][1]), o_there=r(T[a][0] - T[1][0]), o_tell=r(T[a][1] - T[1][1]), bold=f((sh >= 100) & (sh <= 200)), faint=f(sh < 50))
++    return out
++
++
++def by_walk(X, arms, kinds, least=400):
++    """Of each walk's own dots of these kinds, how many are there for the walks left out, by arm, in 100: a height that is right for a walk's ground and wrong for its things shows here -> {walk: (how many, [by arm])}"""
++    k = np.isin(X[:, 2], kinds); return {int(w): (int(m.sum()), [100 * float(X[m, 5 + a].mean()) for a in range(len(arms))]) for w in np.unique(X[k, 1]) if (m := k & (X[:, 1] == w)).sum() >= least}
++
++
++KINDS = ("ground", "built", "trees", "low plants", "the rest")
++# the bars of 6.130 (4), points in 100: S1, S2 what the lot with low walks must gain and what the other may lose; S4 what things may lose; S5 how far off a walk stands to be asked by itself, in, what its things may lose, what any walk's may, and how many looks; S6 what the slow difference may cost beside the one number
++RISE, MARKS, LOSE, THINGS, FAR_OFF, SAME, ANY, ROWS, BESIDE = 1., 3., .5, 1.5, 4., 1., 5., 1000, 1.
++word = lambda ok, told=True: "NOT TOLD" if not told else "HOLDS" if ok else "FAILS"  # noqa: E731
++
++
++def why(S, P, C, walk, spell, looks, kind, rows, say, arms=PRINTED, most=240000):
++    """heights-why: the bars S1 to S6 of 6.130, on the dots as today's map has them -> {bar: word}, and the numbers"""
++    t0 = time.time(); X = gathered(S, P, C, walk, spell, looks, kind, rows, arms, most); G = [weigh(X, arms, z) for z in range(len(KINDS))]; W = {}; lot = lambda nm: f"THE HEIGHTS THE WALKS STAND AT{nm} ({TAG}; 6.130)"; g = G[0]; d = lambda v: f"{v[0]:+.1f} ({v[1]:+.1f} to {v[2]:+.1f})"  # noqa: E731
++    if not g:
++        say(f"{lot(', BY A WALK LEFT OUT')}: too few looks at ground to tell."); return {k: "NOT TOLD" for k in ("S1", "S2", "S3", "S4", "S5", "S6")}, {}
++    a, o, x = (g[k] for k in ("ground", "one", "wrong")); n = g["today"]["n"]; told = n >= 5000
++    W["S1"], W["S1 no worse"] = word(a["d_there"][0] >= RISE and a["d_there"][1] > 0, told), word(a["d_there"][0] >= -LOSE, told); W["S2"], W["S2 no worse"] = word(a["d_tell"][0] >= MARKS and a["d_tell"][1] > 0, told), word(a["d_tell"][0] >= -LOSE, told)
++    W["S3"] = word(x["d_there"][0] < 0 and x["d_tell"][2] < 0, told); W["S6"] = word(min(a["o_there"][0], a["o_tell"][0] + BESIDE) >= 0 and a["o_there"][1] > 0, told)
++    say(f"{lot(', BY A WALK LEFT OUT')}: {len(X):,} times one of the others' dots was looked at from under 13 ft, the same for every arm; the walk left out has no say in their heights nor in their shares. In brackets what 90 of 100 draws of the 12 ft places give. S1 GROUND DOTS THERE, {n:,}: asked as today {g['today']['there']:.1f} in 100; gain by "
++        + "; ".join(f"{k} {d(g[k]['d_there'])}" for k in arms[1:]) + f". The form is `ground` (must on the lot with low walks: {RISE:.0f} more, the range over 0: {W['S1']}; on the other no more than {LOSE} fewer: {W['S1 no worse']}).")
++    say(f"{lot(', 2')}: S2 THE SHARE TELLS GROUND THAT IS SOMETHING FROM GROUND THAT IS NOT, of one of each how often it has the higher share (50 a coin), the same word on each dot for every arm: today {g['today']['tell']:.1f}; gain by " + "; ".join(f"{k} {d(g[k]['d_tell'])}" for k in arms[1:]) + f" (must: {MARKS:.0f} more, the range over 0: {W['S2']}; on the other lot no more than {LOSE} fewer: {W['S2 no worse']}). "
++        f"Really something, of those drawn by half or more, and by under a quarter: " + "; ".join(f"{k} {g[k]['bold']:.0f} and {g[k]['faint']:.0f}" for k in arms) + ".")
++    say(f"{lot(', 3')}: S3 THE NULL, each walk given the next one's heights, must lose in both: {W['S3']}" + ("" if W["S3"] == "HOLDS" else ": THIS PRINT CANNOT SEE A WRONG HEIGHT ON THIS LOT, and nothing of it is read") + f". S6 IS THE SLOW DIFFERENCE WORTH IT: the form over the one number alone: there {d(a['o_there'])}, told {d(a['o_tell'])} (must: more there, the range over 0, and told no more than {BESIDE:.0f} less): {W['S6']}.")
++    bits, bad, some = [], [], False
++    for z in (1, 2, 3):
++        if G[z] and G[z]["today"]["n"] >= ROWS:
++            t, v = G[z]["today"], G[z]["ground"]; some = True; bad += [KINDS[z]] * (min(v["d_there"][0], v["d_tell"][0]) < -THINGS); bits.append(f"{KINDS[z]}, {t['n']:,}: there {t['there']:.1f}, {d(v['d_there'])}, `all` {d(G[z]['all']['d_there'])}; told {t['tell']:.1f}, {d(v['d_tell'])}, `all` {d(G[z]['all']['d_tell'])}")
++    W["S4"] = word(not bad, some); say(f"{lot(', 4')}: S4 THINGS NO WORSE, by the form, and by the slow difference for them too (`all`): " + ("; ".join(bits) or "too few") + f" (must: none of these {THINGS} fewer): {W['S4']}{' (' + ', '.join(bad) + ')' if bad else ''}.")
++    B, off = by_walk(X, arms, (1, 2)), S.told("ground"); i = arms.index("ground"); num = {q + 1: off[0][k] / IN for q, k in S.main.items()}; loss = {w + 1: v[i] - v[0] for w, (m, v) in B.items() if m >= ROWS}; low = [w for w in loss if abs(num[w]) >= FAR_OFF]; sunk = [w for w in loss if loss[w] < -ANY or w in low and loss[w] < -SAME]
++    W["S5"] = word(not sunk, len(loss) > 1); N = dict(ground=g, things=G[1:4], walks=B, number=num, low=low, sunk=sunk)
++    say(f"{lot(', 5')}: S5 NO WALK'S THINGS PUT WRONG BY ITS GROUND: by walk in the map's order its one number, in, and of its built and tree dots how many are there for the others, today and by the form: " + "; ".join(f"{w + 1}: {num[w + 1]:+.1f}, {v[0]:.0f} {v[i]:.0f}{'' if m >= ROWS else ' (too few)'}" for w, (m, v) in B.items())
++        + f" (must: a walk {FAR_OFF:.0f} in off or more loses no more than {SAME:.0f}, any other {ANY:.0f}; {len(low)} so far off could be asked): {W['S5']}{' (walk ' + ', '.join(map(str, sunk)) + ')' if sunk else ''}. {time.time() - t0:.0f} s.")
++    return W, N
++
++
++# ---------------------------------------------------------------- two maps, without the word and with it
++
++def read(path):
++    GE = __import__("ground_even"); D = GE.read(path); H = OWNH.cloud(path)[0]; return dict(D, asked=H.get("askedAt", ""), header=H)
++
++
++def beside(a, b, twin=None, say=print):
++    """Two maps' folders, made alike but for the word -> {bar: word}: S0 that nothing else moved, S7 cover, S8 off the twin"""
++    OJ, GE, TD = __import__("own_ground_judge"), __import__("ground_even"), __import__("tune_dots"); (na, da), (nb, db) = a, b; A, B = (read(os.path.join(d, "mapcloud.bin")) for d in (da, db)); W = {}
++    if A["asked"] or B["asked"] not in ARMS or A["even"] != B["even"]:
++        raise SystemExit(f"{na} must be made without ask-heights and {nb} with it, and both or neither with ground-even: NOTHING READ")
++    if any(n == UNREAD for D in (A, B) for n, _ in D["walks"]):
++        raise SystemExit("a file holds the walk kept unread: NOTHING READ")
++    bad = [x for x in OJ.same(da, db) if x != "mapcloud.bin"] + [f"the 3D file's {k}" for k in ("n", "grid", "heights", "under", "kinds", "vox") if A["header"].get(k) != B["header"].get(k)]; W["S0"] = word(not bad)
++    say(f"THE DOTS ASKED AT THE HEIGHTS THE WALKS STAND AT (docs/TWIN-TUNING.md 6.130): {nb} ({B['asked']}) beside {na}, made without. S0 NOTHING ELSE MOVED: the other files, and how many dots the 3D file has: what differs: {', '.join(map(str, bad[:8])) or 'nothing'} ({OJ.held_files(da, db)}): {W['S0']}.")
++    F, G = GE.of_file(A), GE.of_file(B); W["S7"] = word(G["bold"] >= GE.COVER * F["bold"] and G["sure"] >= GE.COVER * F["sure"]); say(f"  S7 COVER: ground dots doubted {F['faint']:.1f}% -> {G['faint']:.1f}%; square feet with one drawn whole {F['bold']:,} -> {G['bold']:,}, and with one that half or more of the looks bear out {F['sure']:,} -> {G['sure']:,} (must: {100 * GE.COVER:.0f}% or more of each): {W['S7']}.")
++    if twin:
++        import json
++        T, M = __import__("tune_clean").Clean(twin[0]), np.array(json.load(open(twin[1]))["M"], float).reshape(4, 4); p = lambda v: np.percentile(v, (50, 80, 95)) if len(v) >= 1000 else np.full(3, np.nan); t = lambda v: " / ".join(f"{x:.2f}" for x in v); L = []  # noqa: E731
++        for D in (A, B):
++            H = TD.held(T, M, D); L.append({z: (p(e[(w := ~(D["share"][r] < .5))]), p(e), int(w.sum())) for z, (r, e) in ((z, H[z][:2]) for z in ("ground", "walls"))})
++        for z, most in (("ground", GE.AT80), ("walls", .3)):
++            u = L[1][z][0] - L[0][z][0]; W[f"S8 {z}"] = word(u[1] <= most + 1e-9 and max(u[0], u[2]) <= max(most, GE.AT_ENDS) + 1e-9, np.isfinite(u).all())
++            say(f"  S8 OFF THE TWIN, {z}, the dots drawn whole, 50 / 80 / 95 in: {t(L[0][z][0])} ({L[0][z][2]:,}) -> {t(L[1][z][0])} ({L[1][z][2]:,}) (must: at 80 no more than {most} farther, {max(most, GE.AT_ENDS)} at 50 and 95): {W[f'S8 {z}']}. Every one {t(L[0][z][1])} -> {t(L[1][z][1])}.")
++    say(f"THE BARS OF 6.130 THIS PRINT CAN READ: {', '.join(f'{k} {v}' for k, v in W.items())}. S1 to S6 are in the making's log (THE HEIGHTS THE WALKS STAND AT); what follows is 6.130 (5)."); return W
++
++
++def main(a):
++    if "--selftest" in a:
++        __import__("ask_heights_yard").selftest(); print("ask_heights selftest: ok"); return
++    i = a.index("--twin") if "--twin" in a else len(a); m = [tuple(x.split("=", 1)) for x in a[1:i]]
++    if not a or a[0] != "beside" or len(m) != 2 or any(len(x) != 2 for x in m) or len(a) not in (i, i + 3):
++        raise SystemExit(__doc__)
++    sys.exit(1 if beside(*m, a[i + 1:] or None)["S0"] == "FAILS" else 0)
++
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff --git a/scan/tools/ask_heights_yard.py b/scan/tools/ask_heights_yard.py
+new file mode 100644
+index 00000000..e2fdee69
+--- /dev/null
++++ b/scan/tools/ask_heights_yard.py
+@@ -0,0 +1,127 @@
++#!/usr/bin/env python3
++"""
++DRAWN YARDS FOR ask_heights.py (core session, 2027-01-02; docs/TWIN-TUNING.md 6.130). Nothing of a lot is read.
++
++  python -I scan/tools/ask_heights_yard.py            the self-test: about a minute
++  python -I scan/tools/ask_heights_yard.py whole      and surfaces.py itself on its own self-test's drawn walks: the word off, on, and turned back
++"""
++import json
++import os
++import sys
++import tempfile
++
++import numpy as np
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import ask_heights as AH  # noqa: E402
++import asked as ASK  # noqa: E402
++import ground_even_yard as GY  # noqa: E402
++
++IN, FT = .0254, .3048
++
++
++def walks_of(X, things=None):
++    """The yard's dots as write_cloud has them: each walk's ground one number a square metre, each dot's height over it. things: dots that are built and not ground"""
++    O = []
++    for q in range(int(X[:, 6].max()) + 1):
++        m = X[:, 6] == q; p = X[m]; b = np.zeros(len(p), bool) if things is None else things[m]; k = np.floor(p[:, 0]) * 1000 + np.floor(p[:, 1]); u, inv = np.unique(k, return_inverse=True); g = np.array([np.median(p[inv.ravel() == i, 2]) for i in range(len(u))])[inv.ravel()] if len(p) else np.zeros(0)
++        O.append(dict(e=p[:, 0], n=p[:, 1], h=p[:, 2] - g, gy=g, used=np.where(b, 2, np.where(np.abs(p[:, 2] - g) <= .2, 1, 0)), pic=np.zeros(len(p), np.int64)))
++    return O
++
++
++def heights(X, things=None): return AH.Heights(walks_of(X, things), 0, 0, 30, 30, FT)  # noqa: E704
++
++
++def sink(X, looks, by):
++    """The same yard, each walk (dots, cameras and pictures) put down by so many m"""
++    X = X.copy(); w = X[:, 6].astype(int); X[:, 2] -= np.array(by)[w]; X[:, 5] -= np.array(by)[w]; L = []
++    for q, ks in enumerate(looks):
++        L.append([])
++        for k in ks:
++            V = k["V"].copy(); V[2, 3] -= by[q]; L[-1].append(k | dict(V=V))
++    return X, L
++
++
++def by_hand():
++    nan = np.nan; V = [np.full((20, 20), nan) for _ in range(4)]; V[0][:], V[1][:10], V[2][5:] = 0., -.3, .02; V[3][:, :1] = 5.; V[3][1:] = nan      # (the fourth shares one square)
++    assert AH.tied(V).tolist() == [True, True, True, False] and AH.tied([V[0][:1], V[3][:1]]).tolist() == [True, False]
++    assert AH.arm_of({"tops", "heights-why"}) is None and [AH.arm_of({w}) for w in AH.ARMS] == ["ground", "one", "all"]
++    for w in ({"ask-heights=x"}, {"ask-heights", "ask-heights=one"}):
++        try:
++            AH.arm_of(w); raise AssertionError(f"taken: {w}")
++        except SystemExit:
++            pass
++    H = np.zeros((1, 2, 201)); H[0, 0, 20], H[0, 1, 180] = 5, 7; assert AH.auc(H)[0] == 100; H[0, 0, 180] = 5; assert AH.auc(H)[0] == 75      # (half below, half a tie)
++
++
++def told(say):
++    """Three walks that share their ground, the second 10 in low, its untied part 40 in high, and a fourth far from all"""
++    r = np.random.default_rng(4); X = [np.c_[r.uniform(0, 6, (4000, 2)), r.normal(0, .01, 4000)] for _ in range(3)] + [np.c_[r.uniform(7.9, 8.6, (400, 2)), r.normal(-2, .01, 400)]]; X = [np.c_[x, np.zeros((len(x), 3)), np.full(len(x), q), np.zeros((len(x), 2))] for q, x in enumerate(X)]; X = np.concatenate(X); w = X[:, 6].astype(int); lone = (w == 1) & (X[:, 0] > 4); X[w == 1, 2] -= 10 * IN; X[lone, 2] += 50 * IN
++    O = walks_of(X); O[1] |= dict(pic=lone[w == 1].astype(np.int64), loose_pics=np.array([1])); O[1]["used"] = np.ones(len(O[1]["e"]), np.int64); S = AH.Heights(O, 0, 0, 30, 30, FT); off, F, t = S.told("ground"); got = dict(zip([(q, k == S.main[q]) for k, q in enumerate(S.own)], off / IN))
++    assert abs(got[(1, True)] + 10) < .5 and abs(got[(1, False)] - 40) < .5 and abs(got[(0, True)]) < .5 and got[(3, True)] == 0 and t.tolist() == [True] * 4 + [False], (got, t)      # (the fourth is asked as today: no number, no slow difference)
++    by, up = S.on((off, F, t), "ground", np.arange(len(X))); m = lone; assert np.abs(by[m] / IN - 40).max() < 2 and np.abs(up[1] / IN + 10).max() < 2 and not up[3].any() and np.allclose(up[w, np.arange(len(w))][~m], by[~m], atol=1e-6)      # (the part's dots by the part's number; that walk's pictures by the walk's)
++    w_ = S.told("wrong")[0] / IN; assert abs(w_[S.main[0]] + 10) < .5 and abs(w_[S.main[1]]) < .5 and S.told("today")[0].any() == np.False_; o = S.told("ground", leave=1)[0]; assert abs(o[S.main[0]] / IN) < .5 and o[S.main[1]] == 0
++    say("  each walk's own number, its untied part, a walk that shares no ground: " + ", ".join(f"{q + 1}{'' if a else ' part'} {v:+.1f}" for (q, a), v in got.items()))
++
++
++def selftest(say=print):
++    by_hand(); told(say); X, looks = GY.yard(seed=3, walks=5, pics=24); n = len(X); g = np.ones(n, bool); w, s = X[:, 6].astype(int), X[:, 7].astype(int); by = np.array([.3, 0, -.12, 0, .05]); Z, L = sink(X, looks, by); off = -by
++    # THE ASKING AT HEIGHTS IS THE ASKING OF WALKS THAT STAND LEVEL: put down by known numbers and asked at them, every vote is as if none had been put down; and a walk's wrong height is as good as a wrong height
++    d = np.c_[np.zeros((n, 2)), off[w]]; up = np.repeat(off[:, None], n, 1); A, B = ASK.ask(X[:, :3], X[:, 3:6], w, s, looks, ground=g), ASK.ask(Z[:, :3] - d, Z[:, 3:6] - d, w, s, L, ground=g, up=up); T = ASK.ask(Z[:, :3], Z[:, 3:6], w, s, L, ground=g); far = {k: float(np.mean(np.abs(A[k] - B[k]) > 1e-2)) for k in A if k != "move"}; assert max(far.values()) < 2e-3 and np.mean(np.abs(A["yes"] - T["yes"]) > 1e-2) > .2, far
++    N = ASK.ask(Z[:, :3], Z[:, 3:6], w, s, L, ground=g, up=np.zeros((5, n))); assert all(np.array_equal(N[k], T[k]) for k in T), "no height, and every vote is today's to the last bit"
++    # a walk left out says it: one of five 9 in low; and none low
++    W = {}; things = (X[:, 0] > 6.5) & (X[:, 1] > 3); kind = things * 1; rows = np.arange(n)
++    for nm, by in (("one walk 9 in low", [9 * IN, 0, 0, 0, 0]), ("all level", [0.] * 5)):
++        Z, L = sink(X, looks, by); S = heights(Z, things); M = []; W[nm] = AH.why(S, Z[:, :3], Z[:, 3:6], w, s, L, kind, rows, M.append); assert len(M) == 5 and max(map(len, M)) < 880 and all(AH.TAG in x for x in M), list(map(len, M)); [say("  " + x) for x in M * (nm != "all level")]; say(f"  {nm}: {W[nm][0]}")
++    (a, p), (b, q) = W.values(); assert a["S1 no worse"] == a["S2"] == a["S3"] == a["S4"] == "HOLDS" and abs(p["number"][1] + 9) < 2 and p["low"] == [1] and a["S5"] == "HOLDS" and b["S2"] == "FAILS" and b["S1 no worse"] == b["S2 no worse"] == "HOLDS" and b["S6"] == "FAILS", W
++    # its things put wrong by its ground: the ground's dots alone lie 9 in low, the pictures and the things as they were
++    Z = X.copy(); Z[(w == 0) & ~things, 2] -= 9 * IN; M = []; v, m = AH.why(heights(Z, things), Z[:, :3], Z[:, 3:6], w, s, looks, kind, rows, M.append); say("  " + M[-1]); assert v["S5"] == "FAILS" and 1 in m["sunk"], (v, m["walks"])
++    files(say); return W
++
++
++def files(say):
++    """beside(), on the made files of ground_sheet_yard.py"""
++    import ground_sheet_yard as GS
++    with tempfile.TemporaryDirectory() as d:
++        base = GS.yard(d, walks=5, high=False, seed=5); out = {}
++        for nm, c, mark in (("a", lambda D, s: s, {}), ("b", lambda D, s: s, dict(askedAt="ask-heights")), ("thin", lambda D, s: np.where(D["used"] == 1, .2, s), dict(askedAt="ask-heights"))):
++            os.makedirs(f"{d}/{nm}"); GY.made_file(f"{d}/{nm}/mapcloud.bin", base, c, ""); mark_(f"{d}/{nm}/mapcloud.bin", mark)
++        for nm in ("b", "thin"):
++            L = []; out[nm] = AH.beside(("a", f"{d}/a"), (nm, f"{d}/{nm}"), (f"{d}/clean.npz", f"{d}/map.json"), L.append); [say("  " + x[:400]) for x in L if nm == "b"]; assert max(map(len, L)) < 880
++        for x, y in (("b", "a"), ("a", "a")):
++            try:
++                AH.beside((x, f"{d}/{x}"), (y, f"{d}/{y}"), None, lambda x: None); raise AssertionError("two files that are no pair were read")
++            except SystemExit:
++                pass
++    assert set(out["b"].values()) == {"HOLDS"} and out["thin"]["S7"] == "FAILS", out
++
++
++def mark_(path, more):
++    import gzip
++    b = gzip.decompress(open(path, "rb").read()); n = int.from_bytes(b[4:8], "little"); h = json.dumps(json.loads(b[8:8 + n]) | more).encode(); pad = lambda x: x + b"\0" * (-len(x) % 4)  # noqa: E731
++    with gzip.open(path, "wb", 1) as f:
++        f.write(pad(b"MCL1" + np.uint32(len(h)).tobytes() + h) + b[8 + n + -(8 + n) % 4:])
++
++
++def whole(say=print):
++    """surfaces.py on its own self-test's drawn walks, two of them, the second's pictures a tenth too near: the word off is today; the print alone, today to the byte; on, only the 3D file differs, and it has as many dots; turned back, today to the byte"""
++    import subprocess
++    import own_ground_judge as OJ
++    import surfaces_selftest as SS
++    here = os.path.dirname(os.path.abspath(__file__)); got = {}
++    with tempfile.TemporaryDirectory() as d:
++        a, b, lf = f"{d}/m1", f"{d}/m1-2", f"{d}/lidar-built.json"; os.makedirs(a); SS.make(a); SS.lidar_file(lf); __import__("shutil").copytree(a, b); json.dump({"ok": True, "T": {"theta": 0, "tx": 0.1, "ty": 0.1, "s": 1}, "n": 3, "worstM": 0.1}, open(f"{b}/fit.json", "w"))
++        for f in sorted(x for x in os.listdir(b) if x.endswith((".rdepth", ".sdepth"))):
++            z = np.fromfile(f"{b}/{f}", "<u2"); n = 2 + int(z[0]) * int(z[1]); z[2:n] = np.round(z[2:n] * .9); z.tofile(f"{b}/{f}")
++        for nm, words, old in (("today", "default own-heights", ""), ("why", "default own-heights asked heights-why", ""), ("on", "default own-heights asked ask-heights ground-even even-why", ""), ("back", "default own-heights ask-heights", "askheights")):
++            o = f"{d}/{nm}"; os.makedirs(o); q = subprocess.run([sys.executable, f"{here}/surfaces.py", a, b, "--ade", "--keep", f"{o}/surfaces-map.json", "--lidar", lf, "--cloud", f"{o}/mapcloud.bin"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "SURF_STUDY": words, "TUNE_OLD": old}); assert q.returncode == 0, q.stderr[-2000:]
++            got[nm] = (o, [x for x in q.stdout.splitlines() if "HEIGHTS THE WALKS STAND AT" in x or "NEWLY DOUBTED" in x]); assert not any("not done" in x.lower() for x in got[nm][1]), got[nm][1]
++        bad = {nm: OJ.same(got["today"][0], got[nm][0]) for nm in ("why", "on", "back")}; say(f"  surfaces.py on the drawn walks, what differs from today: {bad}"); [say("  " + x.strip()[:420]) for x in got["on"][1][:1] + got["why"][1]]; assert not bad["why"] and not bad["back"] and bad["on"] == ["mapcloud.bin"], bad
++        A, B = (AH.read(f"{got[n][0]}/mapcloud.bin") for n in ("today", "on")); assert B["asked"] == "ask-heights" and not A["asked"] and len(A["P"]) == len(B["P"]) and (np.nan_to_num(A["share"], nan=9) != np.nan_to_num(B["share"], nan=9)).any() and not got["today"][1] and not got["back"][1]
++
++
++if __name__ == "__main__":
++    selftest()
++    if "whole" in sys.argv:
++        whole()
++    print("ask_heights: ok")
