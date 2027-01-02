@@ -1,3 +1,6 @@
+## 2027-01-02 ~10:00 UTC
+- 6.128 print committed in wt9 (rebased); background: npm test, push, runs lv1 then lv2 ($S/lv1.log, lv2.log). Step 1 of walls still being built in wt10.
+
 ## 2027-01-02 ~09:15 UTC
 - wf1: A AND B HOLD (6.127 (7)). Workflow building step 1 reader in wt10; then ONE run on faces kept as wall-faces-wf1.tar.
 
